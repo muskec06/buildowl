@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/03-platform-sema
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/04-modul-kaydi
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -33,12 +33,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | 01-iskelet | steps/faz-0/01-iskelet.md | tamam |
 | 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | tamam |
-| 03-platform-sema | steps/faz-0/03-platform-sema.md | bekliyor |
+| 03-platform-sema | steps/faz-0/03-platform-sema.md | tamam |
 | 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | bekliyor |
 | 05-contract-sema | steps/faz-0/05-contract-sema.md | bekliyor |
 | 06-excel-ice-aktarma | steps/faz-0/06-excel-ice-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03-platform-sema — tamam (65d6f25)
+- Ne var: buildowl/core/db.py (`Base`, `OrgScoped`, `make_engine`, `make_sessionmaker`), models.py (Org, Project, User, Role, RolePermission, UserRole, ProjectMember, Parameter, Party, CostCode, Location, WorkItem, AuditLog), audit.py (`acting_as`, otomatik denetim), seed.py (`seed`), migrations/ (0001)
+- Sonraki adımın kullanacağı: modül tabloları `OrgScoped` + `<modül>_` önekiyle, aynı Alembic zincirine (env.py'de modül modellerini import etmek gerekecek: 04 manifestten keşif)
+- Çalıştır: bash scripts/setup.sh && uv run buildowl migrate && uv run buildowl seed && uv run pytest -q
+- Karar: D-025..D-030
+- Açık/sorun: alembic.ini yolu repo köküne göre (paketleme Faz 4); izinler roller tohumda boş, 04'te manifestlerden dolacak
 
 ### 02-hesap-cekirdegi — tamam (c91e2a1)
 - Ne var: buildowl/calc/money.py (`round_money`, `money`, `percent_of`, `ratio`), claim.py (`calculate_claim`, `ClaimRates`, `ClaimOverrides`, `advance_rate`), contract.py (`summarize_contract`, `ContractTerms`, `Payment`, `DurationStatus`), warnings.py (`contract_warnings`, `WarningCode`)
@@ -53,11 +60,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/setup.sh && uv run pytest -q -m "not slow"
 - Karar: bölüm 13 yanıtları D-013..D-021 (yığın ve mobil onaylı, tescilli lisans, tek firma + çok kiracıya hazır, fatura yok)
 - Açık/sorun: Python bağımlılıkları (FastAPI, SQLAlchemy ...) kullanıldıkları adımda eklenecek; ruff RUF001-003 Türkçe metin için kapalı
-
-### planlama — tamam (ilk commit)
-- Ne var: docs/PROJECT.md (rev. 2), CLAUDE.md, DECISIONS.md, Faz 0 adım dosyaları, examples/*.xlsx
-- Sonraki adımın kullanacağı: PROJECT.md bölüm 4 (modül sözleşmesi), bölüm 6 (hesap kuralları)
-- Açık/sorun: PROJECT.md bölüm 13'teki 10 açık karar henüz sorulmadı; yığın (D-001) onay bekliyor
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
