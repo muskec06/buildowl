@@ -5,7 +5,7 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 
 | No | Tarih | Adım | Karar | Gerekçe |
 | --- | --- | --- | --- | --- |
-| D-001 | 2026-12-08 | planlama | Yığın önerisi: Python 3.12/uv, FastAPI, PostgreSQL 16, SQLAlchemy 2 + Alembic; React/TS/Vite/Tailwind, PWA; Docker Compose (kullanıcı onayı bekliyor) | SunOwl ile aynı araç ve oturum düzeni |
+| D-001 | 2026-12-08 | planlama | Yığın önerisi: Python 3.12/uv, FastAPI, PostgreSQL 16, SQLAlchemy 2 + Alembic; React/TS/Vite/Tailwind, PWA; Docker Compose → D-013 ile onaylandı | SunOwl ile aynı araç ve oturum düzeni |
 | D-002 | 2026-12-08 | planlama | Frappe/ERPNext kullanılmaz; belge durumu, numara, onay, liste/form kalıpları core'da bir kez yazılır | Özel hesap mantığı orada da yazılır; kurulum ağır; lisans ürünleşmeyi kısıtlar |
 | D-003 | 2026-12-08 | planlama | Modüler monolit: core + calc + modules/<ad>; modüller manifest ile kaydolur, olaylarla haberleşir | Yeni modül çekirdeğe dokunmadan eklenir; tek dağıtım |
 | D-004 | 2026-12-08 | planlama | Ortak boyutlar core'da: Party, CostCode, Location, WorkItem | Şantiye, iş planı, maliyet birlikte raporlanır |
@@ -13,7 +13,16 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-006 | 2026-12-08 | planlama | Para Decimal, 2 hane, ROUND_HALF_UP; tüm tutarlar calc'tan; v2 Excel toplamları altın test | Excel ile birebir doğruluk |
 | D-007 | 2026-12-08 | planlama | Kimlik: yerel giriş + TOTP, AuthProvider arayüzü; OIDC Faz 10 | Firmada kurumsal hesap altyapısı yok |
 | D-008 | 2026-12-08 | planlama | Kurulum: bulutta tek sunucu, sağlayıcıya özgü hizmet yok; dosyalar S3 uyumlu arayüz | İleride firma sunucusuna taşınabilir |
-| D-009 | 2026-12-08 | planlama | Mobil önerisi: duyarlı web + PWA + çevrimdışı kuyruk; mağaza paketi Capacitor ile Faz 12 (kullanıcı onayı bekliyor) | Tek kod tabanı |
+| D-009 | 2026-12-08 | planlama | Mobil önerisi: duyarlı web + PWA + çevrimdışı kuyruk; mağaza paketi Capacitor ile Faz 12 → D-020 ile onaylandı | Tek kod tabanı |
 | D-010 | 2026-12-08 | planlama | Ekranlardan önce tasarım sistemi ve bileşen vitrini; kullanıcı onayından sonra ekranlar | Tutarlı ve profesyonel arayüz |
 | D-011 | 2026-12-08 | planlama | Asistan salt okunur; rakam üretmez, manifestteki araçları kullanıcının oturumuyla çağırır; LLMProvider arayüzü | Doğruluk, yetki, sağlayıcı bağımsızlığı |
 | D-012 | 2026-12-08 | planlama | Muhasebe (resmi defter, e-fatura), stok, bordro kapsam dışı; gerekirse dış yazılımla API/dosya | Kapsamı sınırlamak |
+| D-013 | 2026-12-08 | 01-iskelet | D-001 yığını kullanıcı tarafından onaylandı (değişiklik yok) | Bölüm 13 / 1 |
+| D-014 | 2026-12-08 | 01-iskelet | Depo özel; lisans kapalı/tescilli (tüm hakları saklı, LICENSE dosyası) | Ürünleşmede ticari esneklik |
+| D-015 | 2026-12-08 | 01-iskelet | Ad `buildowl` (paket, CLI, depo) | Mevcut depo ve belgelerle uyumlu |
+| D-016 | 2026-12-08 | 01-iskelet | Önce tek firma kurulumu; çok kiracıya hazır: her kayıtta org_id, servis katmanında org kapsamı | Pilot hızlı; SaaS'a geçiş göç gerektirmez |
+| D-017 | 2026-12-08 | 01-iskelet | Faz 5–9 sırası: finance → procurement → cost → site → schedule | Ödeme/çek takibi firmada en acil ihtiyaç |
+| D-018 | 2026-12-08 | 01-iskelet | Fatura girilmez; gerçekleşen = hakediş + sipariş teslimi + sözleşmesiz gider | Fatura muhasebede kalır (D-012) |
+| D-019 | 2026-12-08 | 01-iskelet | Muhasebe programı ile veri alışverişi şimdilik yok; gerekirse Excel/CSV dışa aktarma; program sonra sorulur | Firma henüz karar vermedi |
+| D-020 | 2026-12-08 | 01-iskelet | D-009 mobil yaklaşımı onaylandı: duyarlı web + PWA + çevrimdışı kuyruk, Capacitor Faz 12 | Tek kod tabanı |
+| D-021 | 2026-12-08 | 01-iskelet | Bulut sağlayıcı/bölge Faz 4 başında, asistan API hesabı ve aylık sınırı Faz 11 başında sorulur | Maliyet kararları ilgili faza ertelendi |

@@ -4,7 +4,7 @@
 satınalma, tedarikçi, proje maliyeti, şantiye (günlük rapor, ilerleme, fotoğraf), iş planı
 ve yapay zekâ asistanı. Ofiste tarayıcıdan, şantiyede telefondan kullanılır.
 
-Durum: planlama tamam, Faz 0 başlıyor.
+Durum: Faz 0 sürüyor (bkz. docs/STATUS.md). Lisans: tescilli, tüm hakları saklı (LICENSE).
 
 - Proje dokümanı: [docs/PROJECT.md](docs/PROJECT.md)
 - Durum ve sıradaki adım: [docs/STATUS.md](docs/STATUS.md)
