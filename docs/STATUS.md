@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/02-hesap-cekirdegi
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/03-platform-sema
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -32,13 +32,20 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Dosya | Durum |
 | --- | --- | --- |
 | 01-iskelet | steps/faz-0/01-iskelet.md | tamam |
-| 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | bekliyor |
+| 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | tamam |
 | 03-platform-sema | steps/faz-0/03-platform-sema.md | bekliyor |
 | 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | bekliyor |
 | 05-contract-sema | steps/faz-0/05-contract-sema.md | bekliyor |
 | 06-excel-ice-aktarma | steps/faz-0/06-excel-ice-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-hesap-cekirdegi — tamam (c91e2a1)
+- Ne var: buildowl/calc/money.py (`round_money`, `money`, `percent_of`, `ratio`), claim.py (`calculate_claim`, `ClaimRates`, `ClaimOverrides`, `advance_rate`), contract.py (`summarize_contract`, `ContractTerms`, `Payment`, `DurationStatus`), warnings.py (`contract_warnings`, `WarningCode`)
+- Sonraki adımın kullanacağı: 06'da Excel içe aktarma, tests/golden/v2_workbook.py okuma kalıbını (float→`Decimal(repr(x))`, formül hücresi = hesaplanan, sabit = elle girilen) kullanabilir
+- Çalıştır: uv run pytest -q tests/golden tests/calc
+- Karar: D-022 (altın girdi xlsx'ten okunur), D-023 (diğer kesinti = damga + diğer), D-024 (uyarı kodları)
+- Açık/sorun: v2'de tek ödeme (avans) var; hakediş ödemesi/kalan borç yalnız birim testte sınandı
 
 ### 01-iskelet — tamam (3b2e139)
 - Ne var: pyproject.toml (uv, ruff, pytest, pyright strict core/calc), buildowl/{core,calc,modules}, buildowl/cli.py (`main`, boş komutlar), scripts/setup.sh, scripts/progress.py, .github/workflows/ci.yml, LICENSE, docs/reports/TEMPLATE.md, docs/steps/faz-1/
