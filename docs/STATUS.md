@@ -4,9 +4,9 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/04-modul-kaydi
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** yok
+**Sıradaki adım:** faz-0/05-contract-sema
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-08-faz-0-ara.md
 **Tamamlanan fazlar:** yok
 
 ## Fazlar
@@ -34,11 +34,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 01-iskelet | steps/faz-0/01-iskelet.md | tamam |
 | 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | tamam |
 | 03-platform-sema | steps/faz-0/03-platform-sema.md | tamam |
-| 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | bekliyor |
+| 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | tamam |
 | 05-contract-sema | steps/faz-0/05-contract-sema.md | bekliyor |
 | 06-excel-ice-aktarma | steps/faz-0/06-excel-ice-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 04-modul-kaydi — tamam (295b98f)
+- Ne var: core/registry.py (`Manifest`, `Permission`, `MenuItem`, `DocumentType`, `Subscription`, `Registry`, `registry`), core/events.py (`Event`, `EventBus`, `bus`), core/modules.py (`load_modules`, `enabled_modules`, `set_module_enabled`), core/scaffold.py, core/boundaries.py, göç 0002 (core_org_module), docs/MODULE_GUIDE.md
+- Sonraki adımın kullanacağı: `uv run buildowl new-module contract` ile başla; MANIFEST izinleri adım dosyasındaki 4 izin; tablolar `OrgScoped`; göç `uv run alembic revision --autogenerate --rev-id 0003`
+- Çalıştır: uv run pytest -q && uv run buildowl check-boundaries
+- Karar: D-031..D-035; ara rapor docs/reports/2026-12-08-faz-0-ara.md
+- Açık/sorun: GitHub Actions faturalandırma nedeniyle çalışmıyor (kullanıcıda)
 
 ### 03-platform-sema — tamam (65d6f25)
 - Ne var: buildowl/core/db.py (`Base`, `OrgScoped`, `make_engine`, `make_sessionmaker`), models.py (Org, Project, User, Role, RolePermission, UserRole, ProjectMember, Parameter, Party, CostCode, Location, WorkItem, AuditLog), audit.py (`acting_as`, otomatik denetim), seed.py (`seed`), migrations/ (0001)
@@ -53,13 +60,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/golden tests/calc
 - Karar: D-022 (altın girdi xlsx'ten okunur), D-023 (diğer kesinti = damga + diğer), D-024 (uyarı kodları)
 - Açık/sorun: v2'de tek ödeme (avans) var; hakediş ödemesi/kalan borç yalnız birim testte sınandı
-
-### 01-iskelet — tamam (3b2e139)
-- Ne var: pyproject.toml (uv, ruff, pytest, pyright strict core/calc), buildowl/{core,calc,modules}, buildowl/cli.py (`main`, boş komutlar), scripts/setup.sh, scripts/progress.py, .github/workflows/ci.yml, LICENSE, docs/reports/TEMPLATE.md, docs/steps/faz-1/
-- Sonraki adımın kullanacağı: `buildowl/calc/` (boş paket), pytest `slow` işareti (altın testler için)
-- Çalıştır: bash scripts/setup.sh && uv run pytest -q -m "not slow"
-- Karar: bölüm 13 yanıtları D-013..D-021 (yığın ve mobil onaylı, tescilli lisans, tek firma + çok kiracıya hazır, fatura yok)
-- Açık/sorun: Python bağımlılıkları (FastAPI, SQLAlchemy ...) kullanıldıkları adımda eklenecek; ruff RUF001-003 Türkçe metin için kapalı
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
