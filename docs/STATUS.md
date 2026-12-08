@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/01-iskelet (önce PROJECT.md bölüm 13 açık kararları sorulur)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/02-hesap-cekirdegi
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -31,7 +31,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-iskelet | steps/faz-0/01-iskelet.md | bekliyor |
+| 01-iskelet | steps/faz-0/01-iskelet.md | tamam |
 | 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | bekliyor |
 | 03-platform-sema | steps/faz-0/03-platform-sema.md | bekliyor |
 | 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | bekliyor |
@@ -39,6 +39,13 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 06-excel-ice-aktarma | steps/faz-0/06-excel-ice-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-iskelet — tamam (3b2e139)
+- Ne var: pyproject.toml (uv, ruff, pytest, pyright strict core/calc), buildowl/{core,calc,modules}, buildowl/cli.py (`main`, boş komutlar), scripts/setup.sh, scripts/progress.py, .github/workflows/ci.yml, LICENSE, docs/reports/TEMPLATE.md, docs/steps/faz-1/
+- Sonraki adımın kullanacağı: `buildowl/calc/` (boş paket), pytest `slow` işareti (altın testler için)
+- Çalıştır: bash scripts/setup.sh && uv run pytest -q -m "not slow"
+- Karar: bölüm 13 yanıtları D-013..D-021 (yığın ve mobil onaylı, tescilli lisans, tek firma + çok kiracıya hazır, fatura yok)
+- Açık/sorun: Python bağımlılıkları (FastAPI, SQLAlchemy ...) kullanıldıkları adımda eklenecek; ruff RUF001-003 Türkçe metin için kapalı
 
 ### planlama — tamam (ilk commit)
 - Ne var: docs/PROJECT.md (rev. 2), CLAUDE.md, DECISIONS.md, Faz 0 adım dosyaları, examples/*.xlsx
