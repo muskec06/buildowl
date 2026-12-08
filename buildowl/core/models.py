@@ -206,3 +206,18 @@ class AuditLog(Base):
     entity_id: Mapped[str] = mapped_column(String(64))
     changes: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
     at: Mapped[datetime] = mapped_column(default=utcnow, server_default=func.now())
+
+
+class OrgModule(Base):
+    """Per-org module switch; a disabled module's menu, endpoints and handlers are hidden."""
+
+    __tablename__ = "core_org_module"
+
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_org.id", ondelete="CASCADE"), primary_key=True
+    )
+    module: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    updated_at: Mapped[datetime] = mapped_column(
+        default=utcnow, onupdate=utcnow, server_default=func.now()
+    )

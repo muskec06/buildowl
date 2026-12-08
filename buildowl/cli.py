@@ -33,7 +33,10 @@ def _migrate(args: argparse.Namespace) -> int:
 def _seed(_args: argparse.Namespace) -> int:
     from buildowl.core import audit  # noqa: F401  (register audit listener)
     from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.modules import load_modules
     from buildowl.core.seed import seed
+
+    load_modules()
 
     async def run() -> int:
         engine = make_engine()
@@ -47,6 +50,29 @@ def _seed(_args: argparse.Namespace) -> int:
         return 0
 
     return asyncio.run(run())
+
+
+def _new_module(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    import buildowl.modules
+    from buildowl.core.scaffold import create_module
+
+    modules_dir = Path(buildowl.modules.__file__).parent
+    for path in create_module(args.name, modules_dir):
+        print(path)
+    return 0
+
+
+def _check_boundaries(_args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from buildowl.core.boundaries import check
+
+    violations = check(Path(__file__).resolve().parents[1])
+    for v in violations:
+        print(v, file=sys.stderr)
+    return 1 if violations else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,7 +96,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     new = sub.add_parser("new-module", help="generate a module skeleton")
     new.add_argument("name", help="module name, e.g. finance")
-    new.set_defaults(handler=_not_implemented("faz-0/04-modul-kaydi"))
+    new.set_defaults(handler=_new_module)
+
+    chk = sub.add_parser("check-boundaries", help="report imports that cross module boundaries")
+    chk.set_defaults(handler=_check_boundaries)
 
     return parser
 

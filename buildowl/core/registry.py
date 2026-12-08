@@ -1,0 +1,211 @@
+"""Module registry: modules describe themselves with a Manifest; core reads everything from it.
+
+Core never branches on a module name. A module package `buildowl.modules.<name>` exposes
+`MANIFEST` in its `manifest.py`; optional `models.py` registers tables for Alembic.
+"""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import pkgutil
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from types import ModuleType
+from typing import Any
+
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
+PERMISSION_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+DOC_PREFIX_RE = re.compile(r"^[A-Z]{2,5}$")
+BASE_ROLES = ("viewer", "editor", "approver", "finance", "purchasing", "site", "admin")
+
+
+class ManifestError(ValueError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Permission:
+    """`<module>.<object>.<action>`; `roles` are base roles granted this permission by default."""
+
+    name: str
+    roles: tuple[str, ...] = ("admin",)
+
+
+@dataclass(frozen=True, slots=True)
+class MenuItem:
+    key: str  # i18n key of the label
+    path: str  # web route, e.g. /contract
+    permission: str
+    icon: str = ""
+    order: int = 100
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentType:
+    code: str  # e.g. contract.claim
+    prefix: str  # number series prefix, e.g. HKD -> HKD-2026-0001
+    label_key: str
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardWidget:
+    key: str
+    permission: str
+
+
+@dataclass(frozen=True, slots=True)
+class AssistantTool:
+    name: str
+    description_key: str
+    permission: str
+    handler: str  # "package.module:function", resolved lazily
+
+
+@dataclass(frozen=True, slots=True)
+class Subscription:
+    event: str
+    handler: str  # "package.module:function", resolved lazily
+
+
+@dataclass(frozen=True, slots=True)
+class Manifest:
+    name: str
+    version: str
+    label_key: str
+    permissions: tuple[Permission, ...] = ()
+    menu: tuple[MenuItem, ...] = ()
+    document_types: tuple[DocumentType, ...] = ()
+    widgets: tuple[DashboardWidget, ...] = ()
+    assistant_tools: tuple[AssistantTool, ...] = ()
+    publishes: tuple[str, ...] = ()
+    subscriptions: tuple[Subscription, ...] = ()
+    package: str = field(default="", compare=False)
+
+    def validate(self) -> None:
+        if not NAME_RE.match(self.name):
+            raise ManifestError(f"invalid module name {self.name!r}")
+        prefix = f"{self.name}."
+        names = [p.name for p in self.permissions]
+        if len(set(names)) != len(names):
+            raise ManifestError(f"{self.name}: duplicate permission")
+        for p in self.permissions:
+            if not PERMISSION_RE.match(p.name) or not p.name.startswith(prefix):
+                raise ManifestError(
+                    f"{self.name}: permission {p.name!r} must start with {prefix!r}"
+                )
+            unknown = set(p.roles) - set(BASE_ROLES)
+            if unknown:
+                raise ManifestError(f"{self.name}: unknown roles {sorted(unknown)} in {p.name}")
+        declared = set(names)
+        guarded = [m.permission for m in self.menu]
+        guarded += [w.permission for w in self.widgets]
+        guarded += [t.permission for t in self.assistant_tools]
+        for perm in guarded:
+            if perm not in declared:
+                raise ManifestError(f"{self.name}: undeclared permission {perm!r}")
+        for d in self.document_types:
+            if not d.code.startswith(prefix) or not DOC_PREFIX_RE.match(d.prefix):
+                raise ManifestError(f"{self.name}: invalid document type {d.code!r}/{d.prefix!r}")
+        for e in self.publishes:
+            if not PERMISSION_RE.match(e):
+                raise ManifestError(f"{self.name}: invalid event name {e!r}")
+
+
+def resolve(target: str) -> Any:
+    """Resolve "package.module:attr" to the object."""
+    module_name, _, attr = target.partition(":")
+    if not attr:
+        raise ManifestError(f"handler must look like 'pkg.mod:func', got {target!r}")
+    return getattr(importlib.import_module(module_name), attr)
+
+
+class Registry:
+    def __init__(self) -> None:
+        self._modules: dict[str, Manifest] = {}
+
+    def register(self, manifest: Manifest) -> None:
+        manifest.validate()
+        if manifest.name in self._modules:
+            raise ManifestError(f"module {manifest.name!r} registered twice")
+        taken_codes = {d.code for m in self._modules.values() for d in m.document_types}
+        taken_prefixes = {d.prefix for m in self._modules.values() for d in m.document_types}
+        for d in manifest.document_types:
+            if d.code in taken_codes or d.prefix in taken_prefixes:
+                raise ManifestError(f"document type {d.code!r}/{d.prefix!r} already registered")
+        self._modules[manifest.name] = manifest
+
+    def discover(self, package: str = "buildowl.modules") -> list[str]:
+        """Import `<package>.<name>.manifest` for every subpackage and register its MANIFEST."""
+        root = importlib.import_module(package)
+        found: list[str] = []
+        for info in sorted(pkgutil.iter_modules(root.__path__), key=lambda i: i.name):
+            if not info.ispkg or info.name.startswith("_"):
+                continue
+            mod: ModuleType = importlib.import_module(f"{package}.{info.name}.manifest")
+            manifest: Manifest = mod.MANIFEST
+            if manifest.name != info.name:
+                raise ManifestError(f"package {info.name!r} declares module {manifest.name!r}")
+            object.__setattr__(manifest, "package", f"{package}.{info.name}")
+            self.register(manifest)
+            found.append(info.name)
+        self.validate_events()
+        return found
+
+    def validate_events(self) -> None:
+        published = {e for m in self._modules.values() for e in m.publishes}
+        for m in self._modules.values():
+            for s in m.subscriptions:
+                if s.event not in published:
+                    raise ManifestError(f"{m.name}: subscribes to unknown event {s.event!r}")
+
+    def import_models(self) -> None:
+        """Import each module's models.py so its tables join Base.metadata (Alembic)."""
+        for m in self._modules.values():
+            if m.package and importlib.util.find_spec(f"{m.package}.models") is not None:
+                importlib.import_module(f"{m.package}.models")
+
+    @property
+    def modules(self) -> Mapping[str, Manifest]:
+        return dict(self._modules)
+
+    def get(self, name: str) -> Manifest:
+        return self._modules[name]
+
+    def _enabled(self, enabled: Iterable[str] | None) -> list[Manifest]:
+        names = set(self._modules) if enabled is None else set(enabled)
+        return [m for n, m in sorted(self._modules.items()) if n in names]
+
+    def permissions(self, enabled: Iterable[str] | None = None) -> list[Permission]:
+        return [p for m in self._enabled(enabled) for p in m.permissions]
+
+    def default_grants(self, enabled: Iterable[str] | None = None) -> dict[str, set[str]]:
+        """Base role code -> permission names granted by manifests."""
+        grants: dict[str, set[str]] = {r: set() for r in BASE_ROLES}
+        for p in self.permissions(enabled):
+            for role in p.roles:
+                grants[role].add(p.name)
+        return grants
+
+    def menu(self, enabled: Iterable[str], granted: Iterable[str]) -> list[MenuItem]:
+        allowed = set(granted)
+        items = [i for m in self._enabled(enabled) for i in m.menu if i.permission in allowed]
+        return sorted(items, key=lambda i: (i.order, i.key))
+
+    def document_types(self, enabled: Iterable[str] | None = None) -> list[DocumentType]:
+        return [d for m in self._enabled(enabled) for d in m.document_types]
+
+    def assistant_tools(
+        self, enabled: Iterable[str], granted: Iterable[str]
+    ) -> list[AssistantTool]:
+        allowed = set(granted)
+        return [
+            t for m in self._enabled(enabled) for t in m.assistant_tools if t.permission in allowed
+        ]
+
+    def subscriptions(self, enabled: Iterable[str] | None = None) -> list[Subscription]:
+        return [s for m in self._enabled(enabled) for s in m.subscriptions]
+
+
+registry = Registry()

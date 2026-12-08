@@ -35,3 +35,8 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-028 | 2026-12-08 | 03-platform-sema | Birimler (İnşaat/Mekanik/Elektrik) CostCode ağacının kökleri (INS/MEK/ELK) | Excel'deki "birim" ile gider türü aynı boyut |
 | D-029 | 2026-12-08 | 03-platform-sema | Kullanıcı e-postası küresel tekil (büyük/küçük harf duyarsız) | Girişte kuruluş seçtirmeden oturum |
 | D-030 | 2026-12-08 | 03-platform-sema | DB testleri `db` işaretli, `<db>_test` veritabanında, her test geri alınır; PostgreSQL yoksa yerelde atlanır, CI'da (BUILDOWL_REQUIRE_DB=1) hata | CI'da sessiz atlamayı önlemek |
+| D-031 | 2026-12-08 | 04-modul-kaydi | Manifest dataclass (core/registry.py); keşif `buildowl.modules.*.manifest.MANIFEST`; işleyiciler "paket.modul:fonksiyon" metni olarak, tembel çözülür | Manifest içe aktarımı hafif; döngüsel import yok |
+| D-032 | 2026-12-08 | 04-modul-kaydi | Varsayılan rol yetkileri manifestteki `Permission(roles=...)`'dan; tohum rollere yazar | Çekirdekte modül adı geçmez |
+| D-033 | 2026-12-08 | 04-modul-kaydi | Modül aç/kapa core_org_module tablosunda; tohum kayıtlı modülleri açık ekler; kapalı modülün menüsü, aracı ve olay işleyicisi çalışmaz | Kuruluş bazında modül |
+| D-034 | 2026-12-08 | 04-modul-kaydi | Olay yolu süreç içi ve eşzamanlı: işleyiciler yayınlayanın oturum/işleminde sırayla çalışır | Tutarlılık; dış kuyruk gereksiz (tek sunucu) |
+| D-035 | 2026-12-08 | 04-modul-kaydi | Sınır testi import-linter yerine core/boundaries.py (AST, `buildowl check-boundaries`) | Bağımlılık yok, modül listesi dinamik |

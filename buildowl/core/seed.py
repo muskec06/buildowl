@@ -14,9 +14,10 @@ from buildowl.calc.claim import (
     DEFAULT_VAT_RATE,
     DEFAULT_WITHHOLDING_RATE,
 )
-from buildowl.core.models import CostCode, Org, Parameter, Project, Role
+from buildowl.core.models import CostCode, Org, OrgModule, Parameter, Project, Role, RolePermission
+from buildowl.core.registry import Registry, registry
 
-BASE_ROLES: tuple[tuple[str, str], ...] = (
+ROLE_NAMES: tuple[tuple[str, str], ...] = (
     ("viewer", "Görüntüleyici"),
     ("editor", "Düzenleyici"),
     ("approver", "Onaylayıcı"),
@@ -49,6 +50,7 @@ async def seed(
     org_name: str = "Örnek Kuruluş",
     project_code: str = "P001",
     project_name: str = "Örnek Proje",
+    reg: Registry = registry,
 ) -> SeedResult:
     created = 0
 
@@ -67,11 +69,31 @@ async def seed(
         session.add(project)
         created += 1
 
-    roles = set(await session.scalars(select(Role.code).where(Role.org_id == org.id)))
-    for code, name in BASE_ROLES:
+    roles = {r.code: r for r in await session.scalars(select(Role).where(Role.org_id == org.id))}
+    for code, name in ROLE_NAMES:
         if code not in roles:
-            session.add(Role(org_id=org.id, code=code, name=name))
+            roles[code] = Role(org_id=org.id, code=code, name=name)
+            session.add(roles[code])
             created += 1
+    await session.flush()
+
+    # Default grants and module switches come from manifests of registered modules.
+    for code, permissions in reg.default_grants().items():
+        role = roles[code]
+        have = set(
+            await session.scalars(
+                select(RolePermission.permission).where(RolePermission.role_id == role.id)
+            )
+        )
+        for perm in sorted(permissions - have):
+            session.add(RolePermission(role_id=role.id, permission=perm))
+            created += 1
+    switched = set(
+        await session.scalars(select(OrgModule.module).where(OrgModule.org_id == org.id))
+    )
+    for name in sorted(set(reg.modules) - switched):
+        session.add(OrgModule(org_id=org.id, module=name, enabled=True))
+        created += 1
 
     codes = set(await session.scalars(select(CostCode.code).where(CostCode.org_id == org.id)))
     for order, (code, name) in enumerate(UNITS):

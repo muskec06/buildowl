@@ -19,7 +19,7 @@ from buildowl.core.models import (
     User,
     WorkItem,
 )
-from buildowl.core.seed import BASE_ROLES, UNITS, seed
+from buildowl.core.seed import ROLE_NAMES, UNITS, seed
 
 pytestmark = pytest.mark.db
 
@@ -27,7 +27,7 @@ pytestmark = pytest.mark.db
 async def test_seed_is_idempotent(session: AsyncSession) -> None:
     first = await seed(session)
     second = await seed(session)
-    assert first.created == 1 + 1 + len(BASE_ROLES) + len(UNITS) + 5
+    assert first.created == 1 + 1 + len(ROLE_NAMES) + len(UNITS) + 5
     assert second.created == 0
     stamp = await session.scalar(
         select(Parameter.value).where(
@@ -36,7 +36,7 @@ async def test_seed_is_idempotent(session: AsyncSession) -> None:
     )
     assert Decimal(stamp or "") == DEFAULT_STAMP_RATE
     roles = await session.scalar(select(func.count()).where(Role.org_id == first.org.id))
-    assert roles == len(BASE_ROLES)
+    assert roles == len(ROLE_NAMES)
 
 
 async def test_every_write_is_audited(session: AsyncSession) -> None:
@@ -123,3 +123,30 @@ async def test_trees_and_work_item(session: AsyncSession) -> None:
     assert item.quantity == Decimal("120.500")
     assert item.created_at.tzinfo is not None
     assert item.updated_at.utcoffset() is not None
+
+
+async def test_module_switch_and_seed_grants(session: AsyncSession) -> None:
+    from buildowl.core.models import OrgModule, RolePermission
+    from buildowl.core.modules import enabled_modules, set_module_enabled
+    from buildowl.core.registry import Manifest, ManifestError, Permission, Registry
+
+    reg = Registry()
+    reg.register(
+        Manifest("demo", "1", "demo", permissions=(Permission("demo.read", roles=("viewer",)),))
+    )
+    org = (await seed(session, reg=reg)).org
+    assert await enabled_modules(session, org.id, reg) == {"demo"}
+    viewer = await session.scalar(select(Role).where(Role.org_id == org.id, Role.code == "viewer"))
+    assert viewer is not None
+    perms = set(
+        await session.scalars(
+            select(RolePermission.permission).where(RolePermission.role_id == viewer.id)
+        )
+    )
+    assert perms == {"demo.read"}
+    await set_module_enabled(session, org.id, "demo", False, reg)
+    assert await enabled_modules(session, org.id, reg) == set()
+    assert (await session.get(OrgModule, (org.id, "demo"))) is not None
+    with pytest.raises(ManifestError):
+        await set_module_enabled(session, org.id, "nope", True, reg)
+    assert (await seed(session, reg=reg)).created == 0

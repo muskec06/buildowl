@@ -11,11 +11,13 @@ from sqlalchemy.engine import Connection
 import buildowl.core.models  # noqa: F401  (register core tables)
 from buildowl.core.config import database_url
 from buildowl.core.db import Base, make_engine
+from buildowl.core.modules import load_modules
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
+load_modules()  # module tables join the single migration chain
 target_metadata = Base.metadata
 
 
