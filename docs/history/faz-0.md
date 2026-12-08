@@ -11,3 +11,10 @@
 - Çalıştır: bash scripts/setup.sh && uv run pytest -q -m "not slow"
 - Karar: bölüm 13 yanıtları D-013..D-021 (yığın ve mobil onaylı, tescilli lisans, tek firma + çok kiracıya hazır, fatura yok)
 - Açık/sorun: Python bağımlılıkları (FastAPI, SQLAlchemy ...) kullanıldıkları adımda eklenecek; ruff RUF001-003 Türkçe metin için kapalı
+
+### 02-hesap-cekirdegi — tamam (c91e2a1)
+- Ne var: buildowl/calc/money.py (`round_money`, `money`, `percent_of`, `ratio`), claim.py (`calculate_claim`, `ClaimRates`, `ClaimOverrides`, `advance_rate`), contract.py (`summarize_contract`, `ContractTerms`, `Payment`, `DurationStatus`), warnings.py (`contract_warnings`, `WarningCode`)
+- Sonraki adımın kullanacağı: 06'da Excel içe aktarma, tests/golden/v2_workbook.py okuma kalıbını (float→`Decimal(repr(x))`, formül hücresi = hesaplanan, sabit = elle girilen) kullanabilir
+- Çalıştır: uv run pytest -q tests/golden tests/calc
+- Karar: D-022 (altın girdi xlsx'ten okunur), D-023 (diğer kesinti = damga + diğer), D-024 (uyarı kodları)
+- Açık/sorun: v2'de tek ödeme (avans) var; hakediş ödemesi/kalan borç yalnız birim testte sınandı
