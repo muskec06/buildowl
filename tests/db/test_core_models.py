@@ -25,8 +25,10 @@ pytestmark = pytest.mark.db
 
 
 async def test_seed_is_idempotent(session: AsyncSession) -> None:
-    first = await seed(session)
-    second = await seed(session)
+    from buildowl.core.registry import Registry
+
+    first = await seed(session, reg=Registry())  # no modules: core rows only
+    second = await seed(session, reg=Registry())
     assert first.created == 1 + 1 + len(ROLE_NAMES) + len(UNITS) + 5
     assert second.created == 0
     stamp = await session.scalar(

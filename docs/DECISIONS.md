@@ -40,3 +40,9 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-033 | 2026-12-08 | 04-modul-kaydi | Modül aç/kapa core_org_module tablosunda; tohum kayıtlı modülleri açık ekler; kapalı modülün menüsü, aracı ve olay işleyicisi çalışmaz | Kuruluş bazında modül |
 | D-034 | 2026-12-08 | 04-modul-kaydi | Olay yolu süreç içi ve eşzamanlı: işleyiciler yayınlayanın oturum/işleminde sırayla çalışır | Tutarlılık; dış kuyruk gereksiz (tek sunucu) |
 | D-035 | 2026-12-08 | 04-modul-kaydi | Sınır testi import-linter yerine core/boundaries.py (AST, `buildowl check-boundaries`) | Bağımlılık yok, modül listesi dinamik |
+| D-036 | 2026-12-08 | 05-contract-sema | Yetki tek yerde: core/context.py `ServiceContext` (kuruluş + proje izinleri) ve `require()`; başka kuruluşun kaydı NotFound döner | Faz 1 girişi bu bağlamı doldurur; varlık sızdırmaz |
+| D-037 | 2026-12-08 | 05-contract-sema | Hakediş kaydı elle girilen değerleri (`*_manual`) ve calc sonuçlarını kayıt anında birlikte saklar; özet saklı sonuçlardan calc ile | Geçmiş tutarlar oran değişiminden etkilenmez; elle değer izlenir |
+| D-038 | 2026-12-08 | 05-contract-sema | Oran önceliği: sözleşme → proje parametresi → kuruluş parametresi → calc varsayılanı; avans mahsup oranı = avans / sözleşme bedeli | PROJECT.md bölüm 5–6, Excel ile aynı |
+| D-039 | 2026-12-08 | 05-contract-sema | Contract olayları `contract.created`, `claim.recorded`; yük tutarları metin (Decimal) | Kayan nokta yok; finance/cost dinleyecek |
+| D-040 | 2026-12-08 | 05-contract-sema | Özetteki ödemeler çağırandan gelir (finance Faz 5'e kadar boş) | Contract finance tablosuna dokunmaz |
+| D-041 | 2026-12-08 | 05-contract-sema | Pydantic girişleri float'ı reddeder; para 2 hane, ≥ 0; oran 0–1 | Rakam doğruluğu |

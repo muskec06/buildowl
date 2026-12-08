@@ -7,7 +7,7 @@ from alembic import command
 from sqlalchemy import text
 
 from buildowl.core.db import make_engine
-from tests.db.conftest import alembic_config
+from tests.db.fixtures import alembic_config
 
 pytestmark = pytest.mark.db
 
