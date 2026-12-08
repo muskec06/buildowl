@@ -45,7 +45,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Sonraki adımın kullanacağı: modül tabloları `OrgScoped` + `<modül>_` önekiyle, aynı Alembic zincirine (env.py'de modül modellerini import etmek gerekecek: 04 manifestten keşif)
 - Çalıştır: bash scripts/setup.sh && uv run buildowl migrate && uv run buildowl seed && uv run pytest -q
 - Karar: D-025..D-030
-- Açık/sorun: alembic.ini yolu repo köküne göre (paketleme Faz 4); izinler roller tohumda boş, 04'te manifestlerden dolacak
+- Açık/sorun: GitHub Actions işleri başlamıyor (hesap ödemesi/harcama sınırı; kullanıcı Billing ayarını düzeltmeli), testler yerelde yeşil; alembic.ini yolu repo köküne göre (paketleme Faz 4); izinler roller tohumda boş, 04'te manifestlerden dolacak
 
 ### 02-hesap-cekirdegi — tamam (c91e2a1)
 - Ne var: buildowl/calc/money.py (`round_money`, `money`, `percent_of`, `ratio`), claim.py (`calculate_claim`, `ClaimRates`, `ClaimOverrides`, `advance_rate`), contract.py (`summarize_contract`, `ContractTerms`, `Payment`, `DurationStatus`), warnings.py (`contract_warnings`, `WarningCode`)
