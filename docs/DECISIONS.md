@@ -26,3 +26,6 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-019 | 2026-12-08 | 01-iskelet | Muhasebe programı ile veri alışverişi şimdilik yok; gerekirse Excel/CSV dışa aktarma; program sonra sorulur | Firma henüz karar vermedi |
 | D-020 | 2026-12-08 | 01-iskelet | D-009 mobil yaklaşımı onaylandı: duyarlı web + PWA + çevrimdışı kuyruk, Capacitor Faz 12 | Tek kod tabanı |
 | D-021 | 2026-12-08 | 01-iskelet | Bulut sağlayıcı/bölge Faz 4 başında, asistan API hesabı ve aylık sınırı Faz 11 başında sorulur | Maliyet kararları ilgili faza ertelendi |
+| D-022 | 2026-12-08 | 02-hesap-cekirdegi | Altın test girdileri test anında examples/v2 xlsx'ten okunur (tests/golden/v2_workbook.py); satır verisi repoya kopyalanmaz, yalnız bölüm 6 toplamları testte | Adım dosyasındaki "anonim satırlar" yerine; gerçek veri kopyalanmaz kuralına tam uyum |
+| D-023 | 2026-12-08 | 02-hesap-cekirdegi | Özetteki "diğer kesintiler (damga dahil)" = Σ damga + Σ diğer kesinti; Excel yalnız damgayı topluyor | Başlığın anlamı; v2'de diğer kesinti boş, altın toplamlar değişmez |
+| D-024 | 2026-12-08 | 02-hesap-cekirdegi | calc uyarıları kod listesi döner (tümü, Excel sırasıyla); metin i18n'den | Excel yalnız ilk uyarıyı gösteriyor; arayüz metni koda gömülmez |

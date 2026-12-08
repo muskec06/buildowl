@@ -15,6 +15,8 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
     "pyright>=1.1.390",
+    "openpyxl>=3.1.5",
+    "hypothesis>=6.170.34",
 ]
 
 [build-system]
