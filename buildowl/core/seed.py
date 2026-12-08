@@ -1,0 +1,93 @@
+"""Idempotent seed data: one org, one project, base roles, units (cost code roots), rates."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from buildowl.calc.claim import (
+    DEFAULT_OVERHEAD_RATE,
+    DEFAULT_RETENTION_RATE,
+    DEFAULT_STAMP_RATE,
+    DEFAULT_VAT_RATE,
+    DEFAULT_WITHHOLDING_RATE,
+)
+from buildowl.core.models import CostCode, Org, Parameter, Project, Role
+
+BASE_ROLES: tuple[tuple[str, str], ...] = (
+    ("viewer", "Görüntüleyici"),
+    ("editor", "Düzenleyici"),
+    ("approver", "Onaylayıcı"),
+    ("finance", "Finans"),
+    ("purchasing", "Satınalma"),
+    ("site", "Şantiye"),
+    ("admin", "Yönetici"),
+)
+UNITS: tuple[tuple[str, str], ...] = (("INS", "İnşaat"), ("MEK", "Mekanik"), ("ELK", "Elektrik"))
+DEFAULT_RATES: dict[str, str] = {
+    "rate.retention": str(DEFAULT_RETENTION_RATE),
+    "rate.overhead": str(DEFAULT_OVERHEAD_RATE),
+    "rate.vat": str(DEFAULT_VAT_RATE),
+    "rate.withholding": str(DEFAULT_WITHHOLDING_RATE),
+    "rate.stamp": str(DEFAULT_STAMP_RATE),
+}
+
+
+@dataclass(frozen=True)
+class SeedResult:
+    org: Org
+    project: Project
+    created: int
+
+
+async def seed(
+    session: AsyncSession,
+    *,
+    org_slug: str = "default",
+    org_name: str = "Örnek Kuruluş",
+    project_code: str = "P001",
+    project_name: str = "Örnek Proje",
+) -> SeedResult:
+    created = 0
+
+    org = await session.scalar(select(Org).where(Org.slug == org_slug))
+    if org is None:
+        org = Org(slug=org_slug, name=org_name)
+        session.add(org)
+        await session.flush()
+        created += 1
+
+    project = await session.scalar(
+        select(Project).where(Project.org_id == org.id, Project.code == project_code)
+    )
+    if project is None:
+        project = Project(org_id=org.id, code=project_code, name=project_name)
+        session.add(project)
+        created += 1
+
+    roles = set(await session.scalars(select(Role.code).where(Role.org_id == org.id)))
+    for code, name in BASE_ROLES:
+        if code not in roles:
+            session.add(Role(org_id=org.id, code=code, name=name))
+            created += 1
+
+    codes = set(await session.scalars(select(CostCode.code).where(CostCode.org_id == org.id)))
+    for order, (code, name) in enumerate(UNITS):
+        if code not in codes:
+            session.add(CostCode(org_id=org.id, code=code, name=name, sort_order=order))
+            created += 1
+
+    keys = set(
+        await session.scalars(
+            select(Parameter.key).where(Parameter.org_id == org.id, Parameter.project_id.is_(None))
+        )
+    )
+    for key, value in DEFAULT_RATES.items():
+        if key not in keys:
+            session.add(Parameter(org_id=org.id, project_id=None, key=key, value=value))
+            created += 1
+
+    await session.flush()
+    return SeedResult(org=org, project=project, created=created)

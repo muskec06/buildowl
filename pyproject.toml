@@ -5,7 +5,11 @@ description = "Modular project management platform for construction companies"
 readme = "README.md"
 license = { text = "Proprietary" }
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "sqlalchemy[asyncio]>=2.0.36",
+]
 
 [project.scripts]
 buildowl = "buildowl.cli:main"
@@ -17,6 +21,7 @@ dev = [
     "pyright>=1.1.390",
     "openpyxl>=3.1.5",
     "hypothesis>=6.170.34",
+    "pytest-asyncio>=0.25",
 ]
 
 [build-system]
@@ -38,7 +43,12 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
-markers = ["slow: long-running tests (golden Excel, database)"]
+markers = [
+    "slow: long-running tests",
+    "db: needs PostgreSQL (scripts/setup.sh); skipped if unreachable unless BUILDOWL_REQUIRE_DB=1",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.pyright]
 include = ["buildowl"]

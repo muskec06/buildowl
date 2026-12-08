@@ -1,0 +1,208 @@
+"""Core (platform) tables. Table names are prefixed `core_`; modules use `<module>_`."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from buildowl.core.db import Base, IdMixin, OrgScoped, TimestampMixin, utcnow
+
+JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+
+class Org(IdMixin, TimestampMixin, Base):
+    __tablename__ = "core_org"
+
+    slug: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    locale: Mapped[str] = mapped_column(String(10), default="tr-TR", server_default="tr-TR")
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="Europe/Istanbul", server_default="Europe/Istanbul"
+    )
+
+
+class Project(OrgScoped, Base):
+    __tablename__ = "core_project"
+    __table_args__ = (UniqueConstraint("org_id", "code"),)
+
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+
+
+class User(OrgScoped, Base):
+    __tablename__ = "core_user"
+    __table_args__ = (Index("uq_core_user_email_lower", func.lower(text("email")), unique=True),)
+
+    email: Mapped[str] = mapped_column(String(320))
+    display_name: Mapped[str] = mapped_column(String(200))
+    locale: Mapped[str | None] = mapped_column(String(10))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+
+
+class Role(OrgScoped, Base):
+    """A role is a set of permission names; permission names are declared in module manifests."""
+
+    __tablename__ = "core_role"
+    __table_args__ = (UniqueConstraint("org_id", "code"),)
+
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class RolePermission(Base):
+    __tablename__ = "core_role_permission"
+
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_role.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
+class UserRole(OrgScoped, Base):
+    """Org-wide role assignment."""
+
+    __tablename__ = "core_user_role"
+    __table_args__ = (UniqueConstraint("user_id", "role_id"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_role.id", ondelete="CASCADE"))
+
+
+class ProjectMember(OrgScoped, Base):
+    """Project-scoped role assignment; a user may hold different roles in different projects."""
+
+    __tablename__ = "core_project_member"
+    __table_args__ = (UniqueConstraint("project_id", "user_id", "role_id"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_user.id", ondelete="CASCADE"), index=True
+    )
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_role.id", ondelete="CASCADE"))
+
+
+class Parameter(OrgScoped, Base):
+    """Key/value settings at org level (project_id NULL) or project level; values are text."""
+
+    __tablename__ = "core_parameter"
+    __table_args__ = (
+        UniqueConstraint("org_id", "project_id", "key", postgresql_nulls_not_distinct=True),
+    )
+
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_project.id", ondelete="CASCADE")
+    )
+    key: Mapped[str] = mapped_column(String(128))
+    value: Mapped[str] = mapped_column(Text)
+
+
+class Party(OrgScoped, Base):
+    """Company card: subcontractor, supplier, cheque counterparty — roles are tags."""
+
+    __tablename__ = "core_party"
+
+    name: Mapped[str] = mapped_column(String(300))
+    tax_no: Mapped[str | None] = mapped_column(String(20))
+    roles: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), default=list, server_default=text("'{}'")
+    )
+    phone: Mapped[str | None] = mapped_column(String(50))
+    email: Mapped[str | None] = mapped_column(String(320))
+    address: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class CostCode(OrgScoped, Base):
+    """Cost type tree (İnşaat / Mekanik / Elektrik / Genel gider ...); roots are the 'units'."""
+
+    __tablename__ = "core_cost_code"
+    __table_args__ = (UniqueConstraint("org_id", "code"),)
+
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_cost_code.id", ondelete="RESTRICT"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    sort_order: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+
+
+class Location(OrgScoped, Base):
+    """Block / floor / section tree within a project."""
+
+    __tablename__ = "core_location"
+    __table_args__ = (UniqueConstraint("project_id", "code"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="CASCADE"), index=True
+    )
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_location.id", ondelete="RESTRICT"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str | None] = mapped_column(String(32))
+    sort_order: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+
+
+class WorkItem(OrgScoped, Base):
+    """Work item linking schedule, progress, photos, cost and contract lines."""
+
+    __tablename__ = "core_work_item"
+    __table_args__ = (UniqueConstraint("project_id", "code"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="CASCADE"), index=True
+    )
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_work_item.id", ondelete="RESTRICT"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(300))
+    unit: Mapped[str | None] = mapped_column(String(16))
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
+    weight: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    cost_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_cost_code.id", ondelete="RESTRICT")
+    )
+    location_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_location.id", ondelete="RESTRICT")
+    )
+
+
+class AuditLog(Base):
+    """Append-only (UPDATE/DELETE blocked by a database trigger)."""
+
+    __tablename__ = "core_audit_log"
+    __table_args__ = (Index("ix_core_audit_log_entity", "entity", "entity_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    org_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    action: Mapped[str] = mapped_column(String(16))
+    entity: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[str] = mapped_column(String(64))
+    changes: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    at: Mapped[datetime] = mapped_column(default=utcnow, server_default=func.now())
