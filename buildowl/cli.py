@@ -250,6 +250,44 @@ def _approval_rules(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _backup(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from buildowl.core.backup import BackupError, create_backup, prune
+    from buildowl.core.config import database_url
+    from buildowl.core.storage import make_store
+
+    root = Path(args.dir)
+    try:
+        store = None if args.no_files else make_store()
+        folder = asyncio.run(create_backup(root, url=database_url(), store=store))
+    except (BackupError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"backup verified: {folder}")
+    if args.keep:
+        for old in prune(root, args.keep):
+            print(f"removed {old}")
+    return 0
+
+
+def _restore(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from buildowl.core.backup import BackupError, restore_backup
+    from buildowl.core.config import database_url
+    from buildowl.core.storage import make_store
+
+    try:
+        store = None if args.no_files else make_store()
+        written = asyncio.run(restore_backup(Path(args.path), url=database_url(), store=store))
+    except (BackupError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"restore verified; objects written: {written}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -285,6 +323,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--approve", action="store_true", help="record new records as approved history"
     )
     imp.set_defaults(handler=_import_xlsx)
+
+    bk = sub.add_parser("backup", help="dump database + files, verify, write manifest")
+    bk.add_argument("--dir", default="backups", help="backup root (default: ./backups)")
+    bk.add_argument("--keep", type=int, default=0, help="keep the newest N backups (0: all)")
+    bk.add_argument("--no-files", action="store_true", help="database only (e.g. versioned S3)")
+    bk.set_defaults(handler=_backup)
+
+    rs = sub.add_parser("restore", help="restore a verified backup into an empty database")
+    rs.add_argument("path", help="backup folder (buildowl-<stamp>)")
+    rs.add_argument("--no-files", action="store_true", help="database only")
+    rs.set_defaults(handler=_restore)
 
     ar = sub.add_parser("approval-rules", help="replace approval rules from a TOML file")
     ar.add_argument("path", help="rules file, see deploy/approval-rules.example.toml")

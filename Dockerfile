@@ -10,6 +10,10 @@ COPY apps/web/ ./
 RUN pnpm build
 
 FROM python:3.12-slim AS api
+# postgresql-client: pg_dump / pg_restore for `buildowl backup` and `restore`
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client \
+    && apt-get clean
 RUN pip install --no-cache-dir uv==0.11.32
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
     PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
@@ -20,7 +24,7 @@ COPY alembic.ini ./
 COPY buildowl/ buildowl/
 RUN uv sync --locked --no-dev \
     && useradd --system --uid 10001 --home /app buildowl \
-    && mkdir -p /data/files && chown buildowl /data/files
+    && mkdir -p /data/files /backups && chown buildowl /data/files /backups
 USER buildowl
 ARG VERSION=dev
 ENV BUILDOWL_ENV=production BUILDOWL_VERSION=${VERSION} \

@@ -17,4 +17,15 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
    (rol: viewer, editor, approver, finance, admin; `--project <kod>` yalnız o proje).
 
 Durum: `docker compose -f deploy/compose.yml ps`; sağlık: `https://<alan>/api/v1/health`.
-Yedek ve sürüm yükseltme: Faz 4 / 02–03.
+
+## Yedek ve geri yükleme
+- `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
+  (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.
+  Elle: `docker compose -f deploy/compose.yml run --rm backup "buildowl backup --dir /backups"`.
+- Her yedek geçici veritabanına açılıp tablo parmak izleri (satır sayısı + özet) karşılaştırılır;
+  `manifest.json` yoksa yedek geçersizdir. Yedek klasörünü sunucu dışına da kopyalayın.
+- Geri yükleme yalnız boş veritabanına: servisleri durdurun, `db` birimini yeniden oluşturun, göç
+  uygulamadan `docker compose -f deploy/compose.yml run --rm -v "<yedek>:/restore:ro" api buildowl restore /restore`.
+  Parmak izleri ve dosya özetleri tutmazsa işlem hata verir.
+
+Sürüm yükseltme: Faz 4 / 03.

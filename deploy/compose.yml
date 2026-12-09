@@ -38,6 +38,33 @@ services:
     volumes:
       - files:/data/files
 
+  backup:
+    # Daily verified backup (database + files) into BUILDOWL_BACKUP_DIR; keeps the newest N.
+    image: buildowl-api:${BUILDOWL_VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      BUILDOWL_DATABASE_URL: postgresql+asyncpg://buildowl:${BUILDOWL_DB_PASSWORD}@db:5432/buildowl
+      BUILDOWL_STORAGE: ${BUILDOWL_STORAGE:-local}
+      BUILDOWL_S3_BUCKET: ${BUILDOWL_S3_BUCKET:-}
+      BUILDOWL_S3_ENDPOINT: ${BUILDOWL_S3_ENDPOINT:-}
+      BUILDOWL_S3_REGION: ${BUILDOWL_S3_REGION:-}
+      KEEP: ${BUILDOWL_BACKUP_KEEP:-14}
+    volumes:
+      - files:/data/files:ro
+      - ${BUILDOWL_BACKUP_DIR:-./backups}:/backups
+    healthcheck:
+      disable: true
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          buildowl backup --dir /backups --keep "$$KEEP" || echo "backup FAILED $$(date -u)"
+          sleep 86400
+        done
+
   web:
     image: buildowl-web:${BUILDOWL_VERSION:-dev}
     build:
