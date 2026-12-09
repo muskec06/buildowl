@@ -135,7 +135,14 @@ def _import_xlsx(args: argparse.Namespace) -> int:
 def _api(args: argparse.Namespace) -> int:
     import uvicorn
 
-    uvicorn.run("buildowl.app:create_app", factory=True, host=args.host, port=args.port)
+    # Behind a proxy set FORWARDED_ALLOW_IPS (uvicorn reads it) to trust X-Forwarded-* headers.
+    uvicorn.run(
+        "buildowl.app:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        workers=args.workers,
+    )
     return 0
 
 
@@ -192,6 +199,57 @@ def _create_user(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _approval_rules(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from sqlalchemy import select
+
+    from buildowl.core import approvals, audit  # noqa: F401  (register audit listener)
+    from buildowl.core.approval_config import RulesFileError, parse_rules
+    from buildowl.core.context import ServiceContext
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.models import Org
+    from buildowl.core.modules import load_modules
+    from buildowl.core.permissions import APPROVALS_MANAGE
+
+    reg = load_modules()
+    try:
+        specs = parse_rules(Path(args.path).read_text(encoding="utf-8"))
+    except (OSError, RulesFileError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session, session.begin():
+                org = await session.scalar(select(Org).where(Org.slug == args.org))
+                if org is None:
+                    print(f"org {args.org!r} not found (run: buildowl seed)", file=sys.stderr)
+                    return 1
+                ctx = ServiceContext(org_id=org.id, org_permissions=frozenset({APPROVALS_MANAGE}))
+                for doc_type, rules in specs.items():
+                    await approvals.set_rules(session, ctx, doc_type, rules, reg)
+                    steps = ", ".join(
+                        f"{r.sequence}:{r.role}"
+                        + (f">{r.min_amount}" if r.min_amount is not None else "")
+                        + (f"<={r.max_amount}" if r.max_amount is not None else "")
+                        for r in rules
+                    )
+                    print(f"{doc_type}: {steps}")
+                if args.dry_run:
+                    await session.rollback()
+                    print("rolled back (dry run)")
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        finally:
+            await engine.dispose()
+        return 0
+
+    return asyncio.run(run())
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -207,6 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
     api = sub.add_parser("api", help="run the FastAPI server")
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8000)
+    api.add_argument("--workers", type=int, default=1)
     api.set_defaults(handler=_api)
 
     cu = sub.add_parser("create-user", help="create a user (password from prompt or env)")
@@ -226,6 +285,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--approve", action="store_true", help="record new records as approved history"
     )
     imp.set_defaults(handler=_import_xlsx)
+
+    ar = sub.add_parser("approval-rules", help="replace approval rules from a TOML file")
+    ar.add_argument("path", help="rules file, see deploy/approval-rules.example.toml")
+    ar.add_argument("--org", default="default", help="org slug (default: default)")
+    ar.add_argument("--dry-run", action="store_true", help="validate, then roll back")
+    ar.set_defaults(handler=_approval_rules)
 
     oas = sub.add_parser("openapi", help="print the OpenAPI schema (for the web client)")
     oas.set_defaults(handler=_openapi)

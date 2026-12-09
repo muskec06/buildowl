@@ -1,0 +1,27 @@
+"""Installation package guards: company data and secrets never reach an image or git."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_dockerignore_keeps_data_out_of_images() -> None:
+    lines = set((ROOT / ".dockerignore").read_text(encoding="utf-8").split())
+    assert {"examples/", "data/", "backups/", ".env", "*.env"} <= lines
+
+
+def test_env_example_has_no_values_for_secrets() -> None:
+    env = (ROOT / "deploy" / ".env.example").read_text(encoding="utf-8")
+    for key in ("BUILDOWL_SECRET_KEY", "BUILDOWL_DB_PASSWORD"):
+        assert re.search(rf"^{key}=$", env, re.M), key
+
+
+def test_compose_variables_are_documented() -> None:
+    compose = (ROOT / "deploy" / "compose.yml").read_text(encoding="utf-8")
+    env = (ROOT / "deploy" / ".env.example").read_text(encoding="utf-8")
+    used = set(re.findall(r"\$\{(BUILDOWL_[A-Z0-9_]+)", compose))
+    documented = set(re.findall(r"^(BUILDOWL_[A-Z0-9_]+)=", env, re.M))
+    assert used <= documented, used - documented

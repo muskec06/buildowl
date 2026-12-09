@@ -39,9 +39,7 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
+      - uses: pnpm/action-setup@v4  # version from package.json "packageManager"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -51,3 +49,45 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [python, web]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: buildowl
+          POSTGRES_PASSWORD: buildowl
+          POSTGRES_DB: buildowl
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U buildowl" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4  # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: uv sync --locked
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      # Playwright is preinstalled in development containers; CI installs it globally.
+      - run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - run: bash scripts/e2e.sh
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target api -t buildowl-api:ci .
+      - run: docker build --target web -t buildowl-web:ci .

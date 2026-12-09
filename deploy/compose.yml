@@ -1,0 +1,63 @@
+# Single-server installation (PROJECT.md section 7). Usage: deploy/install.sh
+name: buildowl
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: buildowl
+      POSTGRES_DB: buildowl
+      POSTGRES_PASSWORD: ${BUILDOWL_DB_PASSWORD:?set BUILDOWL_DB_PASSWORD in deploy/.env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buildowl -d buildowl"]
+      interval: 5s
+      retries: 20
+
+  api:
+    image: buildowl-api:${BUILDOWL_VERSION:-dev}
+    build:
+      context: ..
+      target: api
+      args:
+        VERSION: ${BUILDOWL_VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      BUILDOWL_DATABASE_URL: postgresql+asyncpg://buildowl:${BUILDOWL_DB_PASSWORD}@db:5432/buildowl
+      BUILDOWL_SECRET_KEY: ${BUILDOWL_SECRET_KEY:?set BUILDOWL_SECRET_KEY in deploy/.env}
+      BUILDOWL_COOKIE_SECURE: ${BUILDOWL_COOKIE_SECURE:-1}
+      BUILDOWL_STORAGE: ${BUILDOWL_STORAGE:-local}
+      BUILDOWL_S3_BUCKET: ${BUILDOWL_S3_BUCKET:-}
+      BUILDOWL_S3_ENDPOINT: ${BUILDOWL_S3_ENDPOINT:-}
+      BUILDOWL_S3_REGION: ${BUILDOWL_S3_REGION:-}
+    volumes:
+      - files:/data/files
+
+  web:
+    image: buildowl-web:${BUILDOWL_VERSION:-dev}
+    build:
+      context: ..
+      target: web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      BUILDOWL_SITE: ${BUILDOWL_SITE:?set BUILDOWL_SITE in deploy/.env}
+    ports:
+      - "${BUILDOWL_HTTP_PORT:-80}:80"
+      - "${BUILDOWL_HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  db:
+  files:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,17 @@
+# Real company data and local state never enter an image.
+examples/
+data/
+backups/
+.env
+*.env
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+apps/web/dist
+apps/web/e2e
+.git
+docs
+tests
+**/tests

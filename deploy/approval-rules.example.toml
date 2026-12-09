@@ -1,0 +1,21 @@
+# Example approval rules (fictional limits). Apply:
+#   docker compose -f deploy/compose.yml run --rm -v "$PWD/deploy:/cfg:ro" api \
+#     buildowl approval-rules /cfg/approval-rules.toml --dry-run
+# Amounts are quoted strings (exact decimals). min_amount is exclusive, max_amount inclusive.
+# Roles: viewer, editor, approver, finance, purchasing, site, admin (or org-defined codes).
+
+[[rule]]
+doc_type = "contract.contract"
+sequence = 1
+role = "approver"
+
+[[rule]]
+doc_type = "contract.claim"
+sequence = 1
+role = "approver"
+
+[[rule]]
+doc_type = "contract.claim"
+sequence = 2
+role = "admin"
+min_amount = "1000000.00"
