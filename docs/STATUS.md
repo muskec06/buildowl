@@ -41,7 +41,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-kabuk — tamam (HASH)
+### 02-kabuk — tamam (2f3de25)
 - Ne var: apps/web src/api (`api`, `call`, `ApiError`, `idempotencyKey`, hooks `useMe/useShell/useLogin/useLogout/useUnreadCount/useNotifications`), src/app (`App`, `createQueryClient`, `Layout`, `Login` TOTP'li, `CommandPalette` Ctrl+K, `NotificationBell`, `ContextPanel`, `ProjectProvider/useProject`), `Popover`; PWA (public/manifest, sw.js); çekirdek `GET /api/v1/shell`, CLI `buildowl openapi`
 - Sonraki adımın kullanacağı: `call(api.GET(...))` + TanStack Query; seçili proje `useProject().current`; rota ekleme `app/App.tsx` `routes()`; hata metni `tx(\`error.${code}\`)`
 - Çalıştır: cd apps/web && pnpm test ; bash scripts/e2e.sh (Playwright, yerel)
