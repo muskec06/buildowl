@@ -1,0 +1,17 @@
+{
+  "contract.list.title": "Contracts",
+  "claim.list.title": "Progress claims",
+  "contract.field.number": "Contract no",
+  "contract.field.party": "Company",
+  "contract.field.unit": "Unit",
+  "contract.field.contract_date": "Contract date",
+  "contract.field.end_date": "End date",
+  "contract.field.amount": "Contract amount",
+  "contract.field.document_no": "Document no",
+  "contract.field.status": "Status",
+  "claim.field.period_end": "Period end",
+  "claim.field.claim_no": "Claim no",
+  "claim.field.gross": "Gross",
+  "claim.field.total_deductions": "Deductions",
+  "claim.field.payable": "Payable"
+}

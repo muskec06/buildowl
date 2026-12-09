@@ -1,5 +1,9 @@
 {
   "notification.approval.pending": "{number} onayınızı bekliyor",
   "notification.document.approved": "{number} onaylandı",
-  "notification.document.returned": "{number} düzeltme için geri gönderildi: {note}"
+  "notification.document.returned": "{number} düzeltme için geri gönderildi: {note}",
+  "status.draft": "Taslak",
+  "status.pending": "Onayda",
+  "status.approved": "Onaylı",
+  "status.cancelled": "İptal"
 }

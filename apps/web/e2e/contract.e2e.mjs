@@ -116,6 +116,9 @@ try {
   await page.getByRole("link", { name: "Sözleşmeler" }).first().click();
   await page.getByRole("cell", { name: "E2E-1" }).waitFor();
   check(true, "list shows the approved contract");
+  const [listFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Excel" }).click()]);
+  const bytes = (await import("node:fs")).readFileSync(await listFile.path());
+  check(bytes.subarray(0, 2).toString() === "PK" && listFile.suggestedFilename() === "sozlesmeler.xlsx", "contract list exports to Excel");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/contract-failure.png` });

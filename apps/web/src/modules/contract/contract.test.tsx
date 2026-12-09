@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -93,6 +93,20 @@ describe("contract list", () => {
     expect(within(table).getByText("12.450.000,00 ₺")).toBeTruthy();
     const listCall = seen.find((u) => u.pathname === "/api/v1/contract/contracts")!;
     expect(listCall.searchParams.get("project_id")).toBe("p1");
+
+    // Excel export carries the view: server filters, visible columns, sort, text filter.
+    fireEvent.click(within(table).getByRole("button", { name: /Sözleşme bedeli/ }));
+    fireEvent.change(screen.getByPlaceholderText("Listede ara"), { target: { value: "taşeron" } });
+    const href = screen.getByRole("link", { name: "Excel" }).getAttribute("href")!;
+    const url = new URL(href, "http://x");
+    expect(url.pathname).toBe("/api/v1/contract/export/contracts.xlsx");
+    expect(url.searchParams.get("project_id")).toBe("p1");
+    expect(url.searchParams.getAll("columns")).toEqual([
+      "number", "party", "unit", "contract_date", "end_date", "amount", "number_series", "status",
+    ]);
+    expect(url.searchParams.getAll("sort")).toEqual(["amount"]);
+    expect(url.searchParams.get("lang")).toBe("tr");
+    expect(url.searchParams.get("q")).toBe("taşeron");
   });
 
   it("drops the amount column for users without amount permission", async () => {

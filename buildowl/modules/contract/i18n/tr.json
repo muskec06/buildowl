@@ -1,0 +1,17 @@
+{
+  "contract.list.title": "Sözleşmeler",
+  "claim.list.title": "Hakedişler",
+  "contract.field.number": "Sözleşme no",
+  "contract.field.party": "Firma",
+  "contract.field.unit": "Birim",
+  "contract.field.contract_date": "Sözleşme tarihi",
+  "contract.field.end_date": "Bitiş tarihi",
+  "contract.field.amount": "Sözleşme bedeli",
+  "contract.field.document_no": "Belge no",
+  "contract.field.status": "Durum",
+  "claim.field.period_end": "Dönem sonu",
+  "claim.field.claim_no": "Hakediş no",
+  "claim.field.gross": "Brüt",
+  "claim.field.total_deductions": "Kesintiler",
+  "claim.field.payable": "Ödenecek"
+}

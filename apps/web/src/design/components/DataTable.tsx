@@ -11,7 +11,7 @@ import {
   type SortingFn,
   type SortingState,
 } from "@tanstack/react-table";
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Rows3, Search } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronsUpDown, Columns3, FileSpreadsheet, Rows3, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { useI18n } from "@/i18n";
@@ -19,7 +19,7 @@ import { useI18n } from "@/i18n";
 import { cn } from "../cn";
 import type { Density } from "../DesignProvider";
 import { compareDecimal } from "../format";
-import { Button } from "./Button";
+import { Button, DownloadLink } from "./Button";
 import { EmptyState, Skeleton } from "./Feedback";
 import { Popover } from "./Overlays";
 import { Table, Td, Th, Tr } from "./Table";
@@ -87,6 +87,14 @@ export interface DataTableProps<T> {
   empty?: { title: string; body?: string; action?: ReactNode };
   /** Extra toolbar content (saved views, actions). */
   toolbar?: ReactNode;
+  /** Excel download of this view: gets the visible column ids, sort and text filter. */
+  exportHref?: (view: ExportView) => string;
+}
+
+export interface ExportView {
+  columns: string[];
+  sorting: SortingState;
+  filter: string;
 }
 
 /**
@@ -110,6 +118,7 @@ export function DataTable<T>({
   onRowOpen,
   empty,
   toolbar,
+  exportHref,
 }: DataTableProps<T>) {
   const { t, locale } = useI18n();
   const visibility = useMemo(() => Object.fromEntries(state.hidden.map((id) => [id, false])), [state.hidden]);
@@ -192,6 +201,20 @@ export function DataTable<T>({
         </label>
         {toolbar}
         <div className="ml-auto flex items-center gap-1">
+          {exportHref && (
+            <DownloadLink
+              variant="ghost"
+              size="sm"
+              icon={<FileSpreadsheet className="size-4" aria-hidden />}
+              href={exportHref({
+                columns: table.getVisibleLeafColumns().map((c) => c.id),
+                sorting: state.sorting,
+                filter: state.filter.trim(),
+              })}
+            >
+              {t("list.export")}
+            </DownloadLink>
+          )}
           <Popover
             trigger={
               <Button variant="ghost" size="sm" icon={<Columns3 className="size-4" aria-hidden />}>

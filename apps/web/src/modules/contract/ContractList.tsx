@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { api, call, type Schemas } from "@/api/client";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
+import { exportUrl } from "@/app/list/exportUrl";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { Plus } from "lucide-react";
@@ -43,7 +44,7 @@ function FilterSelect({
 }
 
 export function ContractList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const parties = useParties();
@@ -130,6 +131,7 @@ export function ContractList() {
         columns={columns}
         data={list.rows}
         getRowId={(r) => r.id}
+        exportHref={(view) => exportUrl("/api/v1/contract/export/contracts.xlsx", query, view, locale)}
         state={saved.state}
         onStateChange={saved.setState}
         loading={list.loading}

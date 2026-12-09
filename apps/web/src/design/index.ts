@@ -19,6 +19,7 @@ export {
   DataTable,
   emptyViewState,
   type DataTableProps,
+  type ExportView,
   type TableViewState,
 } from "./components/DataTable";
 export {

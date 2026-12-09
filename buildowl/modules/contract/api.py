@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Response, status
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.calc import ClaimResult
 from buildowl.core.api.common import (
     MAX_PAGE,
+    ApiError,
     IdempotencyDep,
     Page,
     decode_cursor,
@@ -27,7 +28,8 @@ from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
-from buildowl.modules.contract import service, summary, xlsx_export
+from buildowl.core.xlsx import XLSX_MEDIA_TYPE, ExportTooLarge
+from buildowl.modules.contract import list_export, service, summary, xlsx_export
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
     ClaimCalcOut,
@@ -287,7 +289,7 @@ async def contract_warnings(
     return await summary.warnings(session, ctx, query)
 
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLSX = XLSX_MEDIA_TYPE
 
 
 @router.get(
@@ -305,3 +307,56 @@ async def tracking_report(
     return Response(
         data, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'}
     )
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+Columns = Annotated[list[str] | None, Query(description="visible column ids, in order")]
+Sort = Annotated[list[str] | None, Query(description='"<column>" or "<column>:desc", first wins')]
+Lang = Literal["tr", "en"]
+
+
+def _sort(sort: list[str] | None) -> list[tuple[str, bool]]:
+    return [(s.split(":")[0], s.endswith(":desc")) for s in sort or []]
+
+
+def _xlsx(name: str, data: bytes) -> Response:
+    return Response(
+        data, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )
+
+
+@router.get(
+    "/export/contracts.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX: {}}, "description": "Contract list workbook"}},
+)
+async def export_contracts(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[ContractFilter, Query()],
+    columns: Columns = None, sort: Sort = None, q: str | None = None, lang: Lang = "tr",
+) -> Response:  # fmt: skip
+    try:
+        data = await list_export.contracts_xlsx(
+            session, ctx, filters, columns=columns or [], text=q, sort=_sort(sort), locale=lang
+        )
+    except ExportTooLarge:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
+    return _xlsx("sozlesmeler.xlsx", data)
+
+
+@router.get(
+    "/export/claims.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX: {}}, "description": "Claim list workbook"}},
+)
+async def export_claims(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[ClaimFilter, Query()],
+    columns: Columns = None, sort: Sort = None, q: str | None = None, lang: Lang = "tr",
+) -> Response:  # fmt: skip
+    try:
+        data = await list_export.claims_xlsx(
+            session, ctx, filters, columns=columns or [], text=q, sort=_sort(sort), locale=lang
+        )
+    except ExportTooLarge:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
+    return _xlsx("hakedisler.xlsx", data)

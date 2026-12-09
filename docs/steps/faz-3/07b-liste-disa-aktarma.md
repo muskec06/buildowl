@@ -7,7 +7,7 @@ Excel'e.
 
 **Yapılacaklar**
 - Çekirdek tablo yazıcısı (başlık, para/tarih/oran biçimi) — modül sütun tanımını verir.
-- `GET /api/v1/contract/contracts/export.xlsx`, `/claims/export.xlsx` (liste süzgeçleri + `columns`);
+- `GET /api/v1/contract/export/contracts.xlsx`, `/export/claims.xlsx` (liste süzgeçleri + `columns`);
   başlıklar sunucu i18n kataloğundan (tr/en).
 - Tutar izni yoksa tutar sütunları çıkarılır.
 - `DataTable` araç çubuğunda "Excel" düğmesi (görünür sütunlar + süzgeç URL'ye).

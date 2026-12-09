@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
+import { exportUrl } from "@/app/list/exportUrl";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
@@ -16,7 +17,7 @@ const ALL = "__all__";
 
 /** Project-level claim list: period and status filters, saved views (D-089). */
 export function ClaimList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current } = useProject();
   const parties = useParties();
@@ -79,6 +80,7 @@ export function ClaimList() {
         columns={columns}
         data={list.rows}
         getRowId={(r) => r.id}
+        exportHref={(view) => exportUrl("/api/v1/contract/export/claims.xlsx", query, view, locale)}
         state={saved.state}
         onStateChange={saved.setState}
         loading={list.loading}

@@ -312,5 +312,6 @@
   "widget.contract.no_unit": "No unit",
   "widget.contract.warnings.none": "No warnings",
   "contract.warning.duration_overdue": "Contract period ended",
-  "widget.contract.report": "Tracking list (Excel)"
+  "widget.contract.report": "Tracking list (Excel)",
+  "list.export": "Excel"
 }
