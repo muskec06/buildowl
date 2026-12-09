@@ -38,7 +38,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 03-nakit-akisi — tamam (HASH)
+### 03-nakit-akisi — tamam (fe9e340)
 - Ne var: calc `cashflow.py` (`CashItem`, `CashKind`, `cash_flow`, `month_end`); finance `cashflow.py` (`cash_items`, `open_debt`, `project_cash_flow`, `to_xlsx`), uçlar `/api/v1/finance/cash-flow`, `/cash-flow.xlsx` (`project_id`, `date_from`, `date_to`, `lang`); contract sağlayıcısı `claim_payables`; pano bileşeni `finance.cashflow` (manifest; web bileşeni 04'te); finance i18n kataloğu
 - Sonraki adımın kullanacağı: `CashFlowOut` (aylar: paid/scheduled/total/cumulative, open_debt), i18n `finance.cashflow.*`, `widget.finance.cashflow`; `tests/integration/conftest.py` (`env`, `payment_input`, `approve`)
 - Çalıştır: uv run pytest -q tests/integration tests/calc/test_cashflow.py
