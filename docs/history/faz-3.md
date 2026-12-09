@@ -43,3 +43,10 @@
 - Çalıştır: bash scripts/e2e.sh (3 senaryo, 29 kontrol)
 - Karar: D-097
 - Açık/sorun: vitrin onayı; e2e'deki hakediş gönderim yarışı düzeltildi (yanıt beklenir)
+
+### 07a-takip-listesi-raporu — tamam (32af580)
+- Ne var: modules/contract `xlsx_export.py` (`build_report`, `Col`, `CONTRACT_COLS`/`CLAIM_COLS`/`SUMMARY_COLS`), uç `GET /api/v1/contract/report.xlsx`; `summary.load_project` (sözleşme + hakedişler + özet), `resolve_today`, `names`; tasarım `DownloadLink`; Toplamlar kutucuğunda "Takip listesi (Excel)"
+- Sonraki adımın kullanacağı: `Col` + `_sheet` kalıbı (çekirdek tablo yazıcısına taşınabilir); liste süzgeçleri `ContractFilter`/`ClaimFilter`
+- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_xlsx_export.py (v2 gidiş-dönüş `slow`)
+- Karar: D-098
+- Açık/sorun: vitrin onayı
