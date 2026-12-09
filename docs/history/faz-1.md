@@ -32,3 +32,10 @@
 - Çalıştır: uv run pytest -q tests/db/test_files.py tests/core/test_storage_filetypes.py
 - Karar: D-060..D-064
 - Açık/sorun: HEIC yok (Faz 8); virüs taraması yok; GitHub Actions faturalandırma
+
+### 04-onay-akisi — tamam (0b31ebf)
+- Ne var: core/approvals.py (`RuleSpec`, `set_rules`, `applies`, `open_round`, `decide`, `current_step`, `participants`, `pending_for_user`), modeller `ApprovalRule`, `ApprovalStep`, `Document.amount/approval_round`; documents `submit(amount=)`, `approve(note=)`, `import_approved`; contract `submit_claim`, `submit_contract`; `import-xlsx --approve`; göç 0007
+- Sonraki adımın kullanacağı: bildirim alıcıları `approvals.pending_for_user` / `current_step().role_ids`; olaylar `<tür>.submitted/approved/returned`
+- Çalıştır: uv run pytest -q tests/db/test_approvals.py
+- Karar: D-065..D-070 (D-059 kapandı; D-023/D-059 arşive taşındı)
+- Açık/sorun: onay hataları (SegregationOfDuties, NotEligible, AmountRequired) için HTTP eşlemesi Faz 2 API'de; GitHub Actions faturalandırma
