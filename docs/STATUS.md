@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/03-dosya-deposu
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-1/04-onay-akisi
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-0-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0 (2026-12-09)
 
@@ -33,11 +33,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | tamam |
 | 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | tamam |
-| 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | bekliyor |
+| 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | tamam |
 | 04-onay-akisi | steps/faz-1/04-onay-akisi.md | bekliyor |
 | 05-bildirim | steps/faz-1/05-bildirim.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03-dosya-deposu — tamam (70b4adf)
+- Ne var: core/storage.py (`ObjectStore`, `MemoryStore`, `LocalDiskStore`, `S3Store`, `make_store`), core/filetypes.py (`sniff`, `process_image`), core/files.py (`upload`, `list_attachments`, `read`, `delete`, `purge`), core/api/files.py (`/api/v1/files`), model `Attachment`; göç 0006
+- Sonraki adımın kullanacağı: onay ekranı ekleri `files.list_attachments(document_id=)` ile alır; `documents.require_read/require_write`
+- Çalıştır: uv run pytest -q tests/db/test_files.py tests/core/test_storage_filetypes.py
+- Karar: D-060..D-064
+- Açık/sorun: HEIC yok (Faz 8); virüs taraması yok; GitHub Actions faturalandırma
 
 ### 02-belge-altyapisi — tamam (a4bd7e1)
 - Ne var: core/documents.py (`create_document`, `get_document`, `submit`, `approve`, `return_to_draft`, `cancel`, `correct`, `add_comment`, `set_tags`, `link`, `history`, `next_number`, flush koruması), core/models.py (`Document`, `NumberSeries`, `DocumentComment`, `DocumentLink`), registry `DocumentType(table, write_permission, approve_permission)`; göç 0005
@@ -52,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: BUILDOWL_COOKIE_SECURE=0 uv run buildowl api (önce create-user)
 - Karar: D-047..D-052
 - Açık/sorun: modül API yönlendirmesi manifestten yok (Faz 2); TOTP sırrı şifresiz (D-052); GitHub Actions faturalandırma
-
-### 06-excel-ice-aktarma — tamam (da000c7)
-- Ne var: modules/contract/xlsx_import.py (`COLUMNS`, `read_workbook`, `import_workbook`, `ImportReport`), cli `import-xlsx --org --project --dry-run`, core/text.py (`tr_upper`, `normalize_key`); Faz 0 faz-sonu raporu
-- Sonraki adımın kullanacağı: core/context.py `ServiceContext` girişten doldurulacak (şimdi CLI/test elle kuruyor); izin adları manifestlerde, rol izinleri core_role_permission'da (tohum yazar)
-- Çalıştır: uv run buildowl import-xlsx examples/Sozlesme_Takip_Basit_Ornek_Veri.xlsx --dry-run
-- Karar: D-042..D-046 (D-023 gerekçesi düzeltildi)
-- Açık/sorun: ödenen avans/ÖDEME GİRİŞİ Faz 5'te; GitHub Actions faturalandırma nedeniyle çalışmıyor
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
