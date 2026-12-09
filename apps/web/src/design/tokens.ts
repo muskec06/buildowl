@@ -21,6 +21,9 @@ export interface Palette {
   danger: string;
   dangerSoft: string;
   focus: string;
+  /** Categorical chart slots in fixed order (validated: CVD + normal-vision separation, D-097). */
+  chart1: string;
+  chart2: string;
 }
 
 export const palettes: Record<ThemeName, Palette> = {
@@ -42,6 +45,8 @@ export const palettes: Record<ThemeName, Palette> = {
     danger: "#b42c22",
     dangerSoft: "#fbe7e5",
     focus: "#1d5bb8",
+    chart1: "#257de0",
+    chart2: "#f47230",
   },
   dark: {
     bg: "#0e1115",
@@ -61,6 +66,8 @@ export const palettes: Record<ThemeName, Palette> = {
     danger: "#f2766c",
     dangerSoft: "#3a1c1a",
     focus: "#8ab5f8",
+    chart1: "#338ced",
+    chart2: "#e76624",
   },
 };
 

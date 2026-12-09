@@ -78,6 +78,21 @@ export function formatDate(isoDate: string, locale: Locale): string {
   }).format(date);
 }
 
+/** Month "2026-11" -> "Kas 2026" / "Nov 2026" (no time zone shift). */
+export function formatMonth(isoMonth: string, locale: Locale): string {
+  const [y, m] = isoMonth.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", {
+    timeZone: "UTC",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(Date.UTC(y!, m! - 1, 1)));
+}
+
+/** Today's calendar date in Europe/Istanbul as "2026-12-09". */
+export function todayIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
+}
+
 /** UTC timestamp -> local time in Europe/Istanbul. */
 export function formatDateTime(isoTimestamp: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", {

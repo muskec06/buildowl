@@ -75,8 +75,16 @@ DOCUMENT_EVENTS = ("submitted", "approved", "returned", "cancelled")
 
 @dataclass(frozen=True, slots=True)
 class DashboardWidget:
+    """A dashboard tile. The web registers a component under `key` (D-097).
+
+    `roles`: base roles that show it in their default layout; empty = everyone who may
+    see it. `size`: "half" or "full" grid width; `order` sorts across modules."""
+
     key: str
     permission: str
+    order: int = 100
+    size: str = "half"
+    roles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +145,12 @@ class Manifest:
         for perm in guarded:
             if perm not in declared:
                 raise ManifestError(f"{self.name}: undeclared permission {perm!r}")
+        for w in self.widgets:
+            if not w.key.startswith(prefix) or w.size not in ("half", "full"):
+                raise ManifestError(f"{self.name}: invalid widget {w.key!r}")
+            unknown = set(w.roles) - set(BASE_ROLES)
+            if unknown:
+                raise ManifestError(f"{self.name}: unknown roles {sorted(unknown)} in {w.key}")
         for t in self.assistant_tools:
             if not t.name.startswith(prefix) or not (t.input_model and t.output_model):
                 raise ManifestError(f"{self.name}: tool {t.name!r} needs prefix and models")

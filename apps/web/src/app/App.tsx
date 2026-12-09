@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Construction, LayoutDashboard } from "lucide-react";
+import { Construction } from "lucide-react";
 import { Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
@@ -10,21 +10,11 @@ import { useI18n } from "@/i18n";
 import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
+import { Dashboard } from "./dashboard/Dashboard";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { ProjectProvider } from "./project";
-
-function Home({ me }: { me: Me }) {
-  const { t } = useI18n();
-  return (
-    <EmptyState
-      icon={<LayoutDashboard className="size-8" aria-hidden />}
-      title={t("shell.welcome", { name: me.display_name })}
-      body={t("shell.welcome.body")}
-    />
-  );
-}
 
 function Coming() {
   const { t } = useI18n();
@@ -43,7 +33,7 @@ function routes(me: Me, shell: Shell) {
       path: "/",
       element: <Layout me={me} shell={shell} />,
       children: [
-        { index: true, element: <Home me={me} /> },
+        { index: true, element: <Dashboard me={me} widgets={shell.widgets} /> },
         // One mount per module, at the first segment of its menu paths (e.g. /contract/*).
         ...[...new Set(shell.menu.map((m) => m.module))].map((module) => {
           const Screen = MODULE_SCREENS[module];

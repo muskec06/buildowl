@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
-from buildowl.core.models import Project
+from buildowl.core.models import Project, ProjectMember, Role, UserRole
 from buildowl.core.modules import enabled_modules
 from buildowl.core.registry import registry
 
@@ -37,9 +37,18 @@ class DocumentTypeOut(BaseModel):
     web_path: str  # "{entity_id}" is replaced by the document's entity id
 
 
+class WidgetOut(BaseModel):
+    key: str
+    module: str
+    permission: str  # the web hides the tile when the current project lacks it
+    size: str
+    default: bool  # part of this user's role-based default layout
+
+
 class ShellOut(BaseModel):
     modules: list[str]
     menu: list[MenuItemOut]
+    widgets: list[WidgetOut]
     projects: list[ProjectOut]
     document_types: list[DocumentTypeOut]
     permissions: list[str]  # org-wide; the server still checks every request
@@ -59,6 +68,34 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
         if m.name in enabled
         for item in m.menu
         if _granted(ctx, item.permission)
+    ]
+    role_codes = set(
+        await session.scalars(
+            select(Role.code)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == ctx.user_id, UserRole.org_id == ctx.org_id)
+            .union(
+                select(Role.code)
+                .join(ProjectMember, ProjectMember.role_id == Role.id)
+                .where(ProjectMember.user_id == ctx.user_id, ProjectMember.org_id == ctx.org_id)
+            )
+        )
+    )
+    widgets = [
+        (
+            w.order,
+            WidgetOut(
+                key=w.key,
+                module=m.name,
+                permission=w.permission,
+                size=w.size,
+                default=not w.roles or bool(role_codes & set(w.roles)),
+            ),
+        )
+        for m in registry.modules.values()
+        if m.name in enabled
+        for w in m.widgets
+        if _granted(ctx, w.permission)
     ]
     query = (
         select(Project)
@@ -80,6 +117,7 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
     return ShellOut(
         modules=sorted(enabled),
         menu=[item for _, item in sorted(menu, key=lambda x: (x[0], x[1].key))],
+        widgets=[w for _, w in sorted(widgets, key=lambda x: (x[0], x[1].key))],
         projects=projects,
         document_types=[
             DocumentTypeOut(code=t.code, label_key=t.label_key, web_path=t.web_path)

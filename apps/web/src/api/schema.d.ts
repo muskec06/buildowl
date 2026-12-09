@@ -1627,6 +1627,8 @@ export interface components {
             permissions: string[];
             /** Projects */
             projects: components["schemas"]["ProjectOut"][];
+            /** Widgets */
+            widgets: components["schemas"]["WidgetOut"][];
         };
         /** StepOut */
         StepOut: {
@@ -1788,6 +1790,19 @@ export interface components {
              * Format: date
              */
             today: string;
+        };
+        /** WidgetOut */
+        WidgetOut: {
+            /** Default */
+            default: boolean;
+            /** Key */
+            key: string;
+            /** Module */
+            module: string;
+            /** Permission */
+            permission: string;
+            /** Size */
+            size: string;
         };
     };
     responses: never;

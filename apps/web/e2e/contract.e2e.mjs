@@ -76,7 +76,10 @@ try {
   await page.getByText("Hesap dökümü").waitFor();
   const saved = await page.locator("[data-calc=payable]").textContent();
   check(saved === previewed, `saved claim equals the preview (${saved})`);
+  // Wait for the server's answer: closing the context earlier would cancel the request.
+  const submitted = page.waitForResponse((r) => r.url().endsWith("/submit") && r.request().method() === "POST");
   await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
+  check((await submitted).ok(), "claim submitted");
   await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
   const claimUrl = page.url();
   await page.context().close();

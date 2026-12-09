@@ -42,3 +42,31 @@ async def test_shell_menu_and_projects(
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site@example.com")
     assert (await api.get("/api/v1/shell")).json()["menu"] == []
+
+
+async def test_shell_widgets_role_default(
+    api: AsyncClient, session: AsyncSession, actors: dict[str, Any]
+) -> None:
+    project = actors["project"]
+    await login(api, "admin@example.com")
+    widgets = (await api.get("/api/v1/shell")).json()["widgets"]
+    assert [w["key"] for w in widgets] == [
+        "contract.totals",
+        "contract.monthly",
+        "contract.by_unit",
+        "contract.warnings",
+    ]
+    assert all(w["default"] for w in widgets)
+    assert widgets[0]["size"] == "full" and widgets[1]["size"] == "half"
+
+    await create_user(session, project.org_id, email="viewer@example.com", display_name="V",
+                      password="uzun-ve-guclu-parola", org_roles=("viewer",))  # fmt: skip
+    await login(api, "viewer@example.com")
+    widgets = (await api.get("/api/v1/shell")).json()["widgets"]
+    defaults = {w["key"]: w["default"] for w in widgets}
+    assert defaults["contract.totals"] and not defaults["contract.warnings"]
+
+    await create_user(session, project.org_id, email="site2@example.com", display_name="S",
+                      password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
+    await login(api, "site2@example.com")
+    assert (await api.get("/api/v1/shell")).json()["widgets"] == []

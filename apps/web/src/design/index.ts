@@ -2,8 +2,10 @@
 export { cn } from "./cn";
 export { Badge, StatusBadge, type Tone } from "./components/Badge";
 export { Button, type ButtonProps } from "./components/Button";
+export { Chart, type ChartProps, type ChartSeries } from "./components/Chart";
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
-export { Field, Input, Textarea } from "./components/Field";
+export { Checkbox, Field, Input, Textarea } from "./components/Field";
+export { Stat } from "./components/Stat";
 export {
   Dialog,
   DialogClose,

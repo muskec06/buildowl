@@ -2,6 +2,7 @@
 
 from buildowl.core.registry import (
     AssistantTool,
+    DashboardWidget,
     DocumentType,
     Manifest,
     MenuItem,
@@ -48,6 +49,18 @@ MANIFEST = Manifest(
             label_key="contract.doc.claim",
             table="contract_claim",
             web_path="/contract/claims/{entity_id}",
+        ),
+    ),
+    widgets=(
+        DashboardWidget("contract.totals", "contract.read", order=10, size="full"),
+        DashboardWidget("contract.monthly", "contract.read", order=20),
+        DashboardWidget("contract.by_unit", "contract.read", order=30),
+        DashboardWidget(
+            "contract.warnings",
+            "contract.read",
+            order=40,
+            size="full",
+            roles=("editor", "approver", "finance", "admin"),
         ),
     ),
     publishes=(events.CONTRACT_CREATED, events.CLAIM_RECORDED),

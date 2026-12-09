@@ -59,3 +59,17 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={cn(CONTROL, "min-h-20 border-border py-2", className)} {...rest} />;
 }
+
+/** Checkbox with its label (lists of toggles: columns, dashboard tiles). */
+export function Checkbox({
+  label,
+  className,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+  return (
+    <label className={cn("flex items-center gap-2 text-sm text-fg", className)}>
+      <input type="checkbox" className="size-4 accent-brand" {...rest} />
+      {label}
+    </label>
+  );
+}
