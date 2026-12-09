@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/06-ozet-panosu (vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/07-excel-disa-aktarma (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-3-ara-2.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
@@ -39,10 +39,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 04b-sozlesme-formu | steps/faz-3/04b-sozlesme-formu.md | tamam |
 | 05a-hakedis-formu | steps/faz-3/05a-hakedis-formu.md | tamam |
 | 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | tamam |
-| 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | bekliyor |
+| 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | tamam |
 | 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 06-ozet-panosu — tamam (5d2edbd)
+- Ne var: çekirdek `DashboardWidget(order, size, roles)` + kabuk `widgets` (`default` rol bazlı); contract manifesti 4 parça; web `app/dashboard/Dashboard` (`/`, taban + hesap tarihi, "Pano düzeni"), `modules/contract/widgets.tsx` (Totals, Monthly, ByUnit, Warnings), tasarım `Chart` (ECharts tembel, tablo görünümü), `Stat`, `Checkbox`, `formatMonth`, `todayIso`, `chart1/chart2` belirteçleri
+- Sonraki adımın kullanacağı: `/contract/summary` (`group_by`), `ClaimList`/`ContractList` süzgeç durumu (`TableViewState.params`)
+- Çalıştır: bash scripts/e2e.sh (3 senaryo, 29 kontrol)
+- Karar: D-097
+- Açık/sorun: vitrin onayı; e2e'deki hakediş gönderim yarışı düzeltildi (yanıt beklenir)
 
 ### 05b-hakedis-listesi-onay-kutusu — tamam (38b2f4b)
 - Ne var: web `ClaimList` (`/contract/claims`, dönem + durum süzgeci, kayıtlı görünüm), app/approvals `ApprovalsInbox` (`/approvals`, onay/ret iletişim kutusu), hooks `usePendingApprovals`, `ContextPanel` ek yükleme; menüde en uzun eşleşme vurgusu; çekirdek `DocumentType.web_path` → kabuk, bekleyenlerde `actions`; contract `ClaimOut.contract_number/party_id`, `get_claim_with_contract`, menü "Hakedişler"
@@ -50,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh (19 kontrol)
 - Karar: D-096
 - Açık/sorun: vitrin onayı; firma yönetimi ekranı yok; e2e CI'da değil
-
-### 05a-hakedis-formu — tamam (168849f)
-- Ne var: modules/contract `ClaimForm` (`NewClaim`, `ClaimEdit` edit/correct; canlı önizleme `useDebounced` + `/claims/preview`), `ClaimDetail`, `claimParts` (`ClaimBreakdown`, `Warnings`, `warningKey`); rotalar `/contract/:id/claims/new`, `/contract/claims/:claimId[/edit|/correct]`; `app/form/diff.ts` `changedFields`; sözleşme ayrıntısında "Hakediş ekle" + satırdan ayrıntı
-- Sonraki adımın kullanacağı: hakediş satırı → `/contract/claims/{id}`; `ClaimBreakdown` (data-calc öznitelikleri); onay iletişim kutusu `DocumentHeaderView` mantığı
-- Çalıştır: bash scripts/e2e.sh (sözleşme + hakediş akışı, 16 kontrol)
-- Karar: D-095
-- Açık/sorun: vitrin onayı; firma yönetimi ekranı yok
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

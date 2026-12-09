@@ -29,6 +29,9 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    Ekranlar `apps/web/src/modules/<ad>/routes.tsx` (varsayılan dışa aktarım), kayıt
    `apps/web/src/modules/index.ts` `MODULE_SCREENS`; kabuk modülü `/<ilk-yol-parçası>/*` altına bağlar.
    Belge tipine `web_path="/<ad>/.../{entity_id}"` verilirse onay kutusu belgeye bağlantı kurar.
+   Pano: `widgets=(DashboardWidget("<ad>.<parça>", "<ad>.read", order=, size="half|full",
+   roles=(...)),)`; web'de `MODULE_WIDGETS["<ad>.<parça>"]` (props `projectId, basis, today`),
+   başlık i18n anahtarı `widget.<ad>.<parça>`; grafik yalnız tasarımdaki `Chart` ile (D-097).
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;
