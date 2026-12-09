@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/02-belge-altyapisi
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-1/03-dosya-deposu
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-0-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0 (2026-12-09)
 
@@ -32,12 +32,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Dosya | Durum |
 | --- | --- | --- |
 | 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | tamam |
-| 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | bekliyor |
+| 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | tamam |
 | 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | bekliyor |
 | 04-onay-akisi | steps/faz-1/04-onay-akisi.md | bekliyor |
 | 05-bildirim | steps/faz-1/05-bildirim.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-belge-altyapisi — tamam (a4bd7e1)
+- Ne var: core/documents.py (`create_document`, `get_document`, `submit`, `approve`, `return_to_draft`, `cancel`, `correct`, `add_comment`, `set_tags`, `link`, `history`, `next_number`, flush koruması), core/models.py (`Document`, `NumberSeries`, `DocumentComment`, `DocumentLink`), registry `DocumentType(table, write_permission, approve_permission)`; göç 0005
+- Sonraki adımın kullanacağı: ekler belgeye `Document.id` ile bağlanabilir; görmek için `_read` kuralı (modül `.read` veya tür izni); onay akışı `docs.approve`'u kurallarla saracak
+- Çalıştır: uv run pytest -q tests/db/test_documents.py
+- Karar: D-053..D-059
+- Açık/sorun: Faz 0'da yerel DB'ye aktarılan kayıtların belge satırı yok (yalnız yerel; kurulum temiz başlar)
 
 ### 01-kimlik-rol — tamam (339d3e9)
 - Ne var: core/auth/ (passwords, totp, tokens, provider: `LocalAuthProvider`, `AuthProvider`), core/permissions.py (`load_context`, `mask_amounts`, `AMOUNT`, `CORE_PERMISSIONS`), core/api/ (deps: `SessionDep`, `UserDep`, `ContextDep`; auth router), buildowl/app.py (`create_app`), core/users.py (`create_user`); göç 0004
@@ -52,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run buildowl import-xlsx examples/Sozlesme_Takip_Basit_Ornek_Veri.xlsx --dry-run
 - Karar: D-042..D-046 (D-023 gerekçesi düzeltildi)
 - Açık/sorun: ödenen avans/ÖDEME GİRİŞİ Faz 5'te; GitHub Actions faturalandırma nedeniyle çalışmıyor
-
-### 05-contract-sema — tamam (7b4d316)
-- Ne var: modules/contract/models.py (`Contract`, `Claim`), schemas.py (`ContractCreate`, `ClaimCreate`, `ContractSummaryOut`), service.py (`create_contract`, `record_claim`, `list_claims`, `contract_summary`, `claim_rates`), events.py; core/context.py (`ServiceContext`, `require`, `check_org`), core/parameters.py; göç 0003
-- Sonraki adımın kullanacağı: içe aktarma servis fonksiyonlarıyla yazar (calc + denetim otomatik); Party/CostCode core'da; v2 okuma kalıbı tests/golden/v2_workbook.py; ödemeler için henüz tablo yok (D-040)
-- Çalıştır: uv run pytest -q buildowl/modules
-- Karar: D-036..D-041; DB fixture'ları kök conftest.py → tests/db/fixtures.py
-- Açık/sorun: belge durumu/numara (Faz 1) yok; GitHub Actions faturalandırma nedeniyle çalışmıyor
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

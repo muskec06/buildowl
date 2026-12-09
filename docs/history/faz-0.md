@@ -44,3 +44,10 @@
 - Çalıştır: uv run pytest -q && uv run buildowl check-boundaries
 - Karar: D-031..D-035; ara rapor docs/reports/2026-12-08-faz-0-ara.md
 - Açık/sorun: GitHub Actions faturalandırma nedeniyle çalışmıyor (kullanıcıda)
+
+### 05-contract-sema — tamam (7b4d316)
+- Ne var: modules/contract/models.py (`Contract`, `Claim`), schemas.py (`ContractCreate`, `ClaimCreate`, `ContractSummaryOut`), service.py (`create_contract`, `record_claim`, `list_claims`, `contract_summary`, `claim_rates`), events.py; core/context.py (`ServiceContext`, `require`, `check_org`), core/parameters.py; göç 0003
+- Sonraki adımın kullanacağı: içe aktarma servis fonksiyonlarıyla yazar (calc + denetim otomatik); Party/CostCode core'da; v2 okuma kalıbı tests/golden/v2_workbook.py; ödemeler için henüz tablo yok (D-040)
+- Çalıştır: uv run pytest -q buildowl/modules
+- Karar: D-036..D-041; DB fixture'ları kök conftest.py → tests/db/fixtures.py
+- Açık/sorun: belge durumu/numara (Faz 1) yok; GitHub Actions faturalandırma nedeniyle çalışmıyor
