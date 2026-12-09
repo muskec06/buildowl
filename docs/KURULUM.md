@@ -25,7 +25,17 @@ Durum: `docker compose -f deploy/compose.yml ps`; sağlık: `https://<alan>/api/
 - Her yedek geçici veritabanına açılıp tablo parmak izleri (satır sayısı + özet) karşılaştırılır;
   `manifest.json` yoksa yedek geçersizdir. Yedek klasörünü sunucu dışına da kopyalayın.
 - Geri yükleme yalnız boş veritabanına: servisleri durdurun, `db` birimini yeniden oluşturun, göç
-  uygulamadan `docker compose -f deploy/compose.yml run --rm -v "<yedek>:/restore:ro" api buildowl restore /restore`.
+  uygulamadan `docker compose -f deploy/compose.yml run --rm --no-deps api buildowl restore /backups/<yedek>`.
   Parmak izleri ve dosya özetleri tutmazsa işlem hata verir.
 
-Sürüm yükseltme: Faz 4 / 03.
+## Sürüm yükseltme
+1. Yeni sürümün kaynağını alın: `git fetch --tags && git checkout v<sürüm>`; sürüm notunu okuyun
+   (`docs/releases/`).
+2. `bash deploy/upgrade.sh <sürüm>`: uygulama durur → eski imajla doğrulanmış yedek →
+   `buildowl-api:<sürüm>`, `buildowl-web:<sürüm>` derlenir → `migrate` → başlatma → sağlık ucu
+   (`/api/v1/health`) yeni sürümü bildirmeli.
+3. Göç, başlatma veya sağlık denetimi başarısızsa betik kendisi geri döner: `deploy/.env` eski
+   sürüme, veritabanı silinip yedekten geri yüklenir, eski imajlar başlar; çıkış kodu 1.
+   Geri göç yazılmaz (D-102). Yedek alınamazsa hiçbir şey değişmez.
+- Kesinti süresi: yedek + göç + başlatma (pilot ölçeğinde birkaç dakika); duyuruyu önceden yapın.
+- Hazır imajla: `SKIP_BUILD=1 bash deploy/upgrade.sh <sürüm>`; bekleme süresi `UPGRADE_WAIT` (sn).

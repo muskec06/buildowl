@@ -12,6 +12,11 @@ fi
 compose() { docker compose -f compose.yml "$@"; }
 
 compose build
+# backups are written by the image's user (uid 10001)
+backup_dir="$(sed -n 's/^BUILDOWL_BACKUP_DIR=//p' .env | tail -n 1)"
+backup_dir="${backup_dir:-./backups}"
+mkdir -p "$backup_dir"
+chown 10001 "$backup_dir" 2>/dev/null || echo "run: sudo chown 10001 $backup_dir" >&2
 compose up -d --wait db
 compose run --rm --no-deps api buildowl migrate
 compose run --rm --no-deps api buildowl seed

@@ -5,6 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+from buildowl import __version__
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -25,3 +29,12 @@ def test_compose_variables_are_documented() -> None:
     used = set(re.findall(r"\$\{(BUILDOWL_[A-Z0-9_]+)", compose))
     documented = set(re.findall(r"^(BUILDOWL_[A-Z0-9_]+)=", env, re.M))
     assert used <= documented, used - documented
+
+
+def test_health_reports_image_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    from buildowl.core import config
+
+    monkeypatch.setenv("BUILDOWL_VERSION", "1.2.3")
+    assert config.version() == "1.2.3"
+    monkeypatch.delenv("BUILDOWL_VERSION")
+    assert config.version() == __version__

@@ -20,6 +20,13 @@ def alembic_ini() -> Path:
 _EPHEMERAL_KEY = secrets.token_urlsafe(48)
 
 
+def version() -> str:
+    """Release version: set in the image (BUILDOWL_VERSION), else the package version."""
+    from buildowl import __version__
+
+    return os.environ.get("BUILDOWL_VERSION") or __version__
+
+
 def environment() -> str:
     return os.environ.get("BUILDOWL_ENV", "development")
 

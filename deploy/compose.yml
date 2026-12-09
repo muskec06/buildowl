@@ -37,6 +37,7 @@ services:
       BUILDOWL_S3_REGION: ${BUILDOWL_S3_REGION:-}
     volumes:
       - files:/data/files
+      - ${BUILDOWL_BACKUP_DIR:-./backups}:/backups
 
   backup:
     # Daily verified backup (database + files) into BUILDOWL_BACKUP_DIR; keeps the newest N.
