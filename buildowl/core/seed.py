@@ -15,6 +15,7 @@ from buildowl.calc.claim import (
     DEFAULT_WITHHOLDING_RATE,
 )
 from buildowl.core.models import CostCode, Org, OrgModule, Parameter, Project, Role, RolePermission
+from buildowl.core.permissions import CORE_PERMISSIONS
 from buildowl.core.registry import Registry, registry
 
 ROLE_NAMES: tuple[tuple[str, str], ...] = (
@@ -78,7 +79,11 @@ async def seed(
     await session.flush()
 
     # Default grants and module switches come from manifests of registered modules.
-    for code, permissions in reg.default_grants().items():
+    grants = reg.default_grants()
+    for permission in CORE_PERMISSIONS:
+        for role_code in permission.roles:
+            grants[role_code].add(permission.name)
+    for code, permissions in grants.items():
         role = roles[code]
         have = set(
             await session.scalars(

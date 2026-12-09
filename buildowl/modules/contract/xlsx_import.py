@@ -23,8 +23,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import ContractSummary, round_money
-from buildowl.core.context import ServiceContext
+from buildowl.core.context import ServiceContext, require
 from buildowl.core.models import CostCode, Parameter, Party
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.text import normalize_key
 from buildowl.modules.contract import service
 from buildowl.modules.contract.models import Claim, Contract
@@ -385,6 +386,8 @@ async def import_workbook(
     today: date,
 ) -> ImportReport:
     """Import and validate. The caller commits (or rolls back for a dry run)."""
+    require(ctx, "contract.write", project_id)
+    require(ctx, AMOUNTS_READ, project_id)  # validation compares amounts
     book = read_workbook(path)
     rep = ImportReport()
     await _project_params(session, ctx, project_id, book.params)

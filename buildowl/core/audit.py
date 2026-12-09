@@ -13,6 +13,7 @@ from enum import Enum
 from typing import Any
 
 from sqlalchemy import event, insert, inspect
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, UOWTransaction
 
 from buildowl.core.db import Base
@@ -44,12 +45,25 @@ def _json(value: Any) -> Any:
     return str(value)
 
 
+REDACTED = "***"
+
+
+def _is_secret(obj: Base, key: str) -> bool:
+    return bool(inspect(obj).mapper.columns[key].info.get("secret"))
+
+
+def _value(obj: Base, key: str, value: Any) -> Any:
+    if value is not None and _is_secret(obj, key):
+        return REDACTED
+    return _json(value)
+
+
 def _columns(obj: Base) -> list[str]:
     return [attr.key for attr in inspect(obj).mapper.column_attrs]
 
 
 def _snapshot(obj: Base) -> dict[str, Any]:
-    return {key: _json(getattr(obj, key)) for key in _columns(obj)}
+    return {key: _value(obj, key, getattr(obj, key)) for key in _columns(obj)}
 
 
 def _diff(obj: Base) -> dict[str, Any]:
@@ -62,7 +76,7 @@ def _diff(obj: Base) -> dict[str, Any]:
         if hist.has_changes():
             old = hist.deleted[0] if hist.deleted else None
             new = hist.added[0] if hist.added else None
-            changes[key] = [_json(old), _json(new)]
+            changes[key] = [_value(obj, key, old), _value(obj, key, new)]
     return changes
 
 
@@ -102,6 +116,29 @@ def _after_flush(session: Session, _ctx: UOWTransaction) -> None:
             rows.append(_row(obj, "delete", _snapshot(obj)))
     if rows:
         session.connection().execute(insert(AuditLog), rows)
+
+
+def record_event(
+    session: Session | AsyncSession,
+    *,
+    action: str,
+    entity: str,
+    entity_id: str,
+    org_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
+    changes: dict[str, Any] | None = None,
+) -> None:
+    """Explicit audit row for events that are not row writes (login, logout, failed login)."""
+    session.add(
+        AuditLog(
+            org_id=org_id,
+            user_id=user_id if user_id is not None else _actor.get(),
+            action=action,
+            entity=entity,
+            entity_id=entity_id,
+            changes={k: _json(v) for k, v in (changes or {}).items()},
+        )
+    )
 
 
 def install() -> None:

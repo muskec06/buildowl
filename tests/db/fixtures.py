@@ -67,7 +67,9 @@ async def session(test_database: str) -> AsyncIterator[AsyncSession]:
     engine = make_engine(test_database)
     async with engine.connect() as conn:
         trans = await conn.begin()
-        async with AsyncSession(bind=conn, join_transaction_mode="create_savepoint") as s:
+        async with AsyncSession(
+            bind=conn, join_transaction_mode="create_savepoint", expire_on_commit=False
+        ) as s:
             yield s
         await trans.rollback()
     await engine.dispose()

@@ -57,6 +57,15 @@ class User(OrgScoped, Base):
     display_name: Mapped[str] = mapped_column(String(200))
     locale: Mapped[str | None] = mapped_column(String(10))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    # Credentials: `info={"secret": True}` columns are redacted in the audit log.
+    password_hash: Mapped[str | None] = mapped_column(String(255), info={"secret": True})
+    totp_secret: Mapped[str | None] = mapped_column(String(64), info={"secret": True})
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    failed_logins: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    locked_until: Mapped[datetime | None]
+    last_login_at: Mapped[datetime | None]
+    # Incremented on logout-everywhere / password change: older session tokens stop working.
+    token_version: Mapped[int] = mapped_column(default=0, server_default=text("0"))
 
 
 class Role(OrgScoped, Base):

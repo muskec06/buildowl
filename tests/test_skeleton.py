@@ -3,7 +3,7 @@ import importlib
 import pytest
 
 from buildowl import __version__
-from buildowl.cli import NOT_IMPLEMENTED, main
+from buildowl.cli import main
 
 
 @pytest.mark.parametrize(
@@ -23,8 +23,3 @@ def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--version"])
     assert exc.value.code == 0
     assert __version__ in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("argv", [["api"]])
-def test_placeholder_commands(argv: list[str]) -> None:
-    assert main(argv) == NOT_IMPLEMENTED

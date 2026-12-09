@@ -10,6 +10,7 @@ from typing import Annotated
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from buildowl.calc import DurationStatus, WarningCode
+from buildowl.core.permissions import AMOUNT
 
 
 def _no_float(value: object) -> object:
@@ -22,6 +23,9 @@ Money = Annotated[Decimal, BeforeValidator(_no_float), Field(max_digits=18, deci
 Rate = Annotated[
     Decimal, BeforeValidator(_no_float), Field(max_digits=9, decimal_places=6, ge=0, le=1)
 ]
+
+
+AmountOut = Annotated[Decimal | None, AMOUNT]
 
 
 class _Input(BaseModel):
@@ -66,23 +70,25 @@ class ClaimCreate(_Input):
 
 
 class ContractSummaryOut(BaseModel):
+    """Money fields are None when the caller lacks core.amounts.read (masked)."""
+
     contract_id: uuid.UUID
-    current_amount: Decimal
-    total_gross: Decimal
-    remaining: Decimal
+    current_amount: AmountOut
+    total_gross: AmountOut
+    remaining: AmountOut
     completion: Decimal
-    total_retention: Decimal
-    total_overhead: Decimal
-    total_stamp: Decimal
-    total_other: Decimal
-    other_deductions: Decimal
-    advance_paid: Decimal
-    advance_offset: Decimal
-    remaining_advance: Decimal
-    barter_deducted: Decimal
-    remaining_barter: Decimal
-    total_payable: Decimal
-    claim_payments: Decimal
-    remaining_debt: Decimal
+    total_retention: AmountOut
+    total_overhead: AmountOut
+    total_stamp: AmountOut
+    total_other: AmountOut
+    other_deductions: AmountOut
+    advance_paid: AmountOut
+    advance_offset: AmountOut
+    remaining_advance: AmountOut
+    barter_deducted: AmountOut
+    remaining_barter: AmountOut
+    total_payable: AmountOut
+    claim_payments: AmountOut
+    remaining_debt: AmountOut
     duration_status: DurationStatus | None
     warnings: list[WarningCode]

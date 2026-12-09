@@ -29,6 +29,7 @@ from buildowl.core.events import Event, bus
 from buildowl.core.models import CostCode, Party, Project
 from buildowl.core.modules import enabled_modules
 from buildowl.core.parameters import get_decimal_parameters
+from buildowl.core.permissions import mask_amounts
 from buildowl.modules.contract import events
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate, ContractSummaryOut
@@ -207,8 +208,9 @@ async def contract_summary(
     claims = [_result(c) for c in await list_claims(session, ctx, contract_id)]
     terms = _terms(contract)
     summary = summarize_contract(terms, claims, payments, today)
-    return ContractSummaryOut(
+    out = ContractSummaryOut(
         contract_id=contract.id,
         warnings=contract_warnings(terms, summary),
         **{f: getattr(summary, f) for f in summary.__dataclass_fields__},
     )
+    return mask_amounts(out, ctx, contract.project_id)

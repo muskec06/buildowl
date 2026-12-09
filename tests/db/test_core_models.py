@@ -19,6 +19,7 @@ from buildowl.core.models import (
     User,
     WorkItem,
 )
+from buildowl.core.permissions import CORE_PERMISSIONS
 from buildowl.core.seed import ROLE_NAMES, UNITS, seed
 
 pytestmark = pytest.mark.db
@@ -29,7 +30,8 @@ async def test_seed_is_idempotent(session: AsyncSession) -> None:
 
     first = await seed(session, reg=Registry())  # no modules: core rows only
     second = await seed(session, reg=Registry())
-    assert first.created == 1 + 1 + len(ROLE_NAMES) + len(UNITS) + 5
+    core_grants = sum(len(p.roles) for p in CORE_PERMISSIONS)
+    assert first.created == 1 + 1 + len(ROLE_NAMES) + len(UNITS) + 5 + core_grants
     assert second.created == 0
     stamp = await session.scalar(
         select(Parameter.value).where(
@@ -145,7 +147,7 @@ async def test_module_switch_and_seed_grants(session: AsyncSession) -> None:
             select(RolePermission.permission).where(RolePermission.role_id == viewer.id)
         )
     )
-    assert perms == {"demo.read"}
+    assert perms == {"demo.read", "core.amounts.read"}
     await set_module_enabled(session, org.id, "demo", False, reg)
     assert await enabled_modules(session, org.id, reg) == set()
     assert (await session.get(OrgModule, (org.id, "demo"))) is not None

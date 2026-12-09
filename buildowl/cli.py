@@ -1,23 +1,14 @@
-"""BuildOwl command line entry point. Commands are placeholders until their phase step."""
+"""BuildOwl command line entry point."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import sys
+import uuid
 from collections.abc import Sequence
 
 from buildowl import __version__
-
-NOT_IMPLEMENTED = 2
-
-
-def _not_implemented(step: str):
-    def handler(_args: argparse.Namespace) -> int:
-        print(f"not implemented yet (planned in {step})", file=sys.stderr)
-        return NOT_IMPLEMENTED
-
-    return handler
 
 
 def _migrate(args: argparse.Namespace) -> int:
@@ -89,7 +80,9 @@ def _import_xlsx(args: argparse.Namespace) -> int:
     from buildowl.modules.contract.xlsx_import import import_workbook
 
     reg = load_modules()
-    perms = frozenset(p.name for p in reg.get("contract").permissions)
+    from buildowl.core.permissions import AMOUNTS_READ
+
+    perms = frozenset(p.name for p in reg.get("contract").permissions) | {AMOUNTS_READ}
 
     async def run() -> int:
         engine = make_engine()
@@ -122,6 +115,66 @@ def _import_xlsx(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _api(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    uvicorn.run("buildowl.app:create_app", factory=True, host=args.host, port=args.port)
+    return 0
+
+
+def _create_user(args: argparse.Namespace) -> int:
+    import getpass
+    import os
+
+    from sqlalchemy import select
+
+    from buildowl.core import audit  # noqa: F401  (register audit listener)
+    from buildowl.core.auth.passwords import WeakPassword
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.models import Org, Project
+    from buildowl.core.users import UserExists, create_user
+
+    password = os.environ.get("BUILDOWL_NEW_PASSWORD") or getpass.getpass("Password: ")
+    if "BUILDOWL_NEW_PASSWORD" not in os.environ and password != getpass.getpass("Again: "):
+        print("passwords do not match", file=sys.stderr)
+        return 1
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session, session.begin():
+                org = await session.scalar(select(Org).where(Org.slug == args.org))
+                if org is None:
+                    print(f"org {args.org!r} not found (run: buildowl seed)", file=sys.stderr)
+                    return 1
+                project_roles: tuple[tuple[uuid.UUID, str], ...] = ()
+                org_roles: tuple[str, ...] = (args.role,)
+                if args.project:
+                    project = await session.scalar(
+                        select(Project).where(
+                            Project.org_id == org.id, Project.code == args.project
+                        )
+                    )
+                    if project is None:
+                        print(f"project {args.project!r} not found", file=sys.stderr)
+                        return 1
+                    project_roles, org_roles = ((project.id, args.role),), ()
+                user = await create_user(
+                    session, org.id, email=args.email, display_name=args.name,
+                    password=password, org_roles=org_roles,
+                    project_roles=project_roles,
+                )  # fmt: skip
+                print(f"user {user.email} created ({user.id})")
+        except (UserExists, WeakPassword, LookupError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        finally:
+            await engine.dispose()
+        return 0
+
+    return asyncio.run(run())
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -135,7 +188,17 @@ def build_parser() -> argparse.ArgumentParser:
     sd.set_defaults(handler=_seed)
 
     api = sub.add_parser("api", help="run the FastAPI server")
-    api.set_defaults(handler=_not_implemented("faz-1"))
+    api.add_argument("--host", default="127.0.0.1")
+    api.add_argument("--port", type=int, default=8000)
+    api.set_defaults(handler=_api)
+
+    cu = sub.add_parser("create-user", help="create a user (password from prompt or env)")
+    cu.add_argument("--email", required=True)
+    cu.add_argument("--name", required=True)
+    cu.add_argument("--role", default="admin", help="base role code (default: admin)")
+    cu.add_argument("--project", help="project code: role applies to this project only")
+    cu.add_argument("--org", default="default")
+    cu.set_defaults(handler=_create_user)
 
     imp = sub.add_parser("import-xlsx", help="import the contract tracking Excel file")
     imp.add_argument("path", help="path to the .xlsx file")

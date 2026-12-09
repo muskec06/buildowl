@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Parameter, Project
 from buildowl.core.modules import load_modules
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.seed import seed
 from buildowl.core.text import normalize_key, tr_upper
 from buildowl.modules.contract import service
@@ -31,7 +32,7 @@ D = Decimal
 async def env(session: AsyncSession) -> tuple[ServiceContext, Project]:
     reg = load_modules()
     result = await seed(session)
-    perms = frozenset(p.name for p in reg.get("contract").permissions)
+    perms = frozenset(p.name for p in reg.get("contract").permissions) | {AMOUNTS_READ}
     return ServiceContext(org_id=result.org.id, org_permissions=perms), result.project
 
 

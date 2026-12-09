@@ -33,7 +33,7 @@ from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate
 pytestmark = pytest.mark.db
 D = Decimal
 TODAY = date(2026, 12, 8)
-ALL = frozenset({"contract.read", "contract.write", "contract.claim.write"})
+ALL = frozenset({"contract.read", "contract.write", "contract.claim.write", "core.amounts.read"})
 
 
 @pytest.fixture
