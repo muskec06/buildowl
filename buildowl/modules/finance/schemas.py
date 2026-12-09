@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-from buildowl.calc import PaymentMethod
+from buildowl.calc import ChequeDirection, ChequeStatus, PaymentMethod
 from buildowl.core.permissions import AMOUNT
 
 
@@ -116,4 +116,72 @@ class PaymentOut(BaseModel):
     document_id: uuid.UUID
     number_series: str | None  # document number, e.g. ODM-2026-0001
     status: str
+    changed_at: datetime
+
+
+# --- cheques ---------------------------------------------------------------------------
+
+
+class ChequeCreate(_Input):
+    """`payment_id`: the payment (method cheque, same party and amount) this cheque settles."""
+
+    direction: ChequeDirection
+    project_id: uuid.UUID | None = None
+    bank: Annotated[str, Field(min_length=1, max_length=120)]
+    cheque_no: Annotated[str, Field(min_length=1, max_length=32)]
+    drawer: Annotated[str, Field(min_length=1, max_length=300)]
+    party_id: uuid.UUID
+    due_date: date
+    amount: Positive
+    payment_id: uuid.UUID | None = None
+    note: str | None = None
+
+
+class ChequeMove(_Input):
+    """A status change. `on`: the day it happened (default: today, org time zone).
+    Endorsing needs `party_id` (who receives it) and may name the `payment_id` it settles."""
+
+    status: ChequeStatus
+    on: date | None = None
+    party_id: uuid.UUID | None = None
+    payment_id: uuid.UUID | None = None
+    note: str | None = None
+
+
+class ChequeFilter(BaseModel):
+    project_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    direction: ChequeDirection | None = None
+    status: ChequeStatus | None = None
+    due_from: date | None = None
+    due_to: date | None = None
+    overdue: bool | None = None
+    updated_after: datetime | None = None
+
+
+class ChequeEventOut(BaseModel):
+    from_status: ChequeStatus | None
+    to_status: ChequeStatus
+    on: date
+    party_id: uuid.UUID | None
+    actor_id: uuid.UUID | None
+    note: str | None
+    recorded_at: datetime
+
+
+class ChequeOut(BaseModel):
+    id: uuid.UUID
+    direction: ChequeDirection
+    project_id: uuid.UUID | None
+    bank: str
+    cheque_no: str
+    drawer: str
+    party_id: uuid.UUID
+    due_date: date
+    amount: AmountOut
+    status: ChequeStatus
+    payment_id: uuid.UUID | None
+    note: str | None
+    overdue: bool
+    next_statuses: list[ChequeStatus]
     changed_at: datetime

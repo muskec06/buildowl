@@ -61,3 +61,26 @@ async def test_endpoints_off_with_module(
     await set_module_enabled(session, actors["project"].org_id, "finance", False)
     await login(api, "admin@example.com")
     assert (await api.get(URL)).status_code == 404
+
+
+async def test_cheque_endpoints(api: AsyncClient, actors: dict[str, Any]) -> None:
+    await login(api, "admin@example.com")
+    party = str(actors["contract"].party_id)
+    body = {"direction": "received", "bank": "Örnek Bank", "cheque_no": "7", "drawer": "K",
+            "party_id": party, "due_date": "2020-01-31", "amount": "250.00"}  # fmt: skip
+    created = await api.post("/api/v1/finance/cheques", json=body)
+    assert created.status_code == 201, created.text
+    cheque = created.json()["cheque"]
+    assert (cheque["status"], cheque["overdue"]) == ("portfolio", True)
+    assert cheque["next_statuses"] == ["bounced", "endorsed", "paid", "returned"]
+    url = f"/api/v1/finance/cheques/{cheque['id']}"
+    moved = await api.post(url + "/status", json={"status": "paid", "on": "2020-02-01"})
+    assert moved.json()["cheque"]["overdue"] is False
+    assert [h["to_status"] for h in moved.json()["history"]] == ["portfolio", "paid"]
+    again = await api.post(url + "/status", json={"status": "bounced"})
+    assert (again.status_code, again.json()["detail"]["code"]) == (409, "invalid_transition")
+    listed = (await api.get("/api/v1/finance/cheques", params={"status": "paid"})).json()
+    assert [i["id"] for i in listed["items"]] == [cheque["id"]]
+    assert (await api.get("/api/v1/finance/cheques", params={"overdue": True})).json()[
+        "items"
+    ] == []

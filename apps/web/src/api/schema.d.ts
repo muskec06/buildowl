@@ -633,6 +633,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/cheques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cheques */
+        get: operations["list_cheques_api_v1_finance_cheques_get"];
+        put?: never;
+        /** Create Cheque */
+        post: operations["create_cheque_api_v1_finance_cheques_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/cheques/{cheque_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cheque */
+        get: operations["get_cheque_api_v1_finance_cheques__cheque_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/cheques/{cheque_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Cheque */
+        post: operations["move_cheque_api_v1_finance_cheques__cheque_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/payments": {
         parameters: {
             query?: never;
@@ -944,6 +996,133 @@ export interface components {
             /** Project Id */
             project_id?: string | null;
         };
+        /**
+         * ChequeCreate
+         * @description `payment_id`: the payment (method cheque, same party and amount) this cheque settles.
+         */
+        ChequeCreate: {
+            /** Amount */
+            amount: number | string;
+            /** Bank */
+            bank: string;
+            /** Cheque No */
+            cheque_no: string;
+            direction: components["schemas"]["ChequeDirection"];
+            /** Drawer */
+            drawer: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Payment Id */
+            payment_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** ChequeDetailOut */
+        ChequeDetailOut: {
+            cheque: components["schemas"]["ChequeOut"];
+            /** History */
+            history: components["schemas"]["ChequeEventOut"][];
+        };
+        /**
+         * ChequeDirection
+         * @enum {string}
+         */
+        ChequeDirection: "issued" | "received";
+        /** ChequeEventOut */
+        ChequeEventOut: {
+            /** Actor Id */
+            actor_id: string | null;
+            from_status: components["schemas"]["ChequeStatus"] | null;
+            /** Note */
+            note: string | null;
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Party Id */
+            party_id: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            to_status: components["schemas"]["ChequeStatus"];
+        };
+        /**
+         * ChequeMove
+         * @description A status change. `on`: the day it happened (default: today, org time zone).
+         *     Endorsing needs `party_id` (who receives it) and may name the `payment_id` it settles.
+         */
+        ChequeMove: {
+            /** Note */
+            note?: string | null;
+            /** On */
+            on?: string | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Payment Id */
+            payment_id?: string | null;
+            status: components["schemas"]["ChequeStatus"];
+        };
+        /** ChequeOut */
+        ChequeOut: {
+            /** Amount */
+            amount: string | null;
+            /** Bank */
+            bank: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Cheque No */
+            cheque_no: string;
+            direction: components["schemas"]["ChequeDirection"];
+            /** Drawer */
+            drawer: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Next Statuses */
+            next_statuses: components["schemas"]["ChequeStatus"][];
+            /** Note */
+            note: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Payment Id */
+            payment_id: string | null;
+            /** Project Id */
+            project_id: string | null;
+            status: components["schemas"]["ChequeStatus"];
+        };
+        /**
+         * ChequeStatus
+         * @enum {string}
+         */
+        ChequeStatus: "portfolio" | "issued" | "endorsed" | "paid" | "returned" | "bounced";
         /**
          * ClaimCalcOut
          * @description Calculated claim line (calc); money is None without core.amounts.read.
@@ -1677,6 +1856,13 @@ export interface components {
             next_cursor: string | null;
             /** Unread */
             unread: number;
+        };
+        /** Page[ChequeOut] */
+        Page_ChequeOut_: {
+            /** Items */
+            items: components["schemas"]["ChequeOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** Page[ClaimOut] */
         Page_ClaimOut_: {
@@ -3378,6 +3564,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cheques_api_v1_finance_cheques_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                party_id?: string | null;
+                direction?: components["schemas"]["ChequeDirection"] | null;
+                status?: components["schemas"]["ChequeStatus"] | null;
+                due_from?: string | null;
+                due_to?: string | null;
+                overdue?: boolean | null;
+                updated_after?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChequeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cheque_api_v1_finance_cheques_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChequeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChequeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cheque_api_v1_finance_cheques__cheque_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cheque_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChequeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_cheque_api_v1_finance_cheques__cheque_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cheque_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChequeMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChequeDetailOut"];
                 };
             };
             /** @description Validation Error */

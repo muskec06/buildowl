@@ -12,6 +12,7 @@ MANIFEST = Manifest(
         Permission("finance.read", roles=("viewer", "editor", "approver", "finance", "admin")),
         Permission("finance.payment.write", roles=("finance", "admin")),
         Permission("finance.payment.approve", roles=("approver", "admin")),
+        Permission("finance.cheque.write", roles=("finance", "admin")),
     ),
     # Menu and screens arrive with faz-5/04 (web).
     document_types=(

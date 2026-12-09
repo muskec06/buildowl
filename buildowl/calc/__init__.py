@@ -1,5 +1,12 @@
 """Pure calculation functions. Money is Decimal, 2 places, ROUND_HALF_UP; no I/O, no floats."""
 
+from buildowl.calc.cheque import (
+    ChequeDirection,
+    ChequeStatus,
+    can_move,
+    initial_status,
+    is_overdue,
+)
 from buildowl.calc.claim import (
     ClaimOverrides,
     ClaimRates,
@@ -36,6 +43,8 @@ from buildowl.calc.warnings import (
 
 __all__ = [
     "ALLOCATABLE",
+    "ChequeDirection",
+    "ChequeStatus",
     "ClaimOverrides",
     "ClaimRates",
     "ClaimResult",
@@ -52,9 +61,12 @@ __all__ = [
     "allocated_total",
     "allocation_exceeds_debt",
     "calculate_claim",
+    "can_move",
     "cheque_overdue",
     "contract_warnings",
     "duration_status",
+    "initial_status",
+    "is_overdue",
     "money",
     "percent_of",
     "ratio",

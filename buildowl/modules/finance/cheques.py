@@ -1,0 +1,218 @@
+"""Cheque register: issued and received cheques, due dates and status history.
+
+Not an approval document: every status change is checked against the calc state machine,
+stored as a dated finance_cheque_event and written to the audit log.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from buildowl.calc import (
+    ChequeDirection,
+    ChequeStatus,
+    PaymentMethod,
+    can_move,
+    initial_status,
+    is_overdue,
+)
+from buildowl.calc.cheque import SETTLED, TRANSITIONS
+from buildowl.core import documents
+from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
+from buildowl.core.documents import InvalidTransition
+from buildowl.core.models import Party, Project
+from buildowl.core.orgtime import local_today
+from buildowl.modules.finance.models import Cheque, ChequeEvent, Payment
+from buildowl.modules.finance.schemas import ChequeCreate, ChequeFilter, ChequeMove
+from buildowl.modules.finance.service import LIVE, PAYMENT_DOC
+
+READ, WRITE = "finance.read", "finance.cheque.write"
+
+
+class InvalidChequeLink(Conflict):
+    """The payment cannot be settled by this cheque (method, party, amount, status, taken)."""
+
+    code = "invalid_cheque_payment"
+
+
+class ChequeDateOrder(Conflict):
+    """A status change dated before the previous one or in the future."""
+
+    code = "cheque_date_order"
+
+
+async def _get(
+    session: AsyncSession, ctx: ServiceContext, cheque_id: uuid.UUID, permission: str
+) -> Cheque:
+    cheque = await session.get(Cheque, cheque_id)
+    if cheque is None:
+        raise NotFound("cheque not found")
+    check_org(ctx, cheque.org_id)
+    require(ctx, permission, cheque.project_id)
+    return cheque
+
+
+async def _check_ref(session: AsyncSession, ctx: ServiceContext, model: type[Party] | type[Project],
+                     ref: uuid.UUID) -> None:  # fmt: skip
+    record = await session.get(model, ref)
+    if record is None:
+        raise NotFound(f"{model.__tablename__} not found")
+    check_org(ctx, record.org_id)
+
+
+async def _check_link(
+    session: AsyncSession, ctx: ServiceContext, cheque: Cheque, payment_id: uuid.UUID
+) -> None:
+    """The payment is ours to settle with this cheque: method cheque, same party and amount,
+    not cancelled, no other cheque on it."""
+    payment = await session.get(Payment, payment_id)
+    if payment is None:
+        raise NotFound("payment not found")
+    check_org(ctx, payment.org_id)
+    doc = await documents.get_document(session, ctx, PAYMENT_DOC, payment.id)
+    taken = await session.scalar(
+        select(Cheque.id).where(Cheque.payment_id == payment.id, Cheque.id != cheque.id)
+    )
+    if (
+        payment.method != PaymentMethod.CHEQUE
+        or payment.party_id != cheque.party_id
+        or payment.amount != cheque.amount
+        or doc.status not in LIVE
+        or taken is not None
+        or (cheque.project_id is not None and cheque.project_id != payment.project_id)
+    ):
+        raise InvalidChequeLink(str(payment_id))
+    cheque.project_id = payment.project_id
+
+
+def _event(ctx: ServiceContext, cheque: Cheque, prev: str | None, on: date,
+           party_id: uuid.UUID | None, note: str | None) -> ChequeEvent:  # fmt: skip
+    return ChequeEvent(
+        org_id=ctx.org_id, cheque_id=cheque.id, from_status=prev, to_status=cheque.status, on=on,
+        party_id=party_id, actor_id=ctx.user_id, note=note,
+    )  # fmt: skip
+
+
+async def create_cheque(session: AsyncSession, ctx: ServiceContext, data: ChequeCreate) -> Cheque:
+    """Register a cheque: issued ones start `issued`, received ones `portfolio`. Only an
+    issued cheque may settle a payment at creation (a received one does so when endorsed)."""
+    require(ctx, WRITE, data.project_id)
+    await _check_ref(session, ctx, Party, data.party_id)
+    if data.project_id is not None:
+        await _check_ref(session, ctx, Project, data.project_id)
+    cheque = Cheque(org_id=ctx.org_id, status=initial_status(data.direction), **data.model_dump())
+    if data.payment_id is not None:
+        if data.direction is not ChequeDirection.ISSUED:
+            raise InvalidChequeLink(str(data.payment_id))
+        await _check_link(session, ctx, cheque, data.payment_id)
+        require(ctx, WRITE, cheque.project_id)
+    today = await local_today(session, ctx.org_id)
+    with ctx.acting():
+        session.add(cheque)
+        await session.flush()
+        session.add(_event(ctx, cheque, None, today, data.party_id, data.note))
+        await session.flush()
+    return cheque
+
+
+async def move_cheque(
+    session: AsyncSession, ctx: ServiceContext, cheque_id: uuid.UUID, data: ChequeMove
+) -> Cheque:
+    """Change status along the calc state machine; endorsing passes it to `party_id`."""
+    cheque = await _get(session, ctx, cheque_id, WRITE)
+    current = ChequeStatus(cheque.status)
+    if not can_move(current, data.status):
+        raise InvalidTransition(f"cheque {current} -> {data.status}")
+    endorsing = data.status is ChequeStatus.ENDORSED
+    if endorsing and data.party_id is None:
+        raise InvalidTransition("endorsing needs the receiving party")
+    if (data.party_id is not None or data.payment_id is not None) and not endorsing:
+        raise InvalidTransition("party and payment are given only when endorsing")
+    today = await local_today(session, ctx.org_id)
+    on = data.on or today
+    last = await session.scalar(
+        select(func.max(ChequeEvent.on)).where(
+            ChequeEvent.cheque_id == cheque.id, ChequeEvent.from_status.is_not(None)
+        )
+    )  # registration day does not count: old cheques may be entered late
+    if on > today or (last is not None and on < last):
+        raise ChequeDateOrder(on.isoformat())
+    with ctx.acting():
+        if endorsing:
+            assert data.party_id is not None
+            await _check_ref(session, ctx, Party, data.party_id)
+            cheque.party_id = data.party_id
+            if data.payment_id is not None:
+                await _check_link(session, ctx, cheque, data.payment_id)
+                cheque.payment_id = data.payment_id
+        cheque.status = data.status
+        session.add(_event(ctx, cheque, current, on, data.party_id, data.note))
+        await session.flush()
+    return cheque
+
+
+async def get_cheque(
+    session: AsyncSession, ctx: ServiceContext, cheque_id: uuid.UUID
+) -> tuple[Cheque, list[ChequeEvent]]:
+    cheque = await _get(session, ctx, cheque_id, READ)
+    events = await session.scalars(
+        select(ChequeEvent)
+        .where(ChequeEvent.cheque_id == cheque.id)
+        .order_by(ChequeEvent.from_status.is_not(None), ChequeEvent.on, ChequeEvent.created_at)
+    )
+    return cheque, list(events)
+
+
+def next_statuses(cheque: Cheque) -> list[ChequeStatus]:
+    return sorted(TRANSITIONS[ChequeStatus(cheque.status)])
+
+
+def overdue(cheque: Cheque, today: date) -> bool:
+    return is_overdue(ChequeStatus(cheque.status), cheque.due_date, today)
+
+
+def _readable(ctx: ServiceContext) -> list[uuid.UUID] | None:
+    if ctx.can(READ):
+        return None
+    return [pid for pid, perms in ctx.project_permissions.items() if READ in perms]
+
+
+async def list_cheques(
+    session: AsyncSession, ctx: ServiceContext, filters: ChequeFilter, today: date, *,
+    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+) -> list[Cheque]:  # fmt: skip
+    """Cheques newest change first; `overdue` uses `today` (org day)."""
+    query = select(Cheque).where(Cheque.org_id == ctx.org_id)
+    if filters.project_id is not None:
+        require(ctx, READ, filters.project_id)
+        query = query.where(Cheque.project_id == filters.project_id)
+    else:
+        projects = _readable(ctx)
+        if projects is not None:  # project-scoped readers see only their projects' cheques
+            query = query.where(Cheque.project_id.in_(projects))
+    if filters.party_id is not None:
+        query = query.where(Cheque.party_id == filters.party_id)
+    if filters.direction is not None:
+        query = query.where(Cheque.direction == filters.direction)
+    if filters.status is not None:
+        query = query.where(Cheque.status == filters.status)
+    if filters.due_from is not None:
+        query = query.where(Cheque.due_date >= filters.due_from)
+    if filters.due_to is not None:
+        query = query.where(Cheque.due_date <= filters.due_to)
+    if filters.overdue is not None:
+        late = (Cheque.due_date < today) & Cheque.status.not_in([s.value for s in SETTLED])
+        query = query.where(late if filters.overdue else ~late)
+    if filters.updated_after is not None:
+        query = query.where(Cheque.updated_at > filters.updated_after)
+    if after is not None:
+        query = query.where(
+            (Cheque.updated_at < after[0])
+            | ((Cheque.updated_at == after[0]) & (Cheque.id < after[1]))
+        )
+    query = query.order_by(Cheque.updated_at.desc(), Cheque.id.desc()).limit(limit)
+    return list(await session.scalars(query))

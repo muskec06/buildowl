@@ -5,7 +5,7 @@ Approve / return / cancel / comments / history are the shared /api/v1/documents 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -13,7 +13,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.calc import PaymentMethod, allocated_total, unallocated
+from buildowl.calc import ChequeDirection, ChequeStatus, PaymentMethod, allocated_total, unallocated
 from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
@@ -26,11 +26,17 @@ from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
+from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import mask_amounts
-from buildowl.modules.finance import service
-from buildowl.modules.finance.models import Payment
+from buildowl.modules.finance import cheques, service
+from buildowl.modules.finance.models import Cheque, Payment
 from buildowl.modules.finance.schemas import (
     AllocationOut,
+    ChequeCreate,
+    ChequeEventOut,
+    ChequeFilter,
+    ChequeMove,
+    ChequeOut,
     PaymentCreate,
     PaymentFilter,
     PaymentOut,
@@ -135,3 +141,84 @@ async def submit_payment(
 ) -> DocumentOut:
     doc = await service.submit_payment(session, ctx, payment_id)
     return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+# --- cheques ---------------------------------------------------------------------------
+
+
+class ChequeDetailOut(BaseModel):
+    cheque: ChequeOut
+    history: list[ChequeEventOut]
+
+
+def _cheque_out(ctx: ServiceContext, c: Cheque, today: date) -> ChequeOut:
+    out = ChequeOut(
+        id=c.id, direction=ChequeDirection(c.direction), project_id=c.project_id, bank=c.bank,
+        cheque_no=c.cheque_no, drawer=c.drawer, party_id=c.party_id, due_date=c.due_date,
+        amount=c.amount, status=ChequeStatus(c.status), payment_id=c.payment_id, note=c.note,
+        overdue=cheques.overdue(c, today), next_statuses=cheques.next_statuses(c),
+        changed_at=c.updated_at,
+    )  # fmt: skip
+    return mask_amounts(out, ctx, c.project_id)
+
+
+async def _cheque_detail(
+    session: AsyncSession, ctx: ServiceContext, cheque_id: uuid.UUID
+) -> ChequeDetailOut:
+    cheque, events = await cheques.get_cheque(session, ctx, cheque_id)
+    today = await local_today(session, ctx.org_id)
+    history = [
+        ChequeEventOut(
+            from_status=ChequeStatus(e.from_status) if e.from_status else None,
+            to_status=ChequeStatus(e.to_status),
+            on=e.on,
+            party_id=e.party_id,
+            actor_id=e.actor_id,
+            note=e.note,
+            recorded_at=e.created_at,
+        )
+        for e in events
+    ]
+    return ChequeDetailOut(cheque=_cheque_out(ctx, cheque, today), history=history)
+
+
+@router.get("/cheques")
+async def list_cheques(
+    session: SessionDep,
+    ctx: ContextDep,
+    filters: Annotated[ChequeFilter, Query()],
+    cursor: str | None = None,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[ChequeOut]:
+    require_aware(filters.updated_after)
+    after = decode_cursor(cursor) if cursor else None
+    today = await local_today(session, ctx.org_id)
+    rows = await cheques.list_cheques(session, ctx, filters, today, after=after, limit=limit + 1)
+    items = [_cheque_out(ctx, c, today) for c in rows[:limit]]
+    more = len(rows) > limit
+    return Page(
+        items=items,
+        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
+    )
+
+
+@router.post("/cheques", status_code=status.HTTP_201_CREATED)
+async def create_cheque(
+    data: ChequeCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> ChequeDetailOut:
+    cheque = await cheques.create_cheque(session, ctx, data)
+    return await idem.remember(201, await _cheque_detail(session, ctx, cheque.id))
+
+
+@router.get("/cheques/{cheque_id}")
+async def get_cheque(cheque_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> ChequeDetailOut:
+    return await _cheque_detail(session, ctx, cheque_id)
+
+
+@router.post("/cheques/{cheque_id}/status")
+async def move_cheque(
+    cheque_id: uuid.UUID, data: ChequeMove, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> ChequeDetailOut:  # fmt: skip
+    await cheques.move_cheque(session, ctx, cheque_id, data)
+    return await idem.remember(200, await _cheque_detail(session, ctx, cheque_id))
