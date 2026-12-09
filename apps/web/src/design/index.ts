@@ -4,7 +4,15 @@ export { Badge, StatusBadge, type Tone } from "./components/Badge";
 export { Button, type ButtonProps } from "./components/Button";
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
 export { Field, Input, Textarea } from "./components/Field";
-export { Dialog, DialogClose, Select, Tabs, Tooltip, type Option } from "./components/Overlays";
+export {
+  Dialog,
+  DialogClose,
+  Popover,
+  Select,
+  Tabs,
+  Tooltip,
+  type Option,
+} from "./components/Overlays";
 export { Table, Td, Th, Tr } from "./components/Table";
 export { ToastProvider, useToast } from "./components/Toast";
 export { DateText, MoneyText, PercentText } from "./components/Values";

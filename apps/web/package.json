@@ -9,17 +9,23 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "gen:api": "uv run --project ../.. buildowl openapi > openapi.json && openapi-typescript openapi.json -o src/api/schema.d.ts",
+    "e2e": "bash ../../scripts/e2e.sh"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
+    "@radix-ui/react-popover": "^1.3.4",
     "@radix-ui/react-select": "^2.4.4",
     "@radix-ui/react-tabs": "^1.2.4",
     "@radix-ui/react-toast": "^1.3.4",
     "@radix-ui/react-tooltip": "^1.4.4",
+    "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.89.0",
+    "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -32,6 +38,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",

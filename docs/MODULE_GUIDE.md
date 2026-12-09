@@ -24,6 +24,8 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    `await idem.remember(status, yanıt)`; hatalar domain istisnası (kodlar `core/api/common.ERRORS`).
    Onay/ret/iptal/yorum/geçmiş ortak `/api/v1/documents/{id}` uçlarındadır; modül yalnız
    oluştur, taslağı düzenle, onaya gönder (onay tutarıyla) ve düzeltme uçlarını yazar.
+4c. **Web menüsü**: manifestte `menu=(MenuItem(key="<ad>.menu", path="/<ad>", permission=...),)`;
+   kabuk `/api/v1/shell`'den okur, etiket web i18n kataloğundaki anahtardır (tr + en).
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

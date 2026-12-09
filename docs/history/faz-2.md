@@ -16,3 +16,10 @@
 - Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_api.py
 - Karar: D-075..D-078
 - Açık/sorun: hakedişi olan sözleşmenin iptali engellenmiyor (ortak iptal ucu) → 02'de kural; GitHub Actions faturalandırma
+
+### 02-hakedis — tamam (bd41612)
+- Ne var: contract service (`preview_claim`, `update_claim`, `correct_claim`, `get_claim`, `list_claims_page`, `claim_warnings`, `_live_claims`, veto `on_contract_cancelled`), schemas (`ClaimUpdate`, `ClaimFilter`, `ClaimOut`, `ClaimCalcOut`, `ClaimWarning`), api `/contract/claims`, `/contracts/{id}/claims[/preview]`; core `Conflict`
+- Sonraki adımın kullanacağı: toplamlar `_live_claims` + `summarize_contract`; uyarılar `_claim_warnings`; `api` fikstürü istek başına savepoint (hata o isteği geri alır)
+- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_claim_api.py
+- Karar: D-079..D-081
+- Açık/sorun: xlsx doğrulaması `list_claims` (iptaller dahil) kullanıyor — içe aktarmada iptal yok; GitHub Actions faturalandırma

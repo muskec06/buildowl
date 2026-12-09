@@ -66,6 +66,21 @@ def _check_boundaries(_args: argparse.Namespace) -> int:
     return 1 if violations else 0
 
 
+def _openapi(_args: argparse.Namespace) -> int:
+    import json
+
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from buildowl.app import create_app
+    from buildowl.core.storage import MemoryStore
+
+    # No database access: the schema comes from the routes only.
+    engine = create_async_engine("postgresql+asyncpg://openapi@localhost/none")
+    app = create_app(engine=engine, store=MemoryStore())
+    print(json.dumps(app.openapi(), ensure_ascii=False, indent=1, sort_keys=True))
+    return 0
+
+
 def _import_xlsx(args: argparse.Namespace) -> int:
     from datetime import UTC, datetime
     from pathlib import Path
@@ -211,6 +226,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--approve", action="store_true", help="record new records as approved history"
     )
     imp.set_defaults(handler=_import_xlsx)
+
+    oas = sub.add_parser("openapi", help="print the OpenAPI schema (for the web client)")
+    oas.set_defaults(handler=_openapi)
 
     new = sub.add_parser("new-module", help="generate a module skeleton")
     new.add_argument("name", help="module name, e.g. finance")

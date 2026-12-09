@@ -1,0 +1,51 @@
+import { Bell } from "lucide-react";
+import { useState } from "react";
+
+import { useMarkAllRead, useNotifications, useUnreadCount } from "@/api/hooks";
+import { Button, DateText, EmptyState, Popover, cn } from "@/design";
+import { useI18n } from "@/i18n";
+
+export function NotificationBell() {
+  const { t, tx } = useI18n();
+  const [open, setOpen] = useState(false);
+  const unread = useUnreadCount().data?.unread ?? 0;
+  const list = useNotifications(open);
+  const markAll = useMarkAllRead();
+  const label = `${t("shell.notifications")}${unread ? ` (${unread})` : ""}`;
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <button type="button" aria-label={label} className="relative rounded-md p-2 text-fg-muted hover:bg-muted hover:text-fg">
+          <Bell className="size-5" aria-hidden />
+          {unread > 0 && (
+            <span className="absolute top-1 right-1 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </button>
+      }
+    >
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
+        <p className="text-sm font-semibold text-fg">{t("shell.notifications")}</p>
+        {unread > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => markAll.mutate()} loading={markAll.isPending}>
+            {t("shell.notifications.read_all")}
+          </Button>
+        )}
+      </div>
+      <ul className="max-h-96 overflow-y-auto">
+        {list.data?.items.length === 0 && <EmptyState title={t("shell.notifications.empty")} />}
+        {list.data?.items.map((n) => (
+          <li key={n.id} className={cn("border-b border-border px-3 py-2 last:border-b-0", !n.read && "bg-brand-soft/50")}>
+            <p className="text-sm text-fg">{tx(n.message_key, n.params as Record<string, string>)}</p>
+            <p className="text-xs text-fg-muted">
+              <DateText value={n.created_at} />
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Popover>
+  );
+}

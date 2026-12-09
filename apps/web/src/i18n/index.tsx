@@ -23,6 +23,8 @@ interface I18n {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  /** For keys that come from data (server codes, manifest labels). */
+  tx: (key: string, params?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -30,10 +32,10 @@ const I18nContext = createContext<I18n | null>(null);
 export function I18nProvider({ children, initial = "tr" }: { children: ReactNode; initial?: Locale }) {
   const [locale, setLocale] = useState<Locale>(initial);
   const t = useCallback(
-    (key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params),
+    (key: string, params?: Record<string, string | number>) => translate(locale, key, params),
     [locale],
   );
-  const value = useMemo(() => ({ locale, setLocale, t }), [locale, t]);
+  const value = useMemo(() => ({ locale, setLocale, t, tx: t as I18n["tx"] }), [locale, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

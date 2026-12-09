@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# End-to-end smoke test of the web shell against a real API and a throwaway database.
+# Usage: bash scripts/e2e.sh   (run scripts/setup.sh first in a fresh container)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+DB=buildowl_e2e
+export BUILDOWL_DATABASE_URL="postgresql+asyncpg://buildowl:buildowl@localhost:5432/$DB"
+export BUILDOWL_COOKIE_SECURE=0
+export E2E_EMAIL=e2e@example.com
+export E2E_PASSWORD="e2e-uzun-ve-guclu-parola"
+LOG="${TMPDIR:-/tmp}/buildowl-e2e"
+mkdir -p "$LOG"
+
+PGPASSWORD=buildowl dropdb -h localhost -U buildowl --if-exists "$DB"
+PGPASSWORD=buildowl createdb -h localhost -U buildowl "$DB"
+uv run buildowl migrate >"$LOG/migrate.log" 2>&1
+uv run buildowl seed >"$LOG/seed.log" 2>&1
+BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_EMAIL" --name "E2E Kullanıcı" \
+  >"$LOG/user.log" 2>&1
+
+(cd apps/web && pnpm build >"$LOG/build.log" 2>&1)
+
+pids=()
+cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
+trap cleanup EXIT
+uv run buildowl api >"$LOG/api.log" 2>&1 &
+pids+=($!)
+(cd apps/web && exec pnpm exec vite preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
+pids+=($!)
+
+for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/; do
+  for _ in $(seq 60); do curl -fs -o /dev/null "$url" && break; sleep 0.5; done
+done
+
+E2E_URL=http://127.0.0.1:4173 node apps/web/e2e/shell.e2e.mjs

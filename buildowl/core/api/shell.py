@@ -1,0 +1,76 @@
+"""/api/v1/shell: what the web shell needs after login — menu, projects, document types."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from buildowl.core.api.deps import ContextDep, SessionDep
+from buildowl.core.context import ServiceContext
+from buildowl.core.models import Project
+from buildowl.core.modules import enabled_modules
+from buildowl.core.registry import registry
+
+router = APIRouter(prefix="/api/v1/shell", tags=["shell"])
+
+
+class MenuItemOut(BaseModel):
+    key: str
+    path: str
+    icon: str
+    module: str
+
+
+class ProjectOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+
+
+class DocumentTypeOut(BaseModel):
+    code: str
+    label_key: str
+
+
+class ShellOut(BaseModel):
+    modules: list[str]
+    menu: list[MenuItemOut]
+    projects: list[ProjectOut]
+    document_types: list[DocumentTypeOut]
+
+
+def _granted(ctx: ServiceContext, permission: str) -> bool:
+    """Visible when granted org-wide or in at least one project."""
+    return ctx.can(permission) or any(permission in p for p in ctx.project_permissions.values())
+
+
+@router.get("")
+async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
+    enabled = await enabled_modules(session, ctx.org_id)
+    menu = [
+        (item.order, MenuItemOut(key=item.key, path=item.path, icon=item.icon, module=m.name))
+        for m in registry.modules.values()
+        if m.name in enabled
+        for item in m.menu
+        if _granted(ctx, item.permission)
+    ]
+    query = (
+        select(Project)
+        .where(Project.org_id == ctx.org_id, Project.is_active.is_(True))
+        .order_by(Project.code)
+    )
+    if not ctx.org_permissions:
+        query = query.where(Project.id.in_(list(ctx.project_permissions)))
+    projects = [ProjectOut(id=p.id, code=p.code, name=p.name) for p in await session.scalars(query)]
+    return ShellOut(
+        modules=sorted(enabled),
+        menu=[item for _, item in sorted(menu, key=lambda x: (x[0], x[1].key))],
+        projects=projects,
+        document_types=[
+            DocumentTypeOut(code=t.code, label_key=t.label_key)
+            for t in registry.document_types(enabled)
+        ],
+    )

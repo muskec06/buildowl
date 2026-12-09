@@ -1,0 +1,58 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { ApiError, api, call, type Schemas } from "./client";
+
+export type Me = Schemas["MeOut"];
+export type Shell = Schemas["ShellOut"];
+
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    queryFn: () => call(api.GET("/api/v1/auth/me")),
+    retry: (count, error) => !(error instanceof ApiError && error.status === 401) && count < 2,
+  });
+}
+
+export function useShell(enabled: boolean) {
+  return useQuery({ queryKey: ["shell"], queryFn: () => call(api.GET("/api/v1/shell")), enabled });
+}
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["LoginIn"]) => call(api.POST("/api/v1/auth/login", { body })),
+    onSuccess: () => client.invalidateQueries(),
+  });
+}
+
+export function useLogout() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(api.POST("/api/v1/auth/logout")),
+    onSettled: () => client.resetQueries(),
+  });
+}
+
+export function useUnreadCount() {
+  return useQuery({
+    queryKey: ["notifications", "unread"],
+    queryFn: () => call(api.GET("/api/v1/notifications/unread-count")),
+    refetchInterval: 60_000,
+  });
+}
+
+export function useNotifications(enabled: boolean) {
+  return useQuery({
+    queryKey: ["notifications", "list"],
+    queryFn: () => call(api.GET("/api/v1/notifications", { params: { query: { limit: 20 } } })),
+    enabled,
+  });
+}
+
+export function useMarkAllRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(api.POST("/api/v1/notifications/read", { body: {} })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+}

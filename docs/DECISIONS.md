@@ -1,12 +1,10 @@
 # Kalıcı kararlar
 
 Her oturum okur. Tek satır: `D-NNN | tarih | adım | karar | gerekçe`.
-Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 Değişmiş kararlar docs/history/decisions-archive.md dosyasındadır.
 
 | No | Tarih | Adım | Karar | Gerekçe |
 | --- | --- | --- | --- | --- |
-| D-001 | 2026-12-08 | planlama | Yığın önerisi: Python 3.12/uv, FastAPI, PostgreSQL 16, SQLAlchemy 2 + Alembic; React/TS/Vite/Tailwind, PWA; Docker Compose → D-013 ile onaylandı | SunOwl ile aynı araç ve oturum düzeni |
 | D-002 | 2026-12-08 | planlama | Frappe/ERPNext kullanılmaz; belge durumu, numara, onay, liste/form kalıpları core'da bir kez yazılır | Özel hesap mantığı orada da yazılır; kurulum ağır; lisans ürünleşmeyi kısıtlar |
 | D-003 | 2026-12-08 | planlama | Modüler monolit: core + calc + modules/<ad>; modüller manifest ile kaydolur, olaylarla haberleşir | Yeni modül çekirdeğe dokunmadan eklenir; tek dağıtım |
 | D-004 | 2026-12-08 | planlama | Ortak boyutlar core'da: Party, CostCode, Location, WorkItem | Şantiye, iş planı, maliyet birlikte raporlanır |
@@ -14,7 +12,6 @@ Değişmiş kararlar docs/history/decisions-archive.md dosyasındadır.
 | D-006 | 2026-12-08 | planlama | Para Decimal, 2 hane, ROUND_HALF_UP; tüm tutarlar calc'tan; v2 Excel toplamları altın test | Excel ile birebir doğruluk |
 | D-007 | 2026-12-08 | planlama | Kimlik: yerel giriş + TOTP, AuthProvider arayüzü; OIDC Faz 10 | Firmada kurumsal hesap altyapısı yok |
 | D-008 | 2026-12-08 | planlama | Kurulum: bulutta tek sunucu, sağlayıcıya özgü hizmet yok; dosyalar S3 uyumlu arayüz | İleride firma sunucusuna taşınabilir |
-| D-009 | 2026-12-08 | planlama | Mobil önerisi: duyarlı web + PWA + çevrimdışı kuyruk; mağaza paketi Capacitor ile Faz 12 → D-020 ile onaylandı | Tek kod tabanı |
 | D-010 | 2026-12-08 | planlama | Ekranlardan önce tasarım sistemi ve bileşen vitrini; kullanıcı onayından sonra ekranlar | Tutarlı ve profesyonel arayüz |
 | D-011 | 2026-12-08 | planlama | Asistan salt okunur; rakam üretmez, manifestteki araçları kullanıcının oturumuyla çağırır; LLMProvider arayüzü | Doğruluk, yetki, sağlayıcı bağımsızlığı |
 | D-012 | 2026-12-08 | planlama | Muhasebe (resmi defter, e-fatura), stok, bordro kapsam dışı; gerekirse dış yazılımla API/dosya | Kapsamı sınırlamak |
@@ -89,3 +86,6 @@ Değişmiş kararlar docs/history/decisions-archive.md dosyasındadır.
 | D-083 | 2026-12-09 | faz-2/03-ozet | Özet tabanı `basis`: approved (varsayılan) / submitted (onaylı + onayda) / all (iptal hariç); proje toplamı calc `total_summaries` (oran = Σ brüt / Σ güncel bedel); süre uyarısı `duration_overdue` | Resmi rakam onaylı belgeden; taslak görünümü isteğe bağlı |
 | D-084 | 2026-12-09 | faz-3/01-tasarim-sistemi | Web: React 19 + Vite 8 + Tailwind 4 + Radix primitifleri + lucide; TypeScript 6.0 (typescript-eslint uyumu); i18n hafif kendi sağlayıcımız (JSON katalog, `{param}`); tokenlar `design/tokens.ts` tek kaynak, çalışma anında CSS değişkeni; tutar biçimi BigInt ile dizeden (float yok) | Az bağımlılık; AA kontrast testi tokenlardan |
 | D-085 | 2026-12-09 | faz-3/01-tasarim-sistemi | Vitrin onayı kullanıcıdan beklenirken altyapı adımlarıyla (02 kabuk, 03 liste-form) devam edilir; görünüm değişikliği yalnız tokenlardan yapılır, ekranlar etkilenmez | Kullanıcı "durmadan devam" dedi; geri dönüş maliyeti düşük |
+| D-086 | 2026-12-09 | faz-3/02-kabuk | Web istemcisi: openapi-fetch + openapi-typescript, şema `buildowl openapi` CLI'dan (sunucu gerektirmez) üretilip `src/api/schema.d.ts` olarak commit edilir; sorgular TanStack Query; 401 hangi istekten gelirse gelsin `me` sıfırlanır → giriş ekranı | CI'da tip kontrolü arka uçsuz; tek oturum-dönüş noktası |
+| D-087 | 2026-12-09 | faz-3/02-kabuk | Kabuk verisi tek çekirdek uç `GET /api/v1/shell`: açık modüller, manifest menüsü (izinle süzülür, proje izinleri dahil), görebileceği aktif projeler, belge tipleri; menü etiketi i18n anahtarı (`tx`); seçili proje localStorage | Çekirdekte modül adı yok; tek istekle kabuk |
+| D-088 | 2026-12-09 | faz-3/02-kabuk | PWA: elle yazılmış service worker yalnız kabuğu önbellekler (ağ önce, /api asla); e2e: `scripts/e2e.sh` geçici `buildowl_e2e` veritabanı + gerçek API + vite preview + Playwright (CI'da değil, yerel) | Eklenti bağımlılığı yok; çevrimdışı kuyruk Faz 8 |

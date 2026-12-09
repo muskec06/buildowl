@@ -1,0 +1,90 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Construction, LayoutDashboard } from "lucide-react";
+import { createBrowserRouter, RouterProvider } from "react-router";
+
+import { ApiError } from "@/api/client";
+import { useMe, useShell, type Me, type Shell } from "@/api/hooks";
+import { EmptyState, Skeleton } from "@/design";
+import { useI18n } from "@/i18n";
+import { Showcase } from "@/showcase/Showcase";
+
+import { Layout } from "./Layout";
+import { Login } from "./Login";
+import { ProjectProvider } from "./project";
+
+function Home({ me }: { me: Me }) {
+  const { t } = useI18n();
+  return (
+    <EmptyState
+      icon={<LayoutDashboard className="size-8" aria-hidden />}
+      title={t("shell.welcome", { name: me.display_name })}
+      body={t("shell.welcome.body")}
+    />
+  );
+}
+
+function Coming() {
+  const { t } = useI18n();
+  return (
+    <EmptyState
+      icon={<Construction className="size-8" aria-hidden />}
+      title={t("shell.coming")}
+      body={t("shell.coming.body")}
+    />
+  );
+}
+
+function routes(me: Me, shell: Shell) {
+  return createBrowserRouter([
+    {
+      path: "/",
+      element: <Layout me={me} shell={shell} />,
+      children: [
+        { index: true, element: <Home me={me} /> },
+        ...shell.menu.map((m) => ({ path: `${m.path}/*`, element: <Coming /> })),
+        { path: "vitrin", element: <Showcase /> },
+        { path: "*", element: <Coming /> },
+      ],
+    },
+  ]);
+}
+
+function Authenticated() {
+  const me = useMe();
+  const shell = useShell(me.isSuccess);
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  if (!me.data || !shell.data) {
+    return (
+      <div className="space-y-3 p-6" aria-busy>
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+  return (
+    <ProjectProvider projects={shell.data.projects}>
+      <RouterProvider router={routes(me.data, shell.data)} />
+    </ProjectProvider>
+  );
+}
+
+/** Query client whose 401 answers (expired session) send the user back to the login form. */
+export function createQueryClient(options?: ConstructorParameters<typeof QueryClient>[0]): QueryClient {
+  const onError = (error: Error) => {
+    if (error instanceof ApiError && error.status === 401) void client.resetQueries({ queryKey: ["me"] });
+  };
+  const client: QueryClient = new QueryClient({
+    ...options,
+    queryCache: new QueryCache({ onError: (error, query) => query.queryKey[0] !== "me" && onError(error) }),
+    mutationCache: new MutationCache({ onError }),
+  });
+  return client;
+}
+
+export function App({ client = createQueryClient() }: { client?: QueryClient }) {
+  return (
+    <QueryClientProvider client={client}>
+      <Authenticated />
+    </QueryClientProvider>
+  );
+}
