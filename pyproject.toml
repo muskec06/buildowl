@@ -8,6 +8,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
     "asyncpg>=0.30",
+    "openpyxl>=3.1.5",
     "pydantic>=2.10",
     "sqlalchemy[asyncio]>=2.0.36",
 ]
@@ -20,7 +21,6 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
     "pyright>=1.1.390",
-    "openpyxl>=3.1.5",
     "hypothesis>=6.170.34",
     "pytest-asyncio>=0.25",
 ]

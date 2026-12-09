@@ -25,6 +25,6 @@ def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert __version__ in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("argv", [["api"], ["import-xlsx", "x.xlsx"]])
+@pytest.mark.parametrize("argv", [["api"]])
 def test_placeholder_commands(argv: list[str]) -> None:
     assert main(argv) == NOT_IMPLEMENTED
