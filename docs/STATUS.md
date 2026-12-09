@@ -38,7 +38,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-cek — tamam (HASH)
+### 02-cek — tamam (3b1fbef)
 - Ne var: calc `cheque.py` (`ChequeDirection`, `ChequeStatus`, `TRANSITIONS`, `can_move`, `initial_status`, `is_overdue`); core `orgtime.local_today`; finance `cheques.py` (`create_cheque`, `move_cheque`, `get_cheque`, `list_cheques`, `overdue`), tablolar `finance_cheque`, `finance_cheque_event` (göç 0012), izin `finance.cheque.write`; uçlar `/api/v1/finance/cheques[/{id}[/status]]`
 - Sonraki adımın kullanacağı: `Cheque.due_date/amount/status/direction`, `SETTLED`; ödemeler `finance_payment` + belge durumu (`service.LIVE`)
 - Çalıştır: uv run pytest -q buildowl/modules/finance tests/calc/test_cheque.py
