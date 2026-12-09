@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/07a-takip-listesi-raporu (vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/07b-liste-disa-aktarma (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-3-ara-2.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
@@ -40,10 +40,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 05a-hakedis-formu | steps/faz-3/05a-hakedis-formu.md | tamam |
 | 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | tamam |
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | tamam |
-| 07a-takip-listesi-raporu | steps/faz-3/07a-takip-listesi-raporu.md | bekliyor |
+| 07a-takip-listesi-raporu | steps/faz-3/07a-takip-listesi-raporu.md | tamam |
 | 07b-liste-disa-aktarma | steps/faz-3/07b-liste-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 07a-takip-listesi-raporu — tamam (32af580)
+- Ne var: modules/contract `xlsx_export.py` (`build_report`, `Col`, `CONTRACT_COLS`/`CLAIM_COLS`/`SUMMARY_COLS`), uç `GET /api/v1/contract/report.xlsx`; `summary.load_project` (sözleşme + hakedişler + özet), `resolve_today`, `names`; tasarım `DownloadLink`; Toplamlar kutucuğunda "Takip listesi (Excel)"
+- Sonraki adımın kullanacağı: `Col` + `_sheet` kalıbı (çekirdek tablo yazıcısına taşınabilir); liste süzgeçleri `ContractFilter`/`ClaimFilter`
+- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_xlsx_export.py (v2 gidiş-dönüş `slow`)
+- Karar: D-098
+- Açık/sorun: vitrin onayı
 
 ### 06-ozet-panosu — tamam (5d2edbd)
 - Ne var: çekirdek `DashboardWidget(order, size, roles)` + kabuk `widgets` (`default` rol bazlı); contract manifesti 4 parça; web `app/dashboard/Dashboard` (`/`, taban + hesap tarihi, "Pano düzeni"), `modules/contract/widgets.tsx` (Totals, Monthly, ByUnit, Warnings), tasarım `Chart` (ECharts tembel, tablo görünümü), `Stat`, `Checkbox`, `formatMonth`, `todayIso`, `chart1/chart2` belirteçleri
