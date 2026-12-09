@@ -44,7 +44,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05b-hakedis-listesi-onay-kutusu — tamam (HASH)
+### 05b-hakedis-listesi-onay-kutusu — tamam (38b2f4b)
 - Ne var: web `ClaimList` (`/contract/claims`, dönem + durum süzgeci, kayıtlı görünüm), app/approvals `ApprovalsInbox` (`/approvals`, onay/ret iletişim kutusu), hooks `usePendingApprovals`, `ContextPanel` ek yükleme; menüde en uzun eşleşme vurgusu; çekirdek `DocumentType.web_path` → kabuk, bekleyenlerde `actions`; contract `ClaimOut.contract_number/party_id`, `get_claim_with_contract`, menü "Hakedişler"
 - Sonraki adımın kullanacağı: özet uçları `/contract/summary`, `/summary/monthly`, `/warnings`; `useProject().current`; ECharts henüz kurulu değil
 - Çalıştır: bash scripts/e2e.sh (19 kontrol)
