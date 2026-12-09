@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
@@ -155,3 +156,86 @@ class ContractSummaryOut(BaseModel):
     remaining_debt: AmountOut
     duration_status: DurationStatus | None
     warnings: list[WarningCode]
+
+
+class ClaimWarning(StrEnum):
+    """Claim-order warnings (module level; contract warnings come from calc)."""
+
+    PERIOD_DUPLICATE = "claim_period_duplicate"
+    PERIOD_BEFORE_LAST = "claim_period_before_last"
+
+
+class ClaimUpdate(_Input):
+    """Draft change: fields sent are applied; `*_manual` null clears the override."""
+
+    period_end: date | None = None
+    claim_no: Annotated[str, Field(max_length=32)] | None = None
+    gross: Money | None = None
+    barter: Money | None = None
+    other: Money | None = None
+    other_note: str | None = None
+    note: str | None = None
+    retention_manual: Money | None = None
+    overhead_manual: Money | None = None
+    advance_offset_manual: Money | None = None
+    stamp_manual: Money | None = None
+    vat_manual: Money | None = None
+    withholding_manual: Money | None = None
+
+    @model_validator(mode="after")
+    def _required_not_null(self) -> ClaimUpdate:
+        for name in ("period_end", "gross", "barter", "other"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
+class ClaimFilter(BaseModel):
+    contract_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
+    period_from: date | None = None
+    period_to: date | None = None
+    status: Literal["draft", "pending", "approved", "cancelled"] | None = None
+    updated_after: datetime | None = None
+
+
+class ClaimCalcOut(BaseModel):
+    """Calculated claim line (calc); money is None without core.amounts.read."""
+
+    gross: AmountOut
+    retention: AmountOut
+    overhead: AmountOut
+    advance_offset: AmountOut
+    barter: AmountOut
+    stamp: AmountOut
+    other: AmountOut
+    total_deductions: AmountOut
+    net: AmountOut
+    vat: AmountOut
+    withholding: AmountOut
+    payable: AmountOut
+
+
+class ClaimOut(ClaimCalcOut):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    contract_id: uuid.UUID
+    period_end: date
+    claim_no: str | None
+    other_note: str | None
+    note: str | None
+    retention_manual: AmountOut
+    overhead_manual: AmountOut
+    advance_offset_manual: AmountOut
+    stamp_manual: AmountOut
+    vat_manual: AmountOut
+    withholding_manual: AmountOut
+    document_id: uuid.UUID
+    number_series: str | None
+    status: str
+    changed_at: datetime
+
+
+class ClaimPreviewOut(BaseModel):
+    result: ClaimCalcOut
+    warnings: list[str]

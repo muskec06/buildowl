@@ -86,8 +86,15 @@ async def api(session: AsyncSession) -> AsyncIterator[AsyncClient]:
     app = create_app(store=MemoryStore())
 
     async def override() -> AsyncIterator[AsyncSession]:
-        yield session
-        await session.flush()
+        # A savepoint per request: an error rolls back that request only, like production.
+        nested = await session.begin_nested()
+        try:
+            yield session
+            await session.flush()
+            await nested.commit()
+        except BaseException:
+            await nested.rollback()
+            raise
 
     app.dependency_overrides[get_session] = override
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as client:

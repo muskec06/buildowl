@@ -24,7 +24,7 @@ from sqlalchemy import select
 
 from buildowl.core.api.deps import SessionDep, UserDep
 from buildowl.core.approvals import AmountRequired, NotEligible, SegregationOfDuties
-from buildowl.core.context import NotFound, PermissionDenied
+from buildowl.core.context import Conflict, NotFound, PermissionDenied
 from buildowl.core.documents import DocumentLocked, InvalidTransition
 from buildowl.core.models import IdempotencyRecord
 from buildowl.core.modules import enabled_modules
@@ -68,6 +68,12 @@ def _handler(
 def install_errors(app: FastAPI) -> None:
     for exc, code_status, code in ERRORS:
         app.add_exception_handler(exc, _handler(code_status, code))
+
+    async def conflict(_request: Request, exc: Exception) -> JSONResponse:
+        code = exc.code if isinstance(exc, Conflict) else "conflict"
+        return JSONResponse({"detail": {"code": code}}, status_code=status.HTTP_409_CONFLICT)
+
+    app.add_exception_handler(Conflict, conflict)
 
     async def api_error(_request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, ApiError)

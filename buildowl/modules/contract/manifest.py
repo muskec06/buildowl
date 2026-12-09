@@ -1,6 +1,6 @@
 """contract module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import DocumentType, Manifest, MenuItem, Permission
+from buildowl.core.registry import DocumentType, Manifest, MenuItem, Permission, Subscription
 from buildowl.modules.contract import events
 
 MANIFEST = Manifest(
@@ -32,5 +32,11 @@ MANIFEST = Manifest(
         ),
     ),
     publishes=(events.CONTRACT_CREATED, events.CLAIM_RECORDED),
+    subscriptions=(
+        # veto: a contract with live claims cannot be cancelled (D-080)
+        Subscription(
+            "contract.contract.cancelled", "buildowl.modules.contract.service:on_contract_cancelled"
+        ),
+    ),
     router="buildowl.modules.contract.api:router",
 )

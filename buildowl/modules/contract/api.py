@@ -13,9 +13,9 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.calc import ClaimResult
 from buildowl.core.api.common import (
     MAX_PAGE,
-    ApiError,
     IdempotencyDep,
     Page,
     decode_cursor,
@@ -28,8 +28,14 @@ from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
 from buildowl.modules.contract import service
-from buildowl.modules.contract.models import Contract
+from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
+    ClaimCalcOut,
+    ClaimCreate,
+    ClaimFilter,
+    ClaimOut,
+    ClaimPreviewOut,
+    ClaimUpdate,
     ContractCreate,
     ContractFilter,
     ContractOut,
@@ -69,12 +75,6 @@ def _changed(c: Contract, doc: Document) -> datetime:
     return max(c.updated_at, doc.updated_at)
 
 
-def _domain(exc: Exception) -> ApiError:
-    if isinstance(exc, service.DuplicateNumber):
-        return ApiError(status.HTTP_409_CONFLICT, "duplicate_number")
-    return ApiError(status.HTTP_409_CONFLICT, "contract_has_claims")
-
-
 async def _today(session: AsyncSession, ctx: ServiceContext) -> datetime:
     org = await session.get(Org, ctx.org_id)
     return datetime.now(ZoneInfo(org.timezone if org else "Europe/Istanbul"))
@@ -103,10 +103,7 @@ async def list_contracts(
 async def create_contract(
     data: ContractCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
 ) -> ContractOut:
-    try:
-        contract = await service.create_contract(session, ctx, data)
-    except service.DuplicateNumber as exc:
-        raise _domain(exc) from None
+    contract = await service.create_contract(session, ctx, data)
     _, doc = await service.get_contract(session, ctx, contract.id)
     return await idem.remember(201, _out(ctx, contract, doc, _changed(contract, doc)))
 
@@ -129,10 +126,7 @@ async def update_contract(
     contract_id: uuid.UUID, data: ContractUpdate, session: SessionDep, ctx: ContextDep,
     idem: IdempotencyDep,
 ) -> ContractOut:  # fmt: skip
-    try:
-        contract = await service.update_contract(session, ctx, contract_id, data)
-    except service.DuplicateNumber as exc:
-        raise _domain(exc) from None
+    contract = await service.update_contract(session, ctx, contract_id, data)
     _, doc = await service.get_contract(session, ctx, contract.id)
     return await idem.remember(200, _out(ctx, contract, doc, _changed(contract, doc)))
 
@@ -150,10 +144,118 @@ async def correct_contract(
     contract_id: uuid.UUID, body: CorrectionIn, session: SessionDep, ctx: ContextDep,
     idem: IdempotencyDep,
 ) -> ContractOut:  # fmt: skip
-    try:
-        new, doc = await service.correct_contract(
-            session, ctx, contract_id, body.changes, body.reason
-        )
-    except (service.DuplicateNumber, service.HasClaims) as exc:
-        raise _domain(exc) from None
+    new, doc = await service.correct_contract(session, ctx, contract_id, body.changes, body.reason)
     return await idem.remember(201, _out(ctx, new, doc, _changed(new, doc)))
+
+
+# --- claims ----------------------------------------------------------------------------
+
+
+class ClaimDetailOut(BaseModel):
+    claim: ClaimOut
+    document: DocumentOut
+    warnings: list[str]
+
+
+class ClaimCorrectionIn(BaseModel):
+    reason: Annotated[str, Field(min_length=1, max_length=2000)]
+    changes: ClaimUpdate = ClaimUpdate()
+
+
+def _claim_out(ctx: ServiceContext, c: Claim, doc: Document, changed_at: datetime) -> ClaimOut:
+    fields = {f: getattr(c, f) for f in ClaimOut.model_fields if hasattr(c, f)}
+    out = ClaimOut(
+        **fields, document_id=doc.id, number_series=doc.number, status=doc.status,
+        changed_at=changed_at,
+    )  # fmt: skip
+    return mask_amounts(out, ctx, c.project_id)
+
+
+def _calc_out(ctx: ServiceContext, result: ClaimResult, project_id: uuid.UUID) -> ClaimCalcOut:
+    out = ClaimCalcOut(**{f: getattr(result, f) for f in ClaimCalcOut.model_fields})
+    return mask_amounts(out, ctx, project_id)
+
+
+@router.get("/claims")
+async def list_claims(
+    session: SessionDep,
+    ctx: ContextDep,
+    filters: Annotated[ClaimFilter, Query()],
+    cursor: str | None = None,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[ClaimOut]:
+    require_aware(filters.updated_after)
+    after = decode_cursor(cursor) if cursor else None
+    rows = await service.list_claims_page(session, ctx, filters, after=after, limit=limit + 1)
+    items = [_claim_out(ctx, c, d, at) for c, d, at in rows[:limit]]
+    more = len(rows) > limit
+    return Page(
+        items=items,
+        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
+    )
+
+
+@router.post("/contracts/{contract_id}/claims/preview")
+async def preview_claim(
+    contract_id: uuid.UUID, data: ClaimCreate, session: SessionDep, ctx: ContextDep,
+    replaces: uuid.UUID | None = None,
+) -> ClaimPreviewOut:  # fmt: skip
+    """Calculate without saving; `replaces` = the claim being edited (left out of totals)."""
+    contract, _ = await service.get_contract(session, ctx, contract_id)
+    today = (await _today(session, ctx)).date()
+    result, warnings = await service.preview_claim(session, ctx, contract_id, data, today, replaces)
+    return ClaimPreviewOut(result=_calc_out(ctx, result, contract.project_id), warnings=warnings)
+
+
+@router.post("/contracts/{contract_id}/claims", status_code=status.HTTP_201_CREATED)
+async def create_claim(
+    contract_id: uuid.UUID, data: ClaimCreate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> ClaimDetailOut:  # fmt: skip
+    claim = await service.record_claim(session, ctx, contract_id, data)
+    return await idem.remember(201, await _claim_detail(session, ctx, claim.id))
+
+
+async def _claim_detail(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID
+) -> ClaimDetailOut:
+    claim, doc = await service.get_claim(session, ctx, claim_id)
+    today = (await _today(session, ctx)).date()
+    return ClaimDetailOut(
+        claim=_claim_out(ctx, claim, doc, max(claim.updated_at, doc.updated_at)),
+        document=await document_out(session, ctx, doc),
+        warnings=[]  # a cancelled claim is out of every total
+        if doc.status == "cancelled"
+        else await service.claim_warnings(session, ctx, claim, today),
+    )
+
+
+@router.get("/claims/{claim_id}")
+async def get_claim(claim_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> ClaimDetailOut:
+    return await _claim_detail(session, ctx, claim_id)
+
+
+@router.patch("/claims/{claim_id}")
+async def update_claim(
+    claim_id: uuid.UUID, data: ClaimUpdate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> ClaimDetailOut:  # fmt: skip
+    await service.update_claim(session, ctx, claim_id, data)
+    return await idem.remember(200, await _claim_detail(session, ctx, claim_id))
+
+
+@router.post("/claims/{claim_id}/submit")
+async def submit_claim(
+    claim_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await service.submit_claim(session, ctx, claim_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+@router.post("/claims/{claim_id}/correct", status_code=status.HTTP_201_CREATED)
+async def correct_claim(
+    claim_id: uuid.UUID, body: ClaimCorrectionIn, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> ClaimDetailOut:  # fmt: skip
+    new, _ = await service.correct_claim(session, ctx, claim_id, body.changes, body.reason)
+    return await idem.remember(201, await _claim_detail(session, ctx, new.id))

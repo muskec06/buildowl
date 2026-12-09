@@ -21,6 +21,12 @@ class NotFound(LookupError):
     pass
 
 
+class Conflict(Exception):
+    """A business rule refuses the request (HTTP 409 with `code`); modules subclass it."""
+
+    code = "conflict"
+
+
 @dataclass(frozen=True, slots=True)
 class ServiceContext:
     """Who is acting, in which org. `org_permissions` apply to every project of the org;

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import (
@@ -25,7 +25,7 @@ from buildowl.calc import (
     summarize_contract,
 )
 from buildowl.core import documents
-from buildowl.core.context import NotFound, ServiceContext, check_org, require
+from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
 from buildowl.core.models import CostCode, Document, Party, Project
 from buildowl.core.modules import enabled_modules
@@ -35,6 +35,9 @@ from buildowl.modules.contract import events
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
     ClaimCreate,
+    ClaimFilter,
+    ClaimUpdate,
+    ClaimWarning,
     ContractCreate,
     ContractFilter,
     ContractSummaryOut,
@@ -104,12 +107,22 @@ def _result(claim: Claim) -> ClaimResult:
     )
 
 
-class DuplicateNumber(ValueError):
+class DuplicateNumber(Conflict):
     """Another contract of the project already has this number."""
 
+    code = "duplicate_number"
 
-class HasClaims(ValueError):
-    """A contract with live (not cancelled) claims cannot be corrected (D-076)."""
+
+class HasClaims(Conflict):
+    """A contract with live (not cancelled) claims cannot be corrected or cancelled (D-076)."""
+
+    code = "contract_has_claims"
+
+
+class ContractCancelled(Conflict):
+    """No new claims on a cancelled contract."""
+
+    code = "contract_cancelled"
 
 
 async def _check_refs(
@@ -253,13 +266,7 @@ async def correct_contract(
     `<number>/R<n>` (contract numbers are unique per project, cancelled ones included)."""
     old = await _get_contract(session, ctx, contract_id, "contract.write")
     old_doc = await documents.get_document(session, ctx, CONTRACT_DOC, old.id)
-    live_claims = await session.scalar(
-        select(func.count())
-        .select_from(Claim)
-        .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
-        .where(Claim.contract_id == old.id, Document.status != documents.Status.CANCELLED)
-    )
-    if live_claims:
+    if await _live_claims(session, old.id):
         raise HasClaims(str(old.id))
     data = {f: getattr(old, f) for f in ContractCreate.model_fields} | changes.model_dump(
         exclude_unset=True
@@ -287,10 +294,27 @@ async def _revision_number(session: AsyncSession, old: Contract) -> str:
     return f"{base}/R{n}"
 
 
-async def record_claim(
-    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID, data: ClaimCreate
-) -> Claim:
-    contract = await _get_contract(session, ctx, contract_id, "contract.claim.write")
+def _live_claims_query(contract_id: uuid.UUID) -> Select[Claim]:
+    return (
+        select(Claim)
+        .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+        .where(Claim.contract_id == contract_id, Document.status != documents.Status.CANCELLED)
+        .order_by(Claim.period_end, Claim.created_at)
+    )
+
+
+async def _live_claims(session: AsyncSession, contract_id: uuid.UUID) -> list[Claim]:
+    """Claims of the contract that are not cancelled (they count in totals)."""
+    return list(await session.scalars(_live_claims_query(contract_id)))
+
+
+async def on_contract_cancelled(event: Event, session: AsyncSession) -> None:
+    """Veto: a contract with live claims cannot be cancelled (rolls the cancel back)."""
+    if await _live_claims(session, uuid.UUID(str(event.payload["entity_id"]))):
+        raise HasClaims(str(event.payload["entity_id"]))
+
+
+async def _calculate(session: AsyncSession, contract: Contract, data: ClaimCreate) -> ClaimResult:
     overrides = ClaimOverrides(
         retention=data.retention_manual,
         overhead=data.overhead_manual,
@@ -299,56 +323,189 @@ async def record_claim(
         vat=data.vat_manual,
         withholding=data.withholding_manual,
     )
-    result = calculate_claim(
+    return calculate_claim(
         data.gross,
         await claim_rates(session, contract),
         barter=data.barter,
         other=data.other,
         overrides=overrides,
     )
-    claim = Claim(
-        org_id=ctx.org_id,
-        project_id=contract.project_id,
-        contract_id=contract.id,
-        period_end=data.period_end,
-        claim_no=data.claim_no,
-        other_note=data.other_note,
-        note=data.note,
-        retention_manual=data.retention_manual,
-        overhead_manual=data.overhead_manual,
-        advance_offset_manual=data.advance_offset_manual,
-        stamp_manual=data.stamp_manual,
-        vat_manual=data.vat_manual,
-        withholding_manual=data.withholding_manual,
-        gross=result.gross,
-        barter=result.barter,
-        other=result.other,
-        retention=result.retention,
-        overhead=result.overhead,
-        advance_offset=result.advance_offset,
-        stamp=result.stamp,
-        total_deductions=result.total_deductions,
-        net=result.net,
-        vat=result.vat,
-        withholding=result.withholding,
-        payable=result.payable,
-    )
+
+
+def _apply(claim: Claim, data: ClaimCreate, result: ClaimResult) -> None:
+    for name in ClaimCreate.model_fields:
+        setattr(claim, name, getattr(data, name))
+    for name in ClaimResult.__dataclass_fields__:
+        setattr(claim, name, getattr(result, name))
+
+
+def _claim_input(claim: Claim) -> ClaimCreate:
+    return ClaimCreate.model_validate({f: getattr(claim, f) for f in ClaimCreate.model_fields})
+
+
+async def _insert_claim(
+    session: AsyncSession, ctx: ServiceContext, contract: Contract, data: ClaimCreate
+) -> Claim:
+    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    if doc.status == documents.Status.CANCELLED:
+        raise ContractCancelled(str(contract.id))
+    claim = Claim(org_id=ctx.org_id, project_id=contract.project_id, contract_id=contract.id)
+    _apply(claim, data, await _calculate(session, contract, data))
     with ctx.acting():
         session.add(claim)
         await session.flush()
-        await documents.create_document(session, ctx, CLAIM_DOC, claim.id, claim.project_id)
-        await _publish(
-            session,
-            ctx,
-            events.CLAIM_RECORDED,
-            contract.project_id,
-            contract_id=str(contract.id),
-            claim_id=str(claim.id),
-            period_end=claim.period_end.isoformat(),
-            gross=str(claim.gross),
-            payable=str(claim.payable),
-        )
     return claim
+
+
+async def _claim_recorded(
+    session: AsyncSession, ctx: ServiceContext, contract: Contract, claim: Claim
+) -> None:
+    await _publish(
+        session, ctx, events.CLAIM_RECORDED, contract.project_id, contract_id=str(contract.id),
+        claim_id=str(claim.id), period_end=claim.period_end.isoformat(), gross=str(claim.gross),
+        payable=str(claim.payable),
+    )  # fmt: skip
+
+
+async def record_claim(
+    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID, data: ClaimCreate
+) -> Claim:
+    contract = await _get_contract(session, ctx, contract_id, "contract.claim.write")
+    claim = await _insert_claim(session, ctx, contract, data)
+    with ctx.acting():
+        await documents.create_document(session, ctx, CLAIM_DOC, claim.id, claim.project_id)
+    await _claim_recorded(session, ctx, contract, claim)
+    return claim
+
+
+async def _get_claim(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID, permission: str
+) -> tuple[Claim, Contract]:
+    claim = await session.get(Claim, claim_id)
+    if claim is None:
+        raise NotFound("claim not found")
+    check_org(ctx, claim.org_id)
+    contract = await _get_contract(session, ctx, claim.contract_id, permission)
+    return claim, contract
+
+
+async def get_claim(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID
+) -> tuple[Claim, Document]:
+    claim, _ = await _get_claim(session, ctx, claim_id, "contract.read")
+    return claim, await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
+
+
+async def preview_claim(
+    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID, data: ClaimCreate,
+    today: date, replaces: uuid.UUID | None = None,
+) -> tuple[ClaimResult, list[str]]:  # fmt: skip
+    """Calculation and warnings of a claim without saving it (form preview)."""
+    contract = await _get_contract(session, ctx, contract_id, "contract.claim.write")
+    result = await _calculate(session, contract, data)
+    others = [c for c in await _live_claims(session, contract.id) if c.id != replaces]
+    return result, _claim_warnings(contract, others, data.period_end, result, today)
+
+
+def _claim_warnings(
+    contract: Contract, others: Sequence[Claim], period_end: date, result: ClaimResult,
+    today: date,
+) -> list[str]:  # fmt: skip
+    """Contract warnings (calc) with this claim included, then claim-order warnings (D-079)."""
+    terms = _terms(contract)
+    summary = summarize_contract(terms, [*map(_result, others), result], (), today)
+    found: list[str] = [str(w) for w in contract_warnings(terms, summary)]
+    if any(c.period_end == period_end for c in others):
+        found.append(ClaimWarning.PERIOD_DUPLICATE)
+    if others and period_end < max(c.period_end for c in others):
+        found.append(ClaimWarning.PERIOD_BEFORE_LAST)
+    return found
+
+
+async def claim_warnings(
+    session: AsyncSession, ctx: ServiceContext, claim: Claim, today: date
+) -> list[str]:
+    contract = await _get_contract(session, ctx, claim.contract_id, "contract.read")
+    others = [c for c in await _live_claims(session, contract.id) if c.id != claim.id]
+    return _claim_warnings(contract, others, claim.period_end, _result(claim), today)
+
+
+async def update_claim(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID, changes: ClaimUpdate
+) -> Claim:
+    """Change a draft claim (fields sent) and recalculate it."""
+    claim, contract = await _get_claim(session, ctx, claim_id, "contract.claim.write")
+    documents.ensure_editable(await documents.get_document(session, ctx, CLAIM_DOC, claim.id))
+    data = ClaimCreate.model_validate(
+        _claim_input(claim).model_dump() | changes.model_dump(exclude_unset=True)
+    )
+    result = await _calculate(session, contract, data)
+    with ctx.acting():
+        _apply(claim, data, result)
+        await session.flush()
+    return claim
+
+
+async def correct_claim(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID, changes: ClaimUpdate,
+    reason: str,
+) -> tuple[Claim, Document]:  # fmt: skip
+    """Correction = cancel + new draft claim (old inputs with `changes`) linked to the old one."""
+    old, contract = await _get_claim(session, ctx, claim_id, "contract.claim.write")
+    old_doc = await documents.get_document(session, ctx, CLAIM_DOC, old.id)
+    data = ClaimCreate.model_validate(
+        _claim_input(old).model_dump() | changes.model_dump(exclude_unset=True)
+    )
+    new = await _insert_claim(session, ctx, contract, data)
+    new_doc = await documents.correct(session, ctx, old_doc, new.id, reason)
+    await _claim_recorded(session, ctx, contract, new)
+    return new, new_doc
+
+
+async def list_claims_page(
+    session: AsyncSession,
+    ctx: ServiceContext,
+    filters: ClaimFilter,
+    *,
+    after: tuple[datetime, uuid.UUID] | None = None,
+    limit: int = 50,
+) -> list[tuple[Claim, Document, datetime]]:
+    """Claims with their document, newest change first (same paging as contracts)."""
+    changed = func.greatest(Claim.updated_at, Document.updated_at).label("changed_at")
+    query = (
+        select(Claim, Document, changed)
+        .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+        .where(Claim.org_id == ctx.org_id)
+    )
+    if filters.contract_id is not None:
+        contract = await _get_contract(session, ctx, filters.contract_id, "contract.read")
+        query = query.where(Claim.contract_id == contract.id)
+    elif filters.project_id is not None:
+        require(ctx, "contract.read", filters.project_id)
+        query = query.where(Claim.project_id == filters.project_id)
+    else:
+        projects = _readable_projects(ctx)
+        if projects is not None:
+            query = query.where(Claim.project_id.in_(projects))
+    if filters.period_from is not None:
+        query = query.where(Claim.period_end >= filters.period_from)
+    if filters.period_to is not None:
+        query = query.where(Claim.period_end <= filters.period_to)
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    if filters.updated_after is not None:
+        query = query.where(changed > filters.updated_after)
+    if after is not None:
+        query = query.where((changed < after[0]) | ((changed == after[0]) & (Claim.id < after[1])))
+    query = query.order_by(changed.desc(), Claim.id.desc()).limit(limit)
+    return [(c, d, at) for c, d, at in (await session.execute(query)).all()]
+
+
+async def submit_claim(session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID) -> Document:
+    """Send a claim for approval; approval limits use the gross claim amount (calc, D-066)."""
+    claim, _ = await _get_claim(session, ctx, claim_id, "contract.claim.write")
+    doc = await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
+    return await documents.submit(session, ctx, doc, amount=claim.gross)
 
 
 async def submit_contract(
@@ -358,16 +515,6 @@ async def submit_contract(
     contract = await _get_contract(session, ctx, contract_id, "contract.write")
     doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
     return await documents.submit(session, ctx, doc, amount=contract.amount)
-
-
-async def submit_claim(session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID) -> Document:
-    """Send a claim for approval; approval limits use the gross claim amount (calc, D-066)."""
-    claim = await session.get(Claim, claim_id)
-    if claim is None:
-        raise NotFound("claim not found")
-    check_org(ctx, claim.org_id)
-    doc = await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
-    return await documents.submit(session, ctx, doc, amount=claim.gross)
 
 
 async def list_claims(
@@ -391,7 +538,7 @@ async def contract_summary(
 ) -> ContractSummaryOut:
     """Summary via calc. Payments come from finance (Faz 5); until then the caller passes them."""
     contract = await _get_contract(session, ctx, contract_id, "contract.read")
-    claims = [_result(c) for c in await list_claims(session, ctx, contract_id)]
+    claims = [_result(c) for c in await _live_claims(session, contract.id)]
     terms = _terms(contract)
     summary = summarize_contract(terms, claims, payments, today)
     out = ContractSummaryOut(
