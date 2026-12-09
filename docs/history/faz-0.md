@@ -37,3 +37,10 @@
 - Çalıştır: bash scripts/setup.sh && uv run buildowl migrate && uv run buildowl seed && uv run pytest -q
 - Karar: D-025..D-030
 - Açık/sorun: GitHub Actions işleri başlamıyor (hesap ödemesi/harcama sınırı; kullanıcı Billing ayarını düzeltmeli), testler yerelde yeşil; alembic.ini yolu repo köküne göre (paketleme Faz 4); izinler roller tohumda boş, 04'te manifestlerden dolacak
+
+### 04-modul-kaydi — tamam (295b98f)
+- Ne var: core/registry.py (`Manifest`, `Permission`, `MenuItem`, `DocumentType`, `Subscription`, `Registry`, `registry`), core/events.py (`Event`, `EventBus`, `bus`), core/modules.py (`load_modules`, `enabled_modules`, `set_module_enabled`), core/scaffold.py, core/boundaries.py, göç 0002 (core_org_module), docs/MODULE_GUIDE.md
+- Sonraki adımın kullanacağı: `uv run buildowl new-module contract` ile başla; MANIFEST izinleri adım dosyasındaki 4 izin; tablolar `OrgScoped`; göç `uv run alembic revision --autogenerate --rev-id 0003`
+- Çalıştır: uv run pytest -q && uv run buildowl check-boundaries
+- Karar: D-031..D-035; ara rapor docs/reports/2026-12-08-faz-0-ara.md
+- Açık/sorun: GitHub Actions faturalandırma nedeniyle çalışmıyor (kullanıcıda)

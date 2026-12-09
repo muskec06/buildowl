@@ -35,7 +35,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - bash scripts/setup.sh   (konteyner geçici: HER oturumun başında; uv sync + yerel PostgreSQL)
 - uv run pytest -q -m "not slow" ; uv run ruff check --quiet ; uv run pyright
 - uv run buildowl migrate ; uv run buildowl seed   (Alembic göçü; tohum veri, tekrar çalıştırılabilir)
-- uv run buildowl api              (FastAPI)
+- uv run buildowl create-user --email <e> --name <ad> ; uv run buildowl api   (FastAPI; yerelde BUILDOWL_COOKIE_SECURE=0)
 - uv run buildowl import-xlsx examples/Sozlesme_Takip_Listesi_v2.xlsx
 - uv run buildowl new-module <ad>  (modül iskeleti)
 - python3 scripts/progress.py      (ilerleme özeti; rapor için ham veri)

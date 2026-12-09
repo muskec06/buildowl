@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/01-kimlik-rol
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-1/02-belge-altyapisi
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-0-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0 (2026-12-09)
 
@@ -31,13 +31,20 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | bekliyor |
+| 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | tamam |
 | 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | bekliyor |
 | 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | bekliyor |
 | 04-onay-akisi | steps/faz-1/04-onay-akisi.md | bekliyor |
 | 05-bildirim | steps/faz-1/05-bildirim.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-kimlik-rol — tamam (339d3e9)
+- Ne var: core/auth/ (passwords, totp, tokens, provider: `LocalAuthProvider`, `AuthProvider`), core/permissions.py (`load_context`, `mask_amounts`, `AMOUNT`, `CORE_PERMISSIONS`), core/api/ (deps: `SessionDep`, `UserDep`, `ContextDep`; auth router), buildowl/app.py (`create_app`), core/users.py (`create_user`); göç 0004
+- Sonraki adımın kullanacağı: servislerde `require(ctx, ...)`; HTTP'de `ContextDep`; tutar alanları `Annotated[Decimal | None, AMOUNT]` + `mask_amounts`; açık denetim için `record_event`
+- Çalıştır: BUILDOWL_COOKIE_SECURE=0 uv run buildowl api (önce create-user)
+- Karar: D-047..D-052
+- Açık/sorun: modül API yönlendirmesi manifestten yok (Faz 2); TOTP sırrı şifresiz (D-052); GitHub Actions faturalandırma
 
 ### 06-excel-ice-aktarma — tamam (da000c7)
 - Ne var: modules/contract/xlsx_import.py (`COLUMNS`, `read_workbook`, `import_workbook`, `ImportReport`), cli `import-xlsx --org --project --dry-run`, core/text.py (`tr_upper`, `normalize_key`); Faz 0 faz-sonu raporu
@@ -52,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules
 - Karar: D-036..D-041; DB fixture'ları kök conftest.py → tests/db/fixtures.py
 - Açık/sorun: belge durumu/numara (Faz 1) yok; GitHub Actions faturalandırma nedeniyle çalışmıyor
-
-### 04-modul-kaydi — tamam (295b98f)
-- Ne var: core/registry.py (`Manifest`, `Permission`, `MenuItem`, `DocumentType`, `Subscription`, `Registry`, `registry`), core/events.py (`Event`, `EventBus`, `bus`), core/modules.py (`load_modules`, `enabled_modules`, `set_module_enabled`), core/scaffold.py, core/boundaries.py, göç 0002 (core_org_module), docs/MODULE_GUIDE.md
-- Sonraki adımın kullanacağı: `uv run buildowl new-module contract` ile başla; MANIFEST izinleri adım dosyasındaki 4 izin; tablolar `OrgScoped`; göç `uv run alembic revision --autogenerate --rev-id 0003`
-- Çalıştır: uv run pytest -q && uv run buildowl check-boundaries
-- Karar: D-031..D-035; ara rapor docs/reports/2026-12-08-faz-0-ara.md
-- Açık/sorun: GitHub Actions faturalandırma nedeniyle çalışmıyor (kullanıcıda)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
