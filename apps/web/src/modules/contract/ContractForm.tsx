@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { z } from "zod";
 
 import { api, call, type Schemas } from "@/api/client";
+import { changedFields } from "@/app/form/diff";
 import { useForm } from "@/app/form/useForm";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
@@ -96,11 +97,6 @@ function toBody(v: Values) {
   return body;
 }
 
-function changed(before: Record<string, string | null>, after: Record<string, string | null>) {
-  const norm = (x: string | null) => (x != null && /^-?\d+(\.\d+)?$/.test(x) ? shiftDecimal(x, 0) : x);
-  return Object.fromEntries(Object.entries(after).filter(([k, v]) => norm(v) !== norm(before[k] ?? null)));
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card title={title}>
@@ -145,7 +141,7 @@ function FormBody({ mode, contract }: { mode: Mode; contract?: Contract }) {
         );
         id = created.id;
       } else if (mode === "edit") {
-        const diff = changed(toBody(initial), body);
+        const diff = changedFields(toBody(initial), body);
         if (Object.keys(diff).length > 0) {
           await call(
             api.PATCH("/api/v1/contract/contracts/{contract_id}", {
@@ -157,7 +153,7 @@ function FormBody({ mode, contract }: { mode: Mode; contract?: Contract }) {
         }
         id = contract!.id;
       } else {
-        const diff = changed(toBody(fromContract(contract!)), body);
+        const diff = changedFields(toBody(fromContract(contract!)), body);
         if (!diff.number) delete diff.number; // server proposes <no>/R<n>
         const created = await call(
           api.POST("/api/v1/contract/contracts/{contract_id}/correct", {

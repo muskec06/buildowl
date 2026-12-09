@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -8,9 +8,11 @@ import { ApiError, api, call, type Schemas } from "@/api/client";
 import { ContextPanel } from "@/app/ContextPanel";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useCursorList } from "@/app/list/views";
+import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
 import {
   Badge,
+  Button,
   Card,
   DataTable,
   DateText,
@@ -84,6 +86,7 @@ function SummaryCard({ summary }: { summary: Summary }) {
 
 function ClaimsTable({ contractId }: { contractId: string }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [state, setState] = useState(emptyViewState);
   const list = useCursorList(["contract", "claims", contractId], (cursor) =>
     call(api.GET("/api/v1/contract/claims", { params: { query: { contract_id: contractId, cursor, limit: 100 } } })),
@@ -133,6 +136,7 @@ function ClaimsTable({ contractId }: { contractId: string }) {
       loadingMore={list.loadingMore}
       onLoadMore={list.onLoadMore}
       empty={{ title: t("claim.list.empty") }}
+      onRowOpen={(r) => navigate(`/contract/claims/${r.id}`)}
     />
   );
 }
@@ -142,6 +146,7 @@ export function ContractDetail() {
   const { t } = useI18n();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const { can } = useProject();
   const parties = useParties();
   const units = useCostCodes();
   const detail = useQuery({
@@ -201,7 +206,14 @@ export function ContractDetail() {
         </dl>
         <SummaryCard summary={summary} />
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-fg">{t("claim.list.title")}</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-fg">{t("claim.list.title")}</h2>
+            {contract.status !== "cancelled" && can("contract.claim.write") && (
+              <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate(`/contract/${id}/claims/new`)}>
+                {t("claim.new")}
+              </Button>
+            )}
+          </div>
           <ClaimsTable contractId={id} />
         </section>
       </div>

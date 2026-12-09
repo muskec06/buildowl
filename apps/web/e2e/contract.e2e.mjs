@@ -1,4 +1,5 @@
-// Contract flow: create → edit → submit (preparer) → approve (another user).
+// Contract flow: create → edit → submit (preparer) → approve (another user);
+// then a claim on it: live preview → save (same figures) → submit → approve (the other user).
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -47,7 +48,7 @@ try {
   check(true, "draft edit saved (PATCH)");
 
   await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
-  await page.getByText("Onaya gönderildi").waitFor();
+  await page.getByText("Onaya gönderildi", { exact: true }).waitFor();
   await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
   check(!(await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).count()), "preparer cannot approve");
   const url = page.url();
@@ -60,6 +61,37 @@ try {
   await page.getByRole("heading", { level: 1 }).getByText("Onaylı").waitFor();
   const number = await page.getByRole("heading", { level: 1 }).textContent();
   check(/SOZ-\d{4}-\d{4}/.test(number ?? ""), `approved by another user, numbered (${number})`);
+
+  // --- claim, prepared by the approver, approved by the first user ---
+  await page.getByRole("button", { name: "Hakediş ekle" }).click();
+  await page.getByLabel("Dönem sonu").fill("30.11.2026");
+  await page.getByLabel("Brüt", { exact: true }).fill("250.000");
+  const preview = page.getByRole("complementary", { name: "Canlı hesap" });
+  const payable = preview.locator("[data-calc=payable]");
+  await payable.filter({ hasText: "₺" }).waitFor();
+  const previewed = await payable.textContent();
+  const gross = await preview.locator("[data-calc=gross]").textContent();
+  check(gross === "250.000,00 ₺", `preview shows the gross (${gross}), payable ${previewed}`);
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.getByText("Hesap dökümü").waitFor();
+  const saved = await page.locator("[data-calc=payable]").textContent();
+  check(saved === previewed, `saved claim equals the preview (${saved})`);
+  await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
+  await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
+  const claimUrl = page.url();
+  await page.context().close();
+
+  page = await login(process.env.E2E_EMAIL);
+  await page.goto(claimUrl);
+  await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("heading", { level: 1 }).getByText("Onaylı").waitFor();
+  const claimNo = await page.getByRole("heading", { level: 1 }).textContent();
+  check(/HKD-\d{4}-\d{4}/.test(claimNo ?? ""), `claim approved and numbered (${claimNo})`);
+
+  await page.getByRole("link", { name: /Sözleşme E2E-1/ }).click();
+  await page.getByRole("cell", { name: "30.11.2026" }).waitFor();
+  check(await page.getByText("250.000,00 ₺").first().isVisible(), "contract summary counts the approved claim");
 
   await page.getByRole("link", { name: "Sözleşmeler" }).first().click();
   await page.getByRole("cell", { name: "E2E-1" }).waitFor();
