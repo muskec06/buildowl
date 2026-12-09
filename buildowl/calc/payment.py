@@ -1,0 +1,52 @@
+"""Payment allocation (PROJECT.md section 5 "Payment", section 6 warnings)."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+
+from buildowl.calc.contract import PaymentKind
+from buildowl.calc.money import ZERO, money
+
+
+class PaymentMethod(StrEnum):
+    CASH = "cash"
+    TRANSFER = "transfer"
+    CHEQUE = "cheque"
+
+
+# What a payment may be allocated to now; purchase orders join with procurement (Faz 6).
+ALLOCATABLE = (PaymentKind.CLAIM, PaymentKind.ADVANCE)
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentTarget:
+    """Something a payment can settle, as its owner module reports it.
+
+    `due`: VAT-included amount owed (claim: payable; advance: the contract's advance).
+    `live`: not cancelled. `contract_id`: the contract the target belongs to."""
+
+    kind: PaymentKind
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    project_id: uuid.UUID
+    party_id: uuid.UUID
+    due: Decimal
+    live: bool = True
+
+
+def allocated_total(amounts: Iterable[Decimal]) -> Decimal:
+    return sum((money(a) for a in amounts), ZERO)
+
+
+def unallocated(amount: Decimal, allocations: Iterable[Decimal]) -> Decimal:
+    """Part of the payment not allocated yet (never negative for a valid payment)."""
+    return money(amount) - allocated_total(allocations)
+
+
+def target_open(due: Decimal, allocated: Iterable[Decimal]) -> Decimal:
+    """What is still owed on a target after the given allocations (negative = overpaid)."""
+    return money(due) - allocated_total(allocated)

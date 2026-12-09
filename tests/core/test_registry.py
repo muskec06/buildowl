@@ -199,3 +199,16 @@ def test_boundary_violations_are_caught(tmp_path: Path) -> None:
         ("pkg/modules/a/service.py", "pkg.modules.b.models"),
         ("pkg/modules/a/api.py", "pkg.modules.b"),
     }
+
+
+def test_providers_are_validated_and_filtered_by_enabled_modules() -> None:
+    from buildowl.core.registry import Provider
+
+    reg = Registry()
+    with pytest.raises(ManifestError):
+        reg.register(Manifest("aa", "1", "aa.t", provides=(Provider("Bad Name", "x:y"),)))
+    reg.register(Manifest("aa", "1", "aa.t", provides=(Provider("b.items", "pkg.a:items"),)))
+    reg.register(Manifest("cc", "1", "cc.t", provides=(Provider("b.items", "pkg.c:items"),)))
+    assert [p.handler for p in reg.providers("b.items")] == ["pkg.a:items", "pkg.c:items"]
+    assert [p.handler for p in reg.providers("b.items", {"cc"})] == ["pkg.c:items"]
+    assert reg.providers("b.other") == []

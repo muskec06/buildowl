@@ -28,7 +28,13 @@ from buildowl.core.db import utcnow
 from buildowl.core.models import CostCode, Document, Org, Party
 from buildowl.core.permissions import AMOUNT, mask_amounts
 from buildowl.modules.contract.models import Claim, Contract
-from buildowl.modules.contract.service import CLAIM_DOC, CONTRACT_DOC, _result, _terms
+from buildowl.modules.contract.service import (
+    CLAIM_DOC,
+    CONTRACT_DOC,
+    _result,
+    _terms,
+    payments_by_contract,
+)
 
 Basis = Literal["approved", "submitted", "all"]
 BASIS_STATUSES: dict[str, tuple[str, ...]] = {
@@ -172,12 +178,14 @@ async def load_project(
         .order_by(Claim.period_end, Claim.claim_no)
     ):
         claims[claim.contract_id].append(claim)
-    # Payments come from finance (Faz 5); until then none.
+    payments = await payments_by_contract(session, ctx, [c.id for c in contracts], statuses)
     return [
         (
             c,
             claims[c.id],
-            summarize_contract(_terms(c), [_result(x) for x in claims[c.id]], (), today),
+            summarize_contract(
+                _terms(c), [_result(x) for x in claims[c.id]], payments[c.id], today
+            ),
         )
         for c in contracts
     ]

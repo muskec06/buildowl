@@ -19,9 +19,12 @@ from buildowl.calc import (
     ClaimResult,
     ContractTerms,
     Payment,
+    PaymentKind,
+    PaymentTarget,
     advance_rate,
     calculate_claim,
     contract_warnings,
+    money,
     summarize_contract,
 )
 from buildowl.core import documents
@@ -31,6 +34,7 @@ from buildowl.core.models import CostCode, Document, Party, Project
 from buildowl.core.modules import enabled_modules
 from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import mask_amounts
+from buildowl.core.providers import gather
 from buildowl.modules.contract import events
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
@@ -47,6 +51,25 @@ from buildowl.modules.contract.schemas import (
 RATE_KEYS = ("retention", "overhead", "vat", "withholding", "stamp")
 CONTRACT_DOC = "contract.contract"
 CLAIM_DOC = "contract.claim"
+PAYMENTS = "contract.payments"  # answered by a payments module (finance), D-103
+LIVE_STATUSES = ("draft", "pending", "approved")
+
+
+async def payments_by_contract(
+    session: AsyncSession, ctx: ServiceContext, contract_ids: Sequence[uuid.UUID],
+    statuses: Sequence[str] = LIVE_STATUSES,
+) -> dict[uuid.UUID, list[Payment]]:  # fmt: skip
+    """Payments allocated to each contract (advance / claim), from whichever enabled module
+    provides them; none when no payments module is on."""
+    merged: dict[uuid.UUID, list[Payment]] = {cid: [] for cid in contract_ids}
+    if not contract_ids:
+        return merged
+    for answer in await gather(
+        session, ctx, PAYMENTS, contract_ids=list(contract_ids), statuses=list(statuses)
+    ):
+        for cid, items in answer.items():
+            merged.setdefault(cid, []).extend(items)
+    return merged
 
 
 async def _get_contract(
@@ -412,16 +435,17 @@ async def preview_claim(
     contract = await _get_contract(session, ctx, contract_id, "contract.claim.write")
     result = await _calculate(session, contract, data)
     others = [c for c in await _live_claims(session, contract.id) if c.id != replaces]
-    return result, _claim_warnings(contract, others, data.period_end, result, today)
+    payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
+    return result, _claim_warnings(contract, others, data.period_end, result, today, payments)
 
 
 def _claim_warnings(
     contract: Contract, others: Sequence[Claim], period_end: date, result: ClaimResult,
-    today: date,
+    today: date, payments: Sequence[Payment],
 ) -> list[str]:  # fmt: skip
     """Contract warnings (calc) with this claim included, then claim-order warnings (D-079)."""
     terms = _terms(contract)
-    summary = summarize_contract(terms, [*map(_result, others), result], (), today)
+    summary = summarize_contract(terms, [*map(_result, others), result], payments, today)
     found: list[str] = [str(w) for w in contract_warnings(terms, summary)]
     if any(c.period_end == period_end for c in others):
         found.append(ClaimWarning.PERIOD_DUPLICATE)
@@ -435,7 +459,8 @@ async def claim_warnings(
 ) -> list[str]:
     contract = await _get_contract(session, ctx, claim.contract_id, "contract.read")
     others = [c for c in await _live_claims(session, contract.id) if c.id != claim.id]
-    return _claim_warnings(contract, others, claim.period_end, _result(claim), today)
+    payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
+    return _claim_warnings(contract, others, claim.period_end, _result(claim), today, payments)
 
 
 async def update_claim(
@@ -543,11 +568,13 @@ async def contract_summary(
     ctx: ServiceContext,
     contract_id: uuid.UUID,
     today: date,
-    payments: Sequence[Payment] = (),
+    payments: Sequence[Payment] | None = None,
 ) -> ContractSummaryOut:
-    """Summary via calc. Payments come from finance (Faz 5); until then the caller passes them."""
+    """Summary via calc over live claims and live payments (`payments` overrides the latter)."""
     contract = await _get_contract(session, ctx, contract_id, "contract.read")
     claims = [_result(c) for c in await _live_claims(session, contract.id)]
+    if payments is None:
+        payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
     terms = _terms(contract)
     summary = summarize_contract(terms, claims, payments, today)
     out = ContractSummaryOut(
@@ -556,3 +583,48 @@ async def contract_summary(
         **{f: getattr(summary, f) for f in summary.__dataclass_fields__},
     )
     return mask_amounts(out, ctx, contract.project_id)
+
+
+async def payment_targets(
+    session: AsyncSession, ctx: ServiceContext, *, keys: Sequence[tuple[str, uuid.UUID]]
+) -> dict[tuple[str, uuid.UUID], PaymentTarget]:
+    """Provider `finance.payment_targets`: claims (due = payable) and contract advances
+    (due = contract advance) a payment can settle. Unknown or other-org ids are left out."""
+    found: dict[tuple[str, uuid.UUID], PaymentTarget] = {}
+    claim_ids = [i for k, i in keys if k == PaymentKind.CLAIM]
+    contract_ids = [i for k, i in keys if k == PaymentKind.ADVANCE]
+    contract_doc = Document.__table__.alias("contract_doc")
+    if claim_ids:
+        rows = await session.execute(
+            select(Claim, Contract, Document.status, contract_doc.c.status)
+            .join(Contract, Contract.id == Claim.contract_id)
+            .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+            .join(
+                contract_doc,
+                (contract_doc.c.entity_id == Contract.id)
+                & (contract_doc.c.doc_type == CONTRACT_DOC),
+            )
+            .where(Claim.id.in_(claim_ids), Claim.org_id == ctx.org_id)
+        )
+        for claim, contract, claim_status, contract_status in rows.all():
+            found[(PaymentKind.CLAIM, claim.id)] = PaymentTarget(
+                kind=PaymentKind.CLAIM, id=claim.id, contract_id=contract.id,
+                project_id=claim.project_id, party_id=contract.party_id,
+                due=money(claim.payable),
+                live=documents.Status.CANCELLED not in (claim_status, contract_status),
+            )  # fmt: skip
+    if contract_ids:
+        rows2 = await session.execute(
+            select(Contract, Document.status)
+            .join(
+                Document, (Document.entity_id == Contract.id) & (Document.doc_type == CONTRACT_DOC)
+            )
+            .where(Contract.id.in_(contract_ids), Contract.org_id == ctx.org_id)
+        )
+        for contract, contract_status in rows2.all():
+            found[(PaymentKind.ADVANCE, contract.id)] = PaymentTarget(
+                kind=PaymentKind.ADVANCE, id=contract.id, contract_id=contract.id,
+                project_id=contract.project_id, party_id=contract.party_id,
+                due=money(contract.advance), live=contract_status != documents.Status.CANCELLED,
+            )  # fmt: skip
+    return found

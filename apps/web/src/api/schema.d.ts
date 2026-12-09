@@ -339,6 +339,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contract/export/claims.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Claims */
+        get: operations["export_claims_api_v1_contract_export_claims_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/export/contracts.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Contracts */
+        get: operations["export_contracts_api_v1_contract_export_contracts_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contract/report.xlsx": {
         parameters: {
             query?: never;
@@ -599,6 +633,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["list_payments_api_v1_finance_payments_get"];
+        put?: never;
+        /** Create Payment */
+        post: operations["create_payment_api_v1_finance_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["get_payment_api_v1_finance_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Payment */
+        patch: operations["update_payment_api_v1_finance_payments__payment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{payment_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Payment */
+        post: operations["submit_payment_api_v1_finance_payments__payment_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -758,6 +845,54 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AllocationIn
+         * @description `target_id`: a claim id (kind claim) or a contract id (kind advance).
+         */
+        AllocationIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "claim" | "advance";
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /**
+         * AllocationOut
+         * @description `open`: still owed on the target after every live allocation, this one included;
+         *     `exceeds_debt`: that is negative (warning allocation_exceeds_debt).
+         */
+        AllocationOut: {
+            /** Amount */
+            amount: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Due */
+            due: string | null;
+            /** Exceeds Debt */
+            exceeds_debt: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "claim" | "advance";
+            /** Open */
+            open: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
         /** AttachmentOut */
         AttachmentOut: {
             /** Content Type */
@@ -1557,6 +1692,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[PaymentOut] */
+        Page_PaymentOut_: {
+            /** Items */
+            items: components["schemas"]["PaymentOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** PartyOut */
         PartyOut: {
             /**
@@ -1575,6 +1717,115 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PaymentCreate */
+        PaymentCreate: {
+            /**
+             * Allocations
+             * @default []
+             */
+            allocations: components["schemas"]["AllocationIn"][];
+            /** Amount */
+            amount: number | string;
+            /** Description */
+            description?: string | null;
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PaymentDetailOut */
+        PaymentDetailOut: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            document: components["schemas"]["DocumentOut"];
+            payment: components["schemas"]["PaymentOut"];
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "transfer" | "cheque";
+        /** PaymentOut */
+        PaymentOut: {
+            /** Allocated */
+            allocated: string | null;
+            /** Amount */
+            amount: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            method: components["schemas"]["PaymentMethod"];
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reference */
+            reference: string | null;
+            /** Status */
+            status: string;
+            /** Unallocated */
+            unallocated: string | null;
+        };
+        /**
+         * PaymentUpdate
+         * @description Draft change: fields sent are applied; `allocations`, when sent, replace all of them.
+         */
+        PaymentUpdate: {
+            /** Allocations */
+            allocations?: components["schemas"]["AllocationIn"][] | null;
+            /** Amount */
+            amount?: (number | string) | null;
+            /** Description */
+            description?: string | null;
+            method?: components["schemas"]["PaymentMethod"] | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Payment Date */
+            payment_date?: string | null;
+            /** Reference */
+            reference?: string | null;
         };
         /** PreferenceIn */
         PreferenceIn: {
@@ -2503,6 +2754,89 @@ export interface operations {
             };
         };
     };
+    export_claims_api_v1_contract_export_claims_xlsx_get: {
+        parameters: {
+            query?: {
+                contract_id?: string | null;
+                project_id?: string | null;
+                period_from?: string | null;
+                period_to?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                q?: string | null;
+                lang?: "tr" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Claim list workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_contracts_api_v1_contract_export_contracts_xlsx_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                party_id?: string | null;
+                unit_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                q?: string | null;
+                lang?: "tr" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contract list workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tracking_report_api_v1_contract_report_xlsx_get: {
         parameters: {
             query: {
@@ -3044,6 +3378,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_finance_payments_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                party_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PaymentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_payment_api_v1_finance_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_api_v1_finance_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_payment_api_v1_finance_payments__payment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_payment_api_v1_finance_payments__payment_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */

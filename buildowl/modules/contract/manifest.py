@@ -7,6 +7,7 @@ from buildowl.core.registry import (
     Manifest,
     MenuItem,
     Permission,
+    Provider,
     Subscription,
 )
 from buildowl.modules.contract import events
@@ -84,6 +85,9 @@ MANIFEST = Manifest(
             ("monthly_flow", "MonthlyQuery", "MonthlyFlowOut"),
             ("warnings", "WarningsQuery", "WarningsOut"),
         )
+    ),
+    provides=(
+        Provider("finance.payment_targets", "buildowl.modules.contract.service:payment_targets"),
     ),
     router="buildowl.modules.contract.api:router",
 )

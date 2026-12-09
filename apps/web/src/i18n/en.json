@@ -313,5 +313,7 @@
   "widget.contract.warnings.none": "No warnings",
   "contract.warning.duration_overdue": "Contract period ended",
   "widget.contract.report": "Tracking list (Excel)",
-  "list.export": "Excel"
+  "list.export": "Excel",
+  "finance.title": "Finance",
+  "finance.doc.payment": "Payment"
 }

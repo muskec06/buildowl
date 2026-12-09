@@ -1,0 +1,33 @@
+"""finance module manifest: everything core needs to know about this module."""
+
+from buildowl.core.registry import DocumentType, Manifest, Permission, Provider, Subscription
+
+_SERVICE = "buildowl.modules.finance.service"
+
+MANIFEST = Manifest(
+    name="finance",
+    version="0.1.0",
+    label_key="finance.title",
+    permissions=(
+        Permission("finance.read", roles=("viewer", "editor", "approver", "finance", "admin")),
+        Permission("finance.payment.write", roles=("finance", "admin")),
+        Permission("finance.payment.approve", roles=("approver", "admin")),
+    ),
+    # Menu and screens arrive with faz-5/04 (web).
+    document_types=(
+        DocumentType(
+            code="finance.payment",
+            prefix="ODM",
+            label_key="finance.doc.payment",
+            table="finance_payment",
+            web_path="/finance/payments/{entity_id}",
+        ),
+    ),
+    subscriptions=(
+        # veto: a claim / contract that live payments settle cannot be cancelled (D-103)
+        Subscription("contract.claim.cancelled", f"{_SERVICE}:on_claim_cancelled"),
+        Subscription("contract.contract.cancelled", f"{_SERVICE}:on_contract_cancelled"),
+    ),
+    provides=(Provider("contract.payments", f"{_SERVICE}:contract_payments"),),
+    router="buildowl.modules.finance.api:router",
+)

@@ -19,6 +19,14 @@ from buildowl.calc.contract import (
     total_summaries,
 )
 from buildowl.calc.money import money, percent_of, ratio, round_money
+from buildowl.calc.payment import (
+    ALLOCATABLE,
+    PaymentMethod,
+    PaymentTarget,
+    allocated_total,
+    target_open,
+    unallocated,
+)
 from buildowl.calc.warnings import (
     WarningCode,
     allocation_exceeds_debt,
@@ -27,6 +35,7 @@ from buildowl.calc.warnings import (
 )
 
 __all__ = [
+    "ALLOCATABLE",
     "ClaimOverrides",
     "ClaimRates",
     "ClaimResult",
@@ -35,9 +44,12 @@ __all__ = [
     "DurationStatus",
     "Payment",
     "PaymentKind",
+    "PaymentMethod",
+    "PaymentTarget",
     "SummaryTotals",
     "WarningCode",
     "advance_rate",
+    "allocated_total",
     "allocation_exceeds_debt",
     "calculate_claim",
     "cheque_overdue",
@@ -48,5 +60,7 @@ __all__ = [
     "ratio",
     "round_money",
     "summarize_contract",
+    "target_open",
     "total_summaries",
+    "unallocated",
 ]

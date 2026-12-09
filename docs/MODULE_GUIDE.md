@@ -13,6 +13,13 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
      `subscriptions=(Subscription("<olay>", "paket.modul:fonksiyon"),)`.
      İşleyici imzası `async def f(event: Event, session: AsyncSession) -> None`;
      yayınlayanın işleminde çalışır, hata tüm yazmayı geri alır. Kapalı modülün işleyicisi çalışmaz.
+   - Başka modülün verisini okumak: tüketici bir ad belirler (`<tüketici>.<ne>`, ör.
+     `contract.payments`), sağlayan modül manifestte `provides=(Provider("<ad>", "paket.modul:f"),)`
+     yazar; tüketici `await core.providers.gather(session, ctx, "<ad>", **kw)` ile açık
+     modüllerin yanıt listesini alır (yoksa `[]`). Yanıt calc türü veya düz değer, ORM satırı
+     değil; işleyici `ctx.org_id` ile sınırlar, yetkiyi çağıran denetler (D-103).
+     İki modülü birlikte sınayan testler `tests/integration/` altında (modül testi başka
+     modülü içe aktaramaz).
 3. **Tablolar** (`models.py`): `class X(OrgScoped, Base)`, ad `<ad>_<nesne>`, uygunsa `project_id`.
    Para `Numeric(18, 2)`, oran `Numeric(9, 6)`. Göç: `uv run alembic revision --autogenerate
    -m "<ad> ..."` (tek zincir; env.py modül modellerini manifestten bulur).

@@ -109,6 +109,17 @@ class Subscription:
 
 
 @dataclass(frozen=True, slots=True)
+class Provider:
+    """A named read service another module asks for without importing this one (D-103).
+
+    `name` is `<consumer module>.<what>` (e.g. contract.payments); every enabled module that
+    provides it answers `handler(session, ctx, **kwargs)` (core/providers.gather)."""
+
+    name: str
+    handler: str  # "package.module:function", resolved lazily
+
+
+@dataclass(frozen=True, slots=True)
 class Manifest:
     name: str
     version: str
@@ -120,6 +131,7 @@ class Manifest:
     assistant_tools: tuple[AssistantTool, ...] = ()
     publishes: tuple[str, ...] = ()
     subscriptions: tuple[Subscription, ...] = ()
+    provides: tuple[Provider, ...] = ()
     router: str = ""  # "package.module:router" (FastAPI APIRouter), mounted when enabled
     package: str = field(default="", compare=False)
 
@@ -165,6 +177,9 @@ class Manifest:
         for e in self.publishes:
             if not PERMISSION_RE.match(e):
                 raise ManifestError(f"{self.name}: invalid event name {e!r}")
+        for p in self.provides:
+            if not PERMISSION_RE.match(p.name) or ":" not in p.handler:
+                raise ManifestError(f"{self.name}: invalid provider {p.name!r}")
 
 
 def resolve(target: str) -> Any:
@@ -274,6 +289,9 @@ class Registry:
 
     def subscriptions(self, enabled: Iterable[str] | None = None) -> list[Subscription]:
         return [s for m in self._enabled(enabled) for s in m.subscriptions]
+
+    def providers(self, name: str, enabled: Iterable[str] | None = None) -> list[Provider]:
+        return [p for m in self._enabled(enabled) for p in m.provides if p.name == name]
 
 
 registry = Registry()

@@ -313,5 +313,7 @@
   "widget.contract.warnings.none": "Uyarı yok",
   "contract.warning.duration_overdue": "Sözleşme süresi doldu",
   "widget.contract.report": "Takip listesi (Excel)",
-  "list.export": "Excel"
+  "list.export": "Excel",
+  "finance.title": "Finans",
+  "finance.doc.payment": "Ödeme"
 }
