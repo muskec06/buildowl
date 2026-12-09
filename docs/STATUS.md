@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/01-tasarim-sistemi
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/02-kabuk (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-2-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
@@ -31,7 +31,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-tasarim-sistemi | steps/faz-3/01-tasarim-sistemi.md | bekliyor |
+| 01-tasarim-sistemi | steps/faz-3/01-tasarim-sistemi.md | tamam (onay bekliyor) |
 | 02-kabuk | steps/faz-3/02-kabuk.md | bekliyor |
 | 03-liste-form-altyapisi | steps/faz-3/03-liste-form-altyapisi.md | bekliyor |
 | 04-sozlesmeler | steps/faz-3/04-sozlesmeler.md | bekliyor |
@@ -40,6 +40,13 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-tasarim-sistemi — tamam, onay bekliyor (cd318a4)
+- Ne var: apps/web (Vite + React 19 + Tailwind 4), src/design (tokens.ts `palettes`/`cssVariables`/`contrastRatio`, format.ts `formatMoney`/`formatDecimal`/`formatPercent`/`formatDate`, components: Button, Field/Input/Textarea, Select/Dialog/Tabs/Tooltip, Badge/StatusBadge, Toast `useToast`, Table/Th/Td/Tr, Skeleton/EmptyState/Card, MoneyText/PercentText/DateText, `DesignProvider`), src/i18n (`I18nProvider`, `useI18n`, tr/en), showcase; ekran görüntüleri docs/design/
+- Sonraki adımın kullanacağı: yalnız `@/design` dışa aktarımları; metinler `t("...")`; tutarlar `MoneyText` (null = maskeli)
+- Çalıştır: cd apps/web && pnpm test && pnpm dev
+- Karar: D-084, D-085
+- Açık/sorun: tarih girişi tarayıcı yerelini kullanıyor (03'te tr-TR tarih alanı); vitrin kullanıcı onayı
 
 ### 03-ozet — tamam (c6b162e)
 - Ne var: modules/contract/summary.py (`project_summary`, `monthly_flow`, `warnings`, `SummaryQuery`, `ProjectSummaryOut`...), calc `total_summaries`/`SummaryTotals`, core/tools.py (`describe_tools`, `call_tool`), `AssistantTool.input_model/output_model`; uçlar `/contract/summary`, `/summary/monthly`, `/warnings`; Faz 3 adım dosyaları, Faz 2 raporu
@@ -54,13 +61,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_claim_api.py
 - Karar: D-079..D-081
 - Açık/sorun: xlsx doğrulaması `list_claims` (iptaller dahil) kullanıyor — içe aktarmada iptal yok; GitHub Actions faturalandırma
-
-### 01-sozlesme — tamam (58a8203)
-- Ne var: core/api/common.py (`install_errors`, `ERRORS`, `ApiError`, `Page`, `encode_cursor/decode_cursor`, `IdempotencyDep`, `module_gate`), core/api/documents.py (`DocumentOut`, `document_out`, onay/ret/iptal/yorum/geçmiş, `/approvals/pending`), `Manifest.router`; contract api.py + service (`list_contracts`, `get_contract`, `update_contract`, `correct_contract`); göç 0009
-- Sonraki adımın kullanacağı: hakediş uçları aynı kalıp (api.py `_out`, `idem.remember`); test fikstürleri `api`, `login` (tests/db/fixtures.py), `actors`
-- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_api.py
-- Karar: D-075..D-078
-- Açık/sorun: hakedişi olan sözleşmenin iptali engellenmiyor (ortak iptal ucu) → 02'de kural; GitHub Actions faturalandırma
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
