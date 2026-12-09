@@ -42,7 +42,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Sonraki adımın kullanacağı: `create_backup(root, url=, store=)` → klasör; `restore_backup(klasör, url=, store=)`; compose servis adları
 - Çalıştır: uv run pytest -q tests/db/test_backup.py
 - Karar: D-101
-- Açık/sorun: imajdaki apt adımı burada denenemedi (deb.debian.org engelli; CI `image` işi doğrular); imajın pg istemcisi 17, sunucu 16 — pg_restore 17 → 16 uyumu ilk gerçek kurulumda denenmeli; uzak yedek hedefi kullanıcıya sorulacak
+- Açık/sorun: pg_restore 17 → PostgreSQL 16 bozuk (denendi: `transaction_timeout`) → imaj PGDG'den `postgresql-client-16` kurar, kod daha yeni istemciyi reddeder (`check_client`); imajdaki apt adımı burada denenemedi (deb.debian.org engelli; CI `image` işi doğrular); uzak yedek hedefi kullanıcıya sorulacak
 
 ### 01-kurulum-paketi — tamam (26ad673)
 - Ne var: `Dockerfile` (hedefler `api`, `web`), `deploy/` (compose.yml, Caddyfile, .env.example, install.sh, approval-rules.example.toml), `.dockerignore`; core `approval_config.parse_rules` + CLI `approval-rules`; `api --workers`; CI `e2e` ve `image` işleri; docs/KURULUM.md

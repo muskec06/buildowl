@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -169,6 +170,7 @@ async def create_backup(
     folder = root / f"{PREFIX}{_stamp(moment)}"
     if folder.exists():
         raise BackupError(f"{folder} already exists")
+    await check_client(db)
     folder.mkdir(parents=True)
     try:
         env = _pg_env(db)
@@ -208,6 +210,36 @@ def _entry(e: FileEntry) -> dict[str, Any]:
     return {"key": e.key, "size": e.size, "sha256": e.sha256, "content_type": e.content_type}
 
 
+async def _major(cmd: Sequence[str]) -> int:
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    out, _ = await proc.communicate()
+    match = re.search(r"(\d+)(?:\.\d+)?", out.decode())
+    if proc.returncode != 0 or match is None:
+        raise BackupError(f"cannot read the version of {cmd[0]}")
+    return int(match.group(1))
+
+
+async def check_client(db: URL) -> None:
+    """pg_restore must not be newer than the server: a newer one emits settings an older
+    server rejects (e.g. 17 → 16: transaction_timeout)."""
+    client = await _major(["pg_restore", "--version"])
+    engine = make_engine(db.render_as_string(False))
+    try:
+        async with engine.connect() as conn:
+            server = (
+                int((await conn.execute(text("SHOW server_version_num"))).scalar_one()) // 10000
+            )
+    finally:
+        await engine.dispose()
+    if client > server:
+        raise BackupError(
+            f"pg_restore {client} cannot restore into PostgreSQL {server}: "
+            f"install postgresql-client-{server}"
+        )
+
+
 async def _verify_dump(db: URL, dump: Path, expected: Fingerprints, moment: datetime) -> None:
     name = f"{db.database}_verify_{_stamp(moment).lower()}"
     await _admin(db, f'CREATE DATABASE "{name}"')
@@ -243,6 +275,7 @@ async def restore_backup(folder: Path, *, url: str | URL, store: ObjectStore | N
     """Restore into an empty database; put back missing objects. Returns objects written."""
     manifest = read_manifest(folder)
     db = _sync_url(url)
+    await check_client(db)
     _, current = await fingerprints(db)
     if current:
         raise BackupError(f"database {db.database!r} is not empty: restore needs an empty one")

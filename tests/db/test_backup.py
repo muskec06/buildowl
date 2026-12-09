@@ -128,3 +128,16 @@ def test_prune_keeps_newest_verified(tmp_path: Path) -> None:
         "20261202T000000Z",
         "20261204T000000Z",
     ]
+
+
+async def test_newer_pg_restore_is_refused(
+    databases: tuple[URL, URL], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    src, _ = databases
+
+    async def newer(cmd: object) -> int:
+        return 99
+
+    monkeypatch.setattr(backup, "_major", newer)
+    with pytest.raises(BackupError, match="pg_restore 99 cannot restore into PostgreSQL 16"):
+        await backup.check_client(src)
