@@ -230,3 +230,72 @@ class OrgModule(Base):
     updated_at: Mapped[datetime] = mapped_column(
         default=utcnow, onupdate=utcnow, server_default=func.now()
     )
+
+
+class Document(OrgScoped, Base):
+    """Status, number and tags of one module record (`entity_id` in the type's table)."""
+
+    __tablename__ = "core_document"
+    __table_args__ = (
+        UniqueConstraint("doc_type", "entity_id"),
+        UniqueConstraint("org_id", "number"),
+        Index("ix_core_document_type_status", "org_id", "doc_type", "status"),
+    )
+
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT"), index=True
+    )
+    doc_type: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    number: Mapped[str | None] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="draft", server_default="draft")
+    tags: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), default=list, server_default=text("'{}'")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    submitted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    submitted_at: Mapped[datetime | None]
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    approved_at: Mapped[datetime | None]
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    cancelled_at: Mapped[datetime | None]
+    status_note: Mapped[str | None] = mapped_column(Text)
+
+
+class NumberSeries(Base):
+    """Last issued number per org, prefix and year; incremented atomically (upsert)."""
+
+    __tablename__ = "core_number_series"
+
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_org.id", ondelete="CASCADE"), primary_key=True
+    )
+    prefix: Mapped[str] = mapped_column(String(8), primary_key=True)
+    year: Mapped[int] = mapped_column(primary_key=True)
+    last_value: Mapped[int] = mapped_column(default=0)
+
+
+class DocumentComment(OrgScoped, Base):
+    __tablename__ = "core_document_comment"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_document.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    body: Mapped[str] = mapped_column(Text)
+
+
+class DocumentLink(OrgScoped, Base):
+    """Directed link between documents: e.g. new claim --replaces--> cancelled claim,
+    order --derived_from--> request, payment --pays--> claim."""
+
+    __tablename__ = "core_document_link"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", "kind"),)
+
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_document.id", ondelete="CASCADE"), index=True
+    )
+    target_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_document.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(32))

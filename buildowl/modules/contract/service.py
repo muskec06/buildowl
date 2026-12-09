@@ -24,6 +24,7 @@ from buildowl.calc import (
     contract_warnings,
     summarize_contract,
 )
+from buildowl.core import documents
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
 from buildowl.core.models import CostCode, Party, Project
@@ -35,6 +36,8 @@ from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate, ContractSummaryOut
 
 RATE_KEYS = ("retention", "overhead", "vat", "withholding", "stamp")
+CONTRACT_DOC = "contract.contract"
+CLAIM_DOC = "contract.claim"
 
 
 async def _get_contract(
@@ -111,6 +114,9 @@ async def create_contract(
     with ctx.acting():
         session.add(contract)
         await session.flush()
+        await documents.create_document(
+            session, ctx, CONTRACT_DOC, contract.id, contract.project_id
+        )
         await _publish(
             session,
             ctx,
@@ -170,6 +176,7 @@ async def record_claim(
     with ctx.acting():
         session.add(claim)
         await session.flush()
+        await documents.create_document(session, ctx, CLAIM_DOC, claim.id, claim.project_id)
         await _publish(
             session,
             ctx,

@@ -44,9 +44,32 @@ class MenuItem:
 
 @dataclass(frozen=True, slots=True)
 class DocumentType:
+    """A document kind with status, number series and history (core/documents).
+
+    `table` is the module table holding the document body; approved/cancelled rows of it
+    are write-protected. Permissions default to `<code>.write` / `<code>.approve`."""
+
     code: str  # e.g. contract.claim
     prefix: str  # number series prefix, e.g. HKD -> HKD-2026-0001
     label_key: str
+    table: str = ""
+    write_permission: str = ""
+    approve_permission: str = ""
+
+    @property
+    def write(self) -> str:
+        return self.write_permission or f"{self.code}.write"
+
+    @property
+    def approve(self) -> str:
+        return self.approve_permission or f"{self.code}.approve"
+
+    @property
+    def events(self) -> tuple[str, ...]:
+        return tuple(f"{self.code}.{e}" for e in DOCUMENT_EVENTS)
+
+
+DOCUMENT_EVENTS = ("submitted", "approved", "returned", "cancelled")
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +131,11 @@ class Manifest:
         for d in self.document_types:
             if not d.code.startswith(prefix) or not DOC_PREFIX_RE.match(d.prefix):
                 raise ManifestError(f"{self.name}: invalid document type {d.code!r}/{d.prefix!r}")
+            for perm in (d.write, d.approve):
+                if perm not in declared:
+                    raise ManifestError(f"{self.name}: {d.code} needs permission {perm!r}")
+            if d.table and not d.table.startswith(f"{self.name}_"):
+                raise ManifestError(f"{self.name}: {d.code} table must start with {self.name}_")
         for e in self.publishes:
             if not PERMISSION_RE.match(e):
                 raise ManifestError(f"{self.name}: invalid event name {e!r}")
@@ -155,6 +183,7 @@ class Registry:
 
     def validate_events(self) -> None:
         published = {e for m in self._modules.values() for e in m.publishes}
+        published |= {e for m in self._modules.values() for d in m.document_types for e in d.events}
         for m in self._modules.values():
             for s in m.subscriptions:
                 if s.event not in published:
@@ -195,6 +224,19 @@ class Registry:
 
     def document_types(self, enabled: Iterable[str] | None = None) -> list[DocumentType]:
         return [d for m in self._enabled(enabled) for d in m.document_types]
+
+    def document_type(self, code: str) -> DocumentType:
+        for m in self._modules.values():
+            for d in m.document_types:
+                if d.code == code:
+                    return d
+        raise ManifestError(f"unknown document type {code!r}")
+
+    def guarded_tables(self) -> dict[str, str]:
+        """Module table name -> document type code, for write protection."""
+        return {
+            d.table: d.code for m in self._modules.values() for d in m.document_types if d.table
+        }
 
     def assistant_tools(
         self, enabled: Iterable[str], granted: Iterable[str]

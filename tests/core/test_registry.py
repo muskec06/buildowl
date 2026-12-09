@@ -87,7 +87,11 @@ def test_valid_manifest_baseline() -> None:
             "xx",
             "1",
             "xx",
-            permissions=(Permission("xx.read"),),
+            permissions=(
+                Permission("xx.read"),
+                Permission("xx.doc.write"),
+                Permission("xx.doc.approve"),
+            ),
             menu=(MenuItem("k", "/xx", "xx.read"),),
             document_types=(DocumentType("xx.doc", "HK", "k"),),
         )
@@ -109,12 +113,33 @@ def test_invalid_manifests(manifest: Manifest) -> None:
         Registry().register(manifest)
 
 
+def test_document_type_needs_declared_permissions() -> None:
+    with pytest.raises(ManifestError, match="needs permission"):
+        Registry().register(
+            Manifest("zz", "1", "zz", document_types=(DocumentType("zz.doc", "ZZ", "k"),))
+        )
+
+
 def test_duplicate_document_prefix_rejected() -> None:
     reg = Registry()
-    reg.register(Manifest("aa", "1", "aa", document_types=(DocumentType("aa.doc", "HKD", "k"),)))
+    reg.register(
+        Manifest(
+            "aa",
+            "1",
+            "aa",
+            permissions=(Permission("aa.doc.write"), Permission("aa.doc.approve")),
+            document_types=(DocumentType("aa.doc", "HKD", "k"),),
+        )
+    )
     with pytest.raises(ManifestError):
         reg.register(
-            Manifest("bb", "1", "bb", document_types=(DocumentType("bb.doc", "HKD", "k"),))
+            Manifest(
+                "bb",
+                "1",
+                "bb",
+                permissions=(Permission("bb.doc.write"), Permission("bb.doc.approve")),
+                document_types=(DocumentType("bb.doc", "HKD", "k"),),
+            )
         )
 
 

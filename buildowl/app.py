@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from buildowl import __version__
-from buildowl.core import audit  # noqa: F401  (register audit listener)
+from buildowl.core import audit, documents  # noqa: F401  (register flush listeners)
 from buildowl.core.api import auth
 from buildowl.core.db import make_engine, make_sessionmaker
 from buildowl.core.modules import load_modules

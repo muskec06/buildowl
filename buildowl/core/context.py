@@ -40,6 +40,18 @@ class ServiceContext:
             return False
         return permission in self.project_permissions.get(project_id, frozenset())
 
+    def __or__(self, other: ServiceContext) -> ServiceContext:
+        """Union of permissions (same org and user as self); for tests and system jobs."""
+        projects = dict(self.project_permissions)
+        for pid, perms in other.project_permissions.items():
+            projects[pid] = projects.get(pid, frozenset()) | perms
+        return ServiceContext(
+            org_id=self.org_id,
+            user_id=self.user_id,
+            org_permissions=self.org_permissions | other.org_permissions,
+            project_permissions=projects,
+        )
+
     @contextmanager
     def acting(self) -> Generator[None]:
         """Attribute audit log rows written inside the block to this user."""
