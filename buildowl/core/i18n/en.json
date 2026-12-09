@@ -1,0 +1,5 @@
+{
+  "notification.approval.pending": "{number} is waiting for your approval",
+  "notification.document.approved": "{number} was approved",
+  "notification.document.returned": "{number} was returned for correction: {note}"
+}

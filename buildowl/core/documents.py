@@ -157,16 +157,20 @@ async def create_document(
     return doc
 
 
-async def _publish(session: AsyncSession, ctx: ServiceContext, doc: Document, name: str) -> None:
+async def _publish(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, name: str, *, core: bool = False
+) -> None:
+    """Publish `<doc_type>.<name>`; with `core`, publish `name` as is."""
     payload = {
         "document_id": str(doc.id),
         "doc_type": doc.doc_type,
         "entity_id": str(doc.entity_id),
         "number": doc.number or "",
         "status": doc.status,
+        "note": doc.status_note or "",
     }
     event_ = Event(
-        f"{doc.doc_type}.{name}", ctx.org_id, payload, project_id=doc.project_id,
+        name if core else f"{doc.doc_type}.{name}", ctx.org_id, payload, project_id=doc.project_id,
         actor_id=ctx.user_id,
     )  # fmt: skip
     await bus.publish(event_, session, await enabled_modules(session, ctx.org_id))
@@ -219,8 +223,11 @@ async def approve(
     require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
     _check(doc, "approve")
     with ctx.acting():
-        if not await approvals.decide(session, ctx, doc, True, note):
-            return doc
+        final = await approvals.decide(session, ctx, doc, True, note)
+    if not final:
+        await _publish(session, ctx, doc, approvals.STEP_READY, core=True)
+        return doc
+    with ctx.acting():
         doc.status = Status.APPROVED
         doc.approved_by, doc.approved_at = ctx.user_id, utcnow()
         await session.flush()
@@ -444,3 +451,5 @@ def install() -> None:
 
 
 install()
+
+from buildowl.core import notifications as _notifications  # noqa: E402, F401  # pyright: ignore[reportUnusedImport]

@@ -1,0 +1,5 @@
+{
+  "notification.approval.pending": "{number} onayınızı bekliyor",
+  "notification.document.approved": "{number} onaylandı",
+  "notification.document.returned": "{number} düzeltme için geri gönderildi: {note}"
+}

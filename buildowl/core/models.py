@@ -379,3 +379,34 @@ class ApprovalStep(OrgScoped, Base):
     decided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     decided_at: Mapped[datetime | None]
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class Notification(OrgScoped, Base):
+    """In-app notification. Text comes from i18n: `kind` is the key, `params` its values."""
+
+    __tablename__ = "core_notification"
+    __table_args__ = (
+        Index("ix_core_notification_user_updated", "user_id", "updated_at", "id"),
+        Index("ix_core_notification_unread", "user_id", postgresql_where=text("read_at IS NULL")),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(64))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_document.id", ondelete="CASCADE")
+    )
+    params: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    read_at: Mapped[datetime | None]
+
+
+class NotificationPreference(OrgScoped, Base):
+    """Per user, kind and channel opt-out (no row = enabled)."""
+
+    __tablename__ = "core_notification_preference"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "channel"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(64))
+    channel: Mapped[str] = mapped_column(String(32))
+    enabled: Mapped[bool] = mapped_column(Boolean)

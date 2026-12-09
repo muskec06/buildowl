@@ -57,12 +57,16 @@ class EventBus:
                 self.subscribe(s.event, resolve(s.handler), m.name)
 
     def handlers(self, name: str, enabled: Iterable[str] | None = None) -> list[Handler]:
-        """Handlers for an event; module handlers only if the module is enabled (None = all)."""
+        """Handlers for an event; module handlers only if the module is enabled (None = all).
+
+        A subscription to `*.<suffix>` receives every event ending in `.<suffix>` (core use:
+        e.g. `*.submitted` for all document types)."""
         allowed = None if enabled is None else set(enabled)
+        entries = list(self._handlers.get(name, ()))
+        if "." in name:
+            entries += self._handlers.get("*." + name.rsplit(".", 1)[1], ())
         return [
-            h
-            for module, h in self._handlers.get(name, ())
-            if module is None or allowed is None or module in allowed
+            h for module, h in entries if module is None or allowed is None or module in allowed
         ]
 
     def clear(self) -> None:

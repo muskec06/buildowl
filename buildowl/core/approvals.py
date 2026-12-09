@@ -29,18 +29,21 @@ from buildowl.core.models import (
     Document,
     ProjectMember,
     Role,
+    User,
     UserRole,
 )
-from buildowl.core.permissions import APPROVALS_MANAGE
+from buildowl.core.permissions import APPROVALS_MANAGE, load_context
 from buildowl.core.registry import Registry, registry
 
 __all__ = [
+    "STEP_READY",
     "AmountRequired",
     "NotEligible",
     "RuleSpec",
     "SegregationOfDuties",
     "applies",
     "current_step",
+    "eligible_users",
     "participants",
     "pending_for_user",
     "rules",
@@ -48,6 +51,7 @@ __all__ = [
     "steps",
 ]
 
+STEP_READY = "core.approval.step_ready"  # core event: the next step of a document is open
 PENDING, APPROVED, REJECTED, CANCELLED = "pending", "approved", "rejected", "cancelled"
 
 
@@ -291,3 +295,27 @@ async def pending_for_user(
             continue
         result.append((doc, step))
     return result
+
+
+async def eligible_users(
+    session: AsyncSession, doc: Document, reg: Registry = registry
+) -> list[uuid.UUID]:
+    """Active users who may decide the document's current step now (notification recipients)."""
+    step = await current_step(session, doc)
+    if step is None or doc.status != "pending":
+        return []
+    perm = {t.code: t.approve for t in reg.document_types()}.get(doc.doc_type)
+    users = await session.scalars(
+        select(User).where(User.org_id == doc.org_id, User.is_active.is_(True)).order_by(User.email)
+    )
+    found: list[uuid.UUID] = []
+    for user in users:
+        ctx = await load_context(session, user, reg)
+        if perm is None or not ctx.can(perm, doc.project_id):
+            continue
+        try:
+            await _eligible(session, ctx, doc, step)
+        except PermissionDenied:
+            continue
+        found.append(user.id)
+    return found
