@@ -1,8 +1,27 @@
 # Faz 1 — Platform: arşivlenmiş devir notları
 
+## Adım tablosu (faz sonu)
+
+| Adım | Dosya | Durum |
+| --- | --- | --- |
+| 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | tamam |
+| 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | tamam |
+| 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | tamam |
+| 04-onay-akisi | steps/faz-1/04-onay-akisi.md | tamam |
+| 05-bildirim | steps/faz-1/05-bildirim.md | tamam |
+
+## Devir notları
+
 ### 01-kimlik-rol — tamam (339d3e9)
 - Ne var: core/auth/ (passwords, totp, tokens, provider: `LocalAuthProvider`, `AuthProvider`), core/permissions.py (`load_context`, `mask_amounts`, `AMOUNT`, `CORE_PERMISSIONS`), core/api/ (deps: `SessionDep`, `UserDep`, `ContextDep`; auth router), buildowl/app.py (`create_app`), core/users.py (`create_user`); göç 0004
 - Sonraki adımın kullanacağı: servislerde `require(ctx, ...)`; HTTP'de `ContextDep`; tutar alanları `Annotated[Decimal | None, AMOUNT]` + `mask_amounts`; açık denetim için `record_event`
 - Çalıştır: BUILDOWL_COOKIE_SECURE=0 uv run buildowl api (önce create-user)
 - Karar: D-047..D-052
 - Açık/sorun: modül API yönlendirmesi manifestten yok (Faz 2); TOTP sırrı şifresiz (D-052); GitHub Actions faturalandırma
+
+### 02-belge-altyapisi — tamam (a4bd7e1)
+- Ne var: core/documents.py (`create_document`, `get_document`, `submit`, `approve`, `return_to_draft`, `cancel`, `correct`, `add_comment`, `set_tags`, `link`, `history`, `next_number`, flush koruması), core/models.py (`Document`, `NumberSeries`, `DocumentComment`, `DocumentLink`), registry `DocumentType(table, write_permission, approve_permission)`; göç 0005
+- Sonraki adımın kullanacağı: ekler belgeye `Document.id` ile bağlanabilir; görmek için `_read` kuralı (modül `.read` veya tür izni); onay akışı `docs.approve`'u kurallarla saracak
+- Çalıştır: uv run pytest -q tests/db/test_documents.py
+- Karar: D-053..D-059
+- Açık/sorun: Faz 0'da yerel DB'ye aktarılan kayıtların belge satırı yok (yalnız yerel; kurulum temiz başlar)

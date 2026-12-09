@@ -4,18 +4,18 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/05-bildirim
+**Sıradaki adım:** faz-2/01-sozlesme
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-09-faz-1-ara.md
-**Tamamlanan fazlar:** Faz 0 (2026-12-09)
+**Son rapor:** docs/reports/2026-12-09-faz-1-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0 (2026-12-09), Faz 1 (2026-12-09)
 
 ## Fazlar
 
 | Faz | Ad | Adım | Durum |
 | --- | --- | --- | --- |
 | 0 | Temel | 6 | tamam |
-| 1 | Platform | 5 | aktif |
-| 2 | Contract API | 3 | bekliyor |
+| 1 | Platform | 5 | tamam |
+| 2 | Contract API | 3 | aktif |
 | 3 | Web temel | 7 | bekliyor |
 | 4 | Pilot kurulum | 3 | bekliyor |
 | 5 | Finance | 4 | bekliyor |
@@ -27,17 +27,22 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 11 | Assistant | 4 | bekliyor |
 | 12 | Mobil paket | 3 | bekliyor |
 
-## Faz 1 — Platform
+## Faz 2 — Contract API
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | tamam |
-| 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | tamam |
-| 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | tamam |
-| 04-onay-akisi | steps/faz-1/04-onay-akisi.md | tamam |
-| 05-bildirim | steps/faz-1/05-bildirim.md | bekliyor |
+| 01-sozlesme | steps/faz-2/01-sozlesme.md | bekliyor |
+| 02-hakedis | steps/faz-2/02-hakedis.md | bekliyor |
+| 03-ozet | steps/faz-2/03-ozet.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05-bildirim — tamam (69043b7)
+- Ne var: core/notifications.py (`notify`, `NotificationChannel`, `register_channel`, `list_for_user`, `mark_read`, `preferences`, `set_preference`), core/i18n (tr/en, `translate`), core/api/notifications.py, olay yolu `*.<sonek>`, approvals `eligible_users`, `STEP_READY`; göç 0008; Faz 2 adım dosyaları, Faz 1 raporu
+- Sonraki adımın kullanacağı: imleç kalıbı `notifications._encode/_decode` ortak API'ye taşınabilir; test senaryosu `tests/db/approval_fixtures.py` (`actors`, `submitted`)
+- Çalıştır: uv run pytest -q tests/db/test_notifications.py
+- Karar: D-071..D-074
+- Açık/sorun: e-posta kanalı (SMTP dış hizmet kararı); GitHub Actions faturalandırma
 
 ### 04-onay-akisi — tamam (0b31ebf)
 - Ne var: core/approvals.py (`RuleSpec`, `set_rules`, `applies`, `open_round`, `decide`, `current_step`, `participants`, `pending_for_user`), modeller `ApprovalRule`, `ApprovalStep`, `Document.amount/approval_round`; documents `submit(amount=)`, `approve(note=)`, `import_approved`; contract `submit_claim`, `submit_contract`; `import-xlsx --approve`; göç 0007
@@ -52,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/db/test_files.py tests/core/test_storage_filetypes.py
 - Karar: D-060..D-064
 - Açık/sorun: HEIC yok (Faz 8); virüs taraması yok; GitHub Actions faturalandırma
-
-### 02-belge-altyapisi — tamam (a4bd7e1)
-- Ne var: core/documents.py (`create_document`, `get_document`, `submit`, `approve`, `return_to_draft`, `cancel`, `correct`, `add_comment`, `set_tags`, `link`, `history`, `next_number`, flush koruması), core/models.py (`Document`, `NumberSeries`, `DocumentComment`, `DocumentLink`), registry `DocumentType(table, write_permission, approve_permission)`; göç 0005
-- Sonraki adımın kullanacağı: ekler belgeye `Document.id` ile bağlanabilir; görmek için `_read` kuralı (modül `.read` veya tür izni); onay akışı `docs.approve`'u kurallarla saracak
-- Çalıştır: uv run pytest -q tests/db/test_documents.py
-- Karar: D-053..D-059
-- Açık/sorun: Faz 0'da yerel DB'ye aktarılan kayıtların belge satırı yok (yalnız yerel; kurulum temiz başlar)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
