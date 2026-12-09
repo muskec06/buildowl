@@ -13,3 +13,26 @@
 - Çalıştır: bash scripts/e2e.sh (sözleşme + hakediş akışı, 16 kontrol)
 - Karar: D-095
 - Açık/sorun: vitrin onayı; firma yönetimi ekranı yok
+
+### 05b-hakedis-listesi-onay-kutusu — tamam (38b2f4b)
+- Ne var: web `ClaimList` (`/contract/claims`, dönem + durum süzgeci, kayıtlı görünüm), app/approvals `ApprovalsInbox` (`/approvals`, onay/ret iletişim kutusu), hooks `usePendingApprovals`, `ContextPanel` ek yükleme; menüde en uzun eşleşme vurgusu; çekirdek `DocumentType.web_path` → kabuk, bekleyenlerde `actions`; contract `ClaimOut.contract_number/party_id`, `get_claim_with_contract`, menü "Hakedişler"
+- Sonraki adımın kullanacağı: özet uçları `/contract/summary`, `/summary/monthly`, `/warnings`; `useProject().current`; ECharts henüz kurulu değil
+- Çalıştır: bash scripts/e2e.sh (19 kontrol)
+- Karar: D-096
+- Açık/sorun: vitrin onayı; firma yönetimi ekranı yok; e2e CI'da değil
+
+## Faz 3 — Web temel
+
+| Adım | Dosya | Durum |
+| --- | --- | --- |
+| 01-tasarim-sistemi | steps/faz-3/01-tasarim-sistemi.md | tamam (onay bekliyor) |
+| 02-kabuk | steps/faz-3/02-kabuk.md | tamam |
+| 03a-liste-altyapisi | steps/faz-3/03a-liste-altyapisi.md | tamam |
+| 03b-form-belge-basligi | steps/faz-3/03b-form-belge-basligi.md | tamam |
+| 04a-sozlesme-liste-ayrinti | steps/faz-3/04a-sozlesme-liste-ayrinti.md | tamam |
+| 04b-sozlesme-formu | steps/faz-3/04b-sozlesme-formu.md | tamam |
+| 05a-hakedis-formu | steps/faz-3/05a-hakedis-formu.md | tamam |
+| 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | tamam |
+| 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | tamam |
+| 07a-takip-listesi-raporu | steps/faz-3/07a-takip-listesi-raporu.md | tamam |
+| 07b-liste-disa-aktarma | steps/faz-3/07b-liste-disa-aktarma.md | tamam |

@@ -113,4 +113,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 3 — Web temel (Faz 2 tamam, 2026-12-09). 01'de bileşen vitrini kullanıcı onayına sunulur; Faz 3'ün son adımı (07) Faz 4 adım dosyalarını yazar.
+Faz 4 — Pilot kurulum (Faz 3 tamam, 2026-12-09; bileşen vitrini onayı bekleniyor, D-085). Sunucu, alan adı, SMTP ve pilot onay limitleri kullanıcıya sorulur; Faz 4'ün son adımı (03) Faz 5 adım dosyalarını yazar.
