@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-4/01-kurulum-paketi (sunucu/alan adı/SMTP/onay limitleri sorulacak; vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-4/02-yedek-geri-yukleme (kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri; vitrin onayı D-085)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-3-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3 (2026-12-09)
 
@@ -31,11 +31,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-kurulum-paketi | steps/faz-4/01-kurulum-paketi.md | bekliyor |
+| 01-kurulum-paketi | steps/faz-4/01-kurulum-paketi.md | tamam |
 | 02-yedek-geri-yukleme | steps/faz-4/02-yedek-geri-yukleme.md | bekliyor |
 | 03-yukseltme | steps/faz-4/03-yukseltme.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-kurulum-paketi — tamam (26ad673)
+- Ne var: `Dockerfile` (hedefler `api`, `web`), `deploy/` (compose.yml, Caddyfile, .env.example, install.sh, approval-rules.example.toml), `.dockerignore`; core `approval_config.parse_rules` + CLI `approval-rules`; `api --workers`; CI `e2e` ve `image` işleri; docs/KURULUM.md
+- Sonraki adımın kullanacağı: compose servisleri `db`/`api`, birimler `db`/`files` (`/data/files`), `buildowl` CLI kalıbı (`cli.py` alt komut)
+- Çalıştır: ADMIN_EMAIL=<e> bash deploy/install.sh (yerel deneme: `BUILDOWL_SITE=:80`, `BUILDOWL_COOKIE_SECURE=0`)
+- Karar: D-100
+- Açık/sorun: sunucu sağlayıcısı, alan adı, SMTP, pilot onay limitleri kullanıcıdan bekleniyor; bu ortamda imaj derlemesi proxy CA'sı gerektirdi (yalnız yerel deneme için sarmalayıcı, depoya girmedi)
 
 ### 07b-liste-disa-aktarma — tamam (d38f85d)
 - Ne var: core `xlsx.py` (`Column`, `apply_view`, `write_table`, `select_columns`, `ExportTooLarge`), sunucu i18n modül kataloğu birleştirme (`<paket>/i18n/<dil>.json`); contract `list_export.py`, uçlar `/api/v1/contract/export/contracts.xlsx`, `/export/claims.xlsx` (süzgeçler + `columns`, `sort`, `q`, `lang`); web `DataTable.exportHref`, `app/list/exportUrl`; Faz 4 adım dosyaları, faz raporu
@@ -50,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_xlsx_export.py (v2 gidiş-dönüş `slow`)
 - Karar: D-098
 - Açık/sorun: vitrin onayı
-
-### 06-ozet-panosu — tamam (5d2edbd)
-- Ne var: çekirdek `DashboardWidget(order, size, roles)` + kabuk `widgets` (`default` rol bazlı); contract manifesti 4 parça; web `app/dashboard/Dashboard` (`/`, taban + hesap tarihi, "Pano düzeni"), `modules/contract/widgets.tsx` (Totals, Monthly, ByUnit, Warnings), tasarım `Chart` (ECharts tembel, tablo görünümü), `Stat`, `Checkbox`, `formatMonth`, `todayIso`, `chart1/chart2` belirteçleri
-- Sonraki adımın kullanacağı: `/contract/summary` (`group_by`), `ClaimList`/`ContractList` süzgeç durumu (`TableViewState.params`)
-- Çalıştır: bash scripts/e2e.sh (3 senaryo, 29 kontrol)
-- Karar: D-097
-- Açık/sorun: vitrin onayı; e2e'deki hakediş gönderim yarışı düzeltildi (yanıt beklenir)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

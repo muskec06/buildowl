@@ -36,3 +36,10 @@
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | tamam |
 | 07a-takip-listesi-raporu | steps/faz-3/07a-takip-listesi-raporu.md | tamam |
 | 07b-liste-disa-aktarma | steps/faz-3/07b-liste-disa-aktarma.md | tamam |
+
+### 06-ozet-panosu — tamam (5d2edbd)
+- Ne var: çekirdek `DashboardWidget(order, size, roles)` + kabuk `widgets` (`default` rol bazlı); contract manifesti 4 parça; web `app/dashboard/Dashboard` (`/`, taban + hesap tarihi, "Pano düzeni"), `modules/contract/widgets.tsx` (Totals, Monthly, ByUnit, Warnings), tasarım `Chart` (ECharts tembel, tablo görünümü), `Stat`, `Checkbox`, `formatMonth`, `todayIso`, `chart1/chart2` belirteçleri
+- Sonraki adımın kullanacağı: `/contract/summary` (`group_by`), `ClaimList`/`ContractList` süzgeç durumu (`TableViewState.params`)
+- Çalıştır: bash scripts/e2e.sh (3 senaryo, 29 kontrol)
+- Karar: D-097
+- Açık/sorun: vitrin onayı; e2e'deki hakediş gönderim yarışı düzeltildi (yanıt beklenir)
