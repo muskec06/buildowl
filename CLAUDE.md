@@ -111,5 +111,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 0 — Temel. İlk oturum, 01-iskelet'e başlamadan önce PROJECT.md bölüm 13'teki açık
-kararları kullanıcıya sorar ve yanıtları DECISIONS.md'ye yazar.
+Faz 1 — Platform (Faz 0 tamam, 2026-12-09). Faz 1'in son adımı Faz 2 adım dosyalarını yazar.

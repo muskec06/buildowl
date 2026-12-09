@@ -4,17 +4,17 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/06-excel-ice-aktarma
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-08-faz-0-ara.md
-**Tamamlanan fazlar:** yok
+**Sıradaki adım:** faz-1/01-kimlik-rol
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-09-faz-0-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0 (2026-12-09)
 
 ## Fazlar
 
 | Faz | Ad | Adım | Durum |
 | --- | --- | --- | --- |
-| 0 | Temel | 6 | aktif |
-| 1 | Platform | 5 | bekliyor |
+| 0 | Temel | 6 | tamam |
+| 1 | Platform | 5 | aktif |
 | 2 | Contract API | 3 | bekliyor |
 | 3 | Web temel | 7 | bekliyor |
 | 4 | Pilot kurulum | 3 | bekliyor |
@@ -27,18 +27,24 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 11 | Assistant | 4 | bekliyor |
 | 12 | Mobil paket | 3 | bekliyor |
 
-## Faz 0 — Temel
+## Faz 1 — Platform
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-iskelet | steps/faz-0/01-iskelet.md | tamam |
-| 02-hesap-cekirdegi | steps/faz-0/02-hesap-cekirdegi.md | tamam |
-| 03-platform-sema | steps/faz-0/03-platform-sema.md | tamam |
-| 04-modul-kaydi | steps/faz-0/04-modul-kaydi.md | tamam |
-| 05-contract-sema | steps/faz-0/05-contract-sema.md | tamam |
-| 06-excel-ice-aktarma | steps/faz-0/06-excel-ice-aktarma.md | bekliyor |
+| 01-kimlik-rol | steps/faz-1/01-kimlik-rol.md | bekliyor |
+| 02-belge-altyapisi | steps/faz-1/02-belge-altyapisi.md | bekliyor |
+| 03-dosya-deposu | steps/faz-1/03-dosya-deposu.md | bekliyor |
+| 04-onay-akisi | steps/faz-1/04-onay-akisi.md | bekliyor |
+| 05-bildirim | steps/faz-1/05-bildirim.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 06-excel-ice-aktarma — tamam (da000c7)
+- Ne var: modules/contract/xlsx_import.py (`COLUMNS`, `read_workbook`, `import_workbook`, `ImportReport`), cli `import-xlsx --org --project --dry-run`, core/text.py (`tr_upper`, `normalize_key`); Faz 0 faz-sonu raporu
+- Sonraki adımın kullanacağı: core/context.py `ServiceContext` girişten doldurulacak (şimdi CLI/test elle kuruyor); izin adları manifestlerde, rol izinleri core_role_permission'da (tohum yazar)
+- Çalıştır: uv run buildowl import-xlsx examples/Sozlesme_Takip_Basit_Ornek_Veri.xlsx --dry-run
+- Karar: D-042..D-046 (D-023 gerekçesi düzeltildi)
+- Açık/sorun: ödenen avans/ÖDEME GİRİŞİ Faz 5'te; GitHub Actions faturalandırma nedeniyle çalışmıyor
 
 ### 05-contract-sema — tamam (7b4d316)
 - Ne var: modules/contract/models.py (`Contract`, `Claim`), schemas.py (`ContractCreate`, `ClaimCreate`, `ContractSummaryOut`), service.py (`create_contract`, `record_claim`, `list_claims`, `contract_summary`, `claim_rates`), events.py; core/context.py (`ServiceContext`, `require`, `check_org`), core/parameters.py; göç 0003
@@ -53,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q && uv run buildowl check-boundaries
 - Karar: D-031..D-035; ara rapor docs/reports/2026-12-08-faz-0-ara.md
 - Açık/sorun: GitHub Actions faturalandırma nedeniyle çalışmıyor (kullanıcıda)
-
-### 03-platform-sema — tamam (65d6f25)
-- Ne var: buildowl/core/db.py (`Base`, `OrgScoped`, `make_engine`, `make_sessionmaker`), models.py (Org, Project, User, Role, RolePermission, UserRole, ProjectMember, Parameter, Party, CostCode, Location, WorkItem, AuditLog), audit.py (`acting_as`, otomatik denetim), seed.py (`seed`), migrations/ (0001)
-- Sonraki adımın kullanacağı: modül tabloları `OrgScoped` + `<modül>_` önekiyle, aynı Alembic zincirine (env.py'de modül modellerini import etmek gerekecek: 04 manifestten keşif)
-- Çalıştır: bash scripts/setup.sh && uv run buildowl migrate && uv run buildowl seed && uv run pytest -q
-- Karar: D-025..D-030
-- Açık/sorun: GitHub Actions işleri başlamıyor (hesap ödemesi/harcama sınırı; kullanıcı Billing ayarını düzeltmeli), testler yerelde yeşil; alembic.ini yolu repo köküne göre (paketleme Faz 4); izinler roller tohumda boş, 04'te manifestlerden dolacak
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
