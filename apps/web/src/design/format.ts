@@ -28,6 +28,16 @@ export function roundDecimal(value: string, places: number): string {
   return `${negative && !zero ? "-" : ""}${head}${tail}`;
 }
 
+/** Exact comparison of two decimal strings (-1, 0, 1); no floating point. */
+export function compareDecimal(a: string, b: string): number {
+  const x = parts(a);
+  const y = parts(b);
+  const places = Math.max(x.frac.length, y.frac.length);
+  const value = (p: typeof x) => (p.negative ? -1n : 1n) * BigInt(p.int + p.frac.padEnd(places, "0"));
+  const diff = value(x) - value(y);
+  return diff === 0n ? 0 : diff < 0n ? -1 : 1;
+}
+
 function group(int: string, separator: string): string {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 }

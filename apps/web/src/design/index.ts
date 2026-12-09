@@ -13,6 +13,12 @@ export {
   Tooltip,
   type Option,
 } from "./components/Overlays";
+export {
+  DataTable,
+  emptyViewState,
+  type DataTableProps,
+  type TableViewState,
+} from "./components/DataTable";
 export { Table, Td, Th, Tr } from "./components/Table";
 export { ToastProvider, useToast } from "./components/Toast";
 export { DateText, MoneyText, PercentText } from "./components/Values";

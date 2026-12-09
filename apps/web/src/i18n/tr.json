@@ -118,5 +118,20 @@
   "error.invalid_cursor": "Liste konumu geçersiz; sayfayı yenileyin",
   "error.timezone_required": "Tarih saat dilimi içermeli",
   "error.validation": "Girilen değerleri kontrol edin",
-  "error.unexpected": "Beklenmeyen bir hata oluştu"
+  "error.unexpected": "Beklenmeyen bir hata oluştu",
+  "list.filter": "Listede ara",
+  "list.columns": "Sütunlar",
+  "list.retry": "Tekrar dene",
+  "list.more": "Daha fazla yükle",
+  "list.empty": "Kayıt yok",
+  "list.no_match": "Aramaya uyan kayıt yok",
+  "list.views": "Görünüm",
+  "list.views.default": "Varsayılan görünüm",
+  "list.views.save": "Görünümü kaydet",
+  "list.views.name": "Görünüm adı",
+  "list.views.delete": "Görünümü sil",
+  "list.error": "Liste yüklenemedi",
+  "error.view_too_large": "Görünüm çok büyük veya görünüm sayısı sınırda",
+  "showcase.datatable": "Veri tablosu (süzme, sıralama, sütunlar, sayfalı yükleme)",
+  "showcase.datatable.opened": "Açılan kayıt: {no}"
 }

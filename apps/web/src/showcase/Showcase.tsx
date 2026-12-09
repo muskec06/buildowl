@@ -1,10 +1,12 @@
 import { FileText, Info, Moon, Plus, Save, Send, Sun } from "lucide-react";
-import { useState } from "react";
+import { createColumnHelper } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 
 import {
   Badge,
   Button,
   Card,
+  DataTable,
   DateText,
   Dialog,
   DialogClose,
@@ -20,6 +22,7 @@ import {
   Tabs,
   Td,
   Textarea,
+  emptyViewState,
   Th,
   Tooltip,
   Tr,
@@ -136,6 +139,55 @@ function SampleList() {
   );
 }
 
+type Row = (typeof ROWS)[number];
+
+/** 36 fictional rows, served in pages of 12 to exercise cursor loading. */
+const MANY: Row[] = Array.from({ length: 36 }, (_, i) => {
+  const base = ROWS[i % ROWS.length]!;
+  const n = String(i + 1).padStart(4, "0");
+  return { ...base, no: `SOZ-2026-${n}`, party: `Örnek Taşeron ${(i % 9) + 1}`, amount: base.amount && `${(i + 1) * 137500}.25` };
+});
+const PAGE = 12;
+
+function SampleDataTable() {
+  const { t } = useI18n();
+  const [state, setState] = useState(emptyViewState);
+  const [loaded, setLoaded] = useState(PAGE);
+  const [opened, setOpened] = useState<string | null>(null);
+  const column = createColumnHelper<Row>();
+  const columns = useMemo(
+    () => [
+      column.accessor("no", { header: t("field.contract_no"), meta: { label: t("field.contract_no") } }),
+      column.accessor("party", { header: t("field.party"), meta: { label: t("field.party") } }),
+      column.accessor("unit", { header: t("field.unit"), meta: { label: t("field.unit") }, cell: (c) => t(c.getValue()) }),
+      column.accessor("amount", {
+        header: t("field.amount"),
+        meta: { label: t("field.amount"), numeric: true, decimal: true },
+        cell: (c) => <MoneyText value={c.getValue()} />,
+      }),
+      column.accessor("end", { header: t("field.end_date"), meta: { label: t("field.end_date") }, cell: (c) => <DateText value={c.getValue()} /> }),
+      column.accessor("status", { header: t("field.status"), meta: { label: t("field.status") }, cell: (c) => <StatusBadge status={c.getValue()} /> }),
+    ],
+    [column, t],
+  );
+  return (
+    <div className="space-y-2">
+      <DataTable
+        label={t("showcase.datatable")}
+        columns={columns}
+        data={MANY.slice(0, loaded)}
+        getRowId={(r) => r.no}
+        state={state}
+        onStateChange={setState}
+        hasMore={loaded < MANY.length}
+        onLoadMore={() => setLoaded((n) => Math.min(n + PAGE, MANY.length))}
+        onRowOpen={(r) => setOpened(r.no)}
+      />
+      {opened && <p className="text-sm text-fg-muted">{t("showcase.datatable.opened", { no: opened })}</p>}
+    </div>
+  );
+}
+
 function SampleForm() {
   const { t } = useI18n();
   const notify = useToast();
@@ -247,6 +299,10 @@ export function Showcase() {
 
       <Section title={t("showcase.list")}>
         <SampleList />
+      </Section>
+
+      <Section title={t("showcase.datatable")}>
+        <SampleDataTable />
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">

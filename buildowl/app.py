@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from buildowl import __version__
 from buildowl.core import audit, documents  # noqa: F401  (register flush listeners)
-from buildowl.core.api import auth, files, notifications, shell
+from buildowl.core.api import auth, files, notifications, shell, views
 from buildowl.core.api import documents as documents_api
 from buildowl.core.api.common import install_errors, module_gate
 from buildowl.core.db import make_engine, make_sessionmaker
@@ -38,6 +38,7 @@ def create_app(engine: AsyncEngine | None = None, store: ObjectStore | None = No
     app.include_router(notifications.router)
     app.include_router(documents_api.router)
     app.include_router(shell.router)
+    app.include_router(views.router)
     install_errors(app)
     for manifest in reg.modules.values():  # disabled modules answer 404 (module_gate)
         if manifest.router:

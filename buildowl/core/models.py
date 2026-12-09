@@ -425,3 +425,15 @@ class IdempotencyRecord(OrgScoped, Base):
     request_hash: Mapped[str] = mapped_column(String(64))
     status_code: Mapped[int]
     response: Mapped[Any] = mapped_column(JSONType)
+
+
+class SavedView(OrgScoped, Base):
+    """A user's named list view (filters, sort, columns, density) for one list key."""
+
+    __tablename__ = "core_saved_view"
+    __table_args__ = (UniqueConstraint("user_id", "list_key", "name"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    list_key: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100))
+    state: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)

@@ -118,5 +118,20 @@
   "error.invalid_cursor": "Invalid list position; reload the page",
   "error.timezone_required": "The time must include a time zone",
   "error.validation": "Check the values you entered",
-  "error.unexpected": "Something went wrong"
+  "error.unexpected": "Something went wrong",
+  "list.filter": "Search in list",
+  "list.columns": "Columns",
+  "list.retry": "Try again",
+  "list.more": "Load more",
+  "list.empty": "No records",
+  "list.no_match": "No records match the search",
+  "list.views": "View",
+  "list.views.default": "Default view",
+  "list.views.save": "Save view",
+  "list.views.name": "View name",
+  "list.views.delete": "Delete view",
+  "list.error": "The list could not be loaded",
+  "error.view_too_large": "The view is too large or the view limit is reached",
+  "showcase.datatable": "Data table (filter, sort, columns, paged loading)",
+  "showcase.datatable.opened": "Opened record: {no}"
 }

@@ -1,0 +1,113 @@
+import { createColumnHelper } from "@tanstack/react-table";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import { I18nProvider } from "@/i18n";
+
+import { compareDecimal } from "../format";
+import { DataTable, emptyViewState, type TableViewState } from "./DataTable";
+
+interface Item {
+  id: string;
+  name: string;
+  amount: string | null;
+}
+
+const ITEMS: Item[] = [
+  { id: "1", name: "İzmir şantiyesi", amount: "1000000000000000.10" },
+  { id: "2", name: "Ankara", amount: "9.99" },
+  { id: "3", name: "Bursa", amount: null },
+  { id: "4", name: "Iğdır", amount: "1000000000000000.09" },
+];
+
+const column = createColumnHelper<Item>();
+const COLUMNS = [
+  column.accessor("name", { header: "Ad", meta: { label: "Ad" } }),
+  column.accessor("amount", { header: "Tutar", meta: { label: "Tutar", numeric: true, decimal: true } }),
+];
+
+function Harness(props: { data?: Item[]; hasMore?: boolean; onLoadMore?: () => void; onRowOpen?: (i: Item) => void; initial?: TableViewState }) {
+  const [state, setState] = useState(props.initial ?? emptyViewState);
+  return (
+    <I18nProvider>
+      <DataTable
+        label="Örnek"
+        columns={COLUMNS}
+        data={props.data ?? ITEMS}
+        getRowId={(r) => r.id}
+        state={state}
+        onStateChange={setState}
+        hasMore={props.hasMore}
+        onLoadMore={props.onLoadMore}
+        onRowOpen={props.onRowOpen}
+      />
+    </I18nProvider>
+  );
+}
+
+const names = () =>
+  within(screen.getByRole("table"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.querySelector("td")!.textContent);
+
+describe("compareDecimal", () => {
+  it("compares beyond float precision", () => {
+    expect(compareDecimal("1000000000000000.10", "1000000000000000.09")).toBe(1);
+    expect(compareDecimal("-1.5", "1")).toBe(-1);
+    expect(compareDecimal("2.50", "2.5")).toBe(0);
+  });
+});
+
+describe("DataTable", () => {
+  it("sorts decimal columns exactly with masked values last", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: /Tutar/ }));
+    expect(names()).toEqual(["Ankara", "Iğdır", "İzmir şantiyesi", "Bursa"]);
+    fireEvent.click(screen.getByRole("button", { name: /Tutar/ }));
+    expect(names()).toEqual(["İzmir şantiyesi", "Iğdır", "Ankara", "Bursa"]);
+    expect(screen.getByRole("columnheader", { name: /Tutar/ }).getAttribute("aria-sort")).toBe("descending");
+  });
+
+  it("filters with Turkish case rules and shows the no-match state", () => {
+    render(<Harness />);
+    const search = screen.getByPlaceholderText("Listede ara");
+    fireEvent.change(search, { target: { value: "İZMİR" } });
+    expect(names()).toEqual(["İzmir şantiyesi"]);
+    fireEvent.change(search, { target: { value: "yok" } });
+    expect(screen.getByText("Aramaya uyan kayıt yok")).toBeTruthy();
+  });
+
+  it("opens rows from the keyboard", () => {
+    const open = vi.fn();
+    render(<Harness onRowOpen={open} />);
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    expect(rows[0]!.tabIndex).toBe(0);
+    rows[0]!.focus();
+    fireEvent.keyDown(rows[0]!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rows[1]);
+    fireEvent.keyDown(rows[1]!, { key: "Enter" });
+    expect(open).toHaveBeenCalledWith(ITEMS[1]);
+  });
+
+  it("loads remaining pages while sorting so the order is exact", () => {
+    const more = vi.fn();
+    render(<Harness hasMore onLoadMore={more} />);
+    expect(more).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Ad/ }));
+    expect(more).toHaveBeenCalled();
+  });
+
+  it("hides columns from state and toggles density", () => {
+    render(<Harness initial={{ ...emptyViewState, hidden: ["amount"] }} />);
+    expect(screen.queryByRole("columnheader", { name: /Tutar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sıkı" }));
+    expect(screen.getByRole("button", { name: "Geniş" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows the empty state", () => {
+    render(<Harness data={[]} />);
+    expect(screen.getByText("Kayıt yok")).toBeTruthy();
+  });
+});

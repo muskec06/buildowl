@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/03-liste-form-altyapisi (vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/03b-form-belge-basligi (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-2-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
@@ -33,13 +33,21 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | 01-tasarim-sistemi | steps/faz-3/01-tasarim-sistemi.md | tamam (onay bekliyor) |
 | 02-kabuk | steps/faz-3/02-kabuk.md | tamam |
-| 03-liste-form-altyapisi | steps/faz-3/03-liste-form-altyapisi.md | bekliyor |
+| 03a-liste-altyapisi | steps/faz-3/03a-liste-altyapisi.md | tamam |
+| 03b-form-belge-basligi | steps/faz-3/03b-form-belge-basligi.md | bekliyor |
 | 04-sozlesmeler | steps/faz-3/04-sozlesmeler.md | bekliyor |
 | 05-hakedis | steps/faz-3/05-hakedis.md | bekliyor |
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | bekliyor |
 | 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03a-liste-altyapisi — tamam (HASH)
+- Ne var: design `DataTable` (+`TableViewState`, `emptyViewState`; meta `label/numeric/decimal`), format `compareDecimal`; app/list `useCursorList`, `useSavedViews`, `SavedViewPicker`; çekirdek `core/views.py` + `/api/v1/views` (göç 0010); vitrinde örnek veri tablosu; adım 03 → 03a/03b bölündü
+- Sonraki adımın kullanacağı: `useCursorList(key, cursor => call(api.GET(..., {query:{cursor}})))` + `useSavedViews("<modül>.<liste>")` → `<DataTable state=... toolbar={<SavedViewPicker/>}>`
+- Çalıştır: cd apps/web && pnpm test ; uv run pytest -q tests/db/test_views_api.py
+- Karar: D-089, D-090
+- Açık/sorun: vitrin kullanıcı onayı
 
 ### 02-kabuk — tamam (2f3de25)
 - Ne var: apps/web src/api (`api`, `call`, `ApiError`, `idempotencyKey`, hooks `useMe/useShell/useLogin/useLogout/useUnreadCount/useNotifications`), src/app (`App`, `createQueryClient`, `Layout`, `Login` TOTP'li, `CommandPalette` Ctrl+K, `NotificationBell`, `ContextPanel`, `ProjectProvider/useProject`), `Popover`; PWA (public/manifest, sw.js); çekirdek `GET /api/v1/shell`, CLI `buildowl openapi`
@@ -54,13 +62,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: cd apps/web && pnpm test && pnpm dev
 - Karar: D-084, D-085
 - Açık/sorun: tarih girişi tarayıcı yerelini kullanıyor (03'te tr-TR tarih alanı); vitrin kullanıcı onayı
-
-### 03-ozet — tamam (c6b162e)
-- Ne var: modules/contract/summary.py (`project_summary`, `monthly_flow`, `warnings`, `SummaryQuery`, `ProjectSummaryOut`...), calc `total_summaries`/`SummaryTotals`, core/tools.py (`describe_tools`, `call_tool`), `AssistantTool.input_model/output_model`; uçlar `/contract/summary`, `/summary/monthly`, `/warnings`; Faz 3 adım dosyaları, Faz 2 raporu
-- Sonraki adımın kullanacağı: web istemcisi OpenAPI'den (`/openapi.json`); hata kodları `core/api/common.ERRORS` + `Conflict.code`; tutar alanları maskeliyse `null`
-- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_summary.py
-- Karar: D-082..D-083
-- Açık/sorun: ödemeler Faz 5'te (kalan borç = ödenecek); GitHub Actions faturalandırma
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

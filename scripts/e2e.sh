@@ -22,11 +22,11 @@ BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_
 (cd apps/web && pnpm build >"$LOG/build.log" 2>&1)
 
 pids=()
-cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
+cleanup() { for p in "${pids[@]}"; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 uv run buildowl api >"$LOG/api.log" 2>&1 &
 pids+=($!)
-(cd apps/web && exec pnpm exec vite preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
+(cd apps/web && exec node node_modules/vite/bin/vite.js preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
 pids+=($!)
 
 for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/; do
