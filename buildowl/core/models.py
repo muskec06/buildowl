@@ -299,3 +299,37 @@ class DocumentLink(OrgScoped, Base):
         ForeignKey("core_document.id", ondelete="CASCADE"), index=True
     )
     kind: Mapped[str] = mapped_column(String(32))
+
+
+class Attachment(OrgScoped, Base):
+    """A file attached to a document or (document_id NULL) to a project.
+
+    Bytes live in the object store under a content-addressed key; the same content is stored
+    once per org and attached once per target (sha256)."""
+
+    __tablename__ = "core_attachment"
+    __table_args__ = (
+        UniqueConstraint(
+            "org_id", "project_id", "document_id", "sha256", postgresql_nulls_not_distinct=True
+        ),
+        Index("ix_core_attachment_org_sha", "org_id", "sha256"),
+    )
+
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT"), index=True
+    )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_document.id", ondelete="RESTRICT"), index=True
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(String(64))
+    storage_key: Mapped[str] = mapped_column(String(200))
+    thumbnail_key: Mapped[str | None] = mapped_column(String(200))
+    width: Mapped[int | None]
+    height: Mapped[int | None]
+    taken_at: Mapped[datetime | None]
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)

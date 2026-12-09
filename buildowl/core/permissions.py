@@ -30,12 +30,20 @@ __all__ = [
 
 AMOUNTS_READ = "core.amounts.read"
 USERS_MANAGE = "core.users.manage"
+FILES_READ = "core.files.read"
+FILES_WRITE = "core.files.write"
 CORE_PERMISSIONS: tuple[Permission, ...] = (
     # Monetary fields (contract price, payments ...) are hidden without it (site role).
     Permission(
         AMOUNTS_READ, roles=("viewer", "editor", "approver", "finance", "purchasing", "admin")
     ),
     Permission(USERS_MANAGE, roles=("admin",)),
+    # Project-level attachments (no document); document attachments follow the document.
+    Permission(
+        FILES_READ,
+        roles=("viewer", "editor", "approver", "finance", "purchasing", "site", "admin"),
+    ),
+    Permission(FILES_WRITE, roles=("editor", "finance", "purchasing", "site", "admin")),
 )
 
 

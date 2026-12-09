@@ -10,12 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from buildowl import __version__
 from buildowl.core import audit, documents  # noqa: F401  (register flush listeners)
-from buildowl.core.api import auth
+from buildowl.core.api import auth, files
 from buildowl.core.db import make_engine, make_sessionmaker
 from buildowl.core.modules import load_modules
+from buildowl.core.storage import ObjectStore, make_store
 
 
-def create_app(engine: AsyncEngine | None = None) -> FastAPI:
+def create_app(engine: AsyncEngine | None = None, store: ObjectStore | None = None) -> FastAPI:
     load_modules()
     own_engine = engine is None
     db = engine or make_engine()
@@ -28,7 +29,9 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
 
     app = FastAPI(title="BuildOwl", version=__version__, lifespan=lifespan)
     app.state.sessionmaker = make_sessionmaker(db)
+    app.state.store = store or make_store()
     app.include_router(auth.router)
+    app.include_router(files.router)
 
     @app.get("/api/v1/health", tags=["meta"])
     async def health() -> dict[str, str]:

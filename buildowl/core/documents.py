@@ -258,6 +258,16 @@ async def correct(
 # --- comments, tags, links, history ----------------------------------------------------
 
 
+def require_read(ctx: ServiceContext, doc: Document, reg: Registry = registry) -> None:
+    """Public form of the document read rule (used by attachments)."""
+    _read(ctx, doc, reg)
+
+
+def require_write(ctx: ServiceContext, doc: Document, reg: Registry = registry) -> None:
+    check_org(ctx, doc.org_id)
+    require(ctx, _type(doc.doc_type, reg).write, doc.project_id)
+
+
 def _read(ctx: ServiceContext, doc: Document, reg: Registry) -> None:
     """Reading a document needs its write or approve permission, or the module's read."""
     check_org(ctx, doc.org_id)

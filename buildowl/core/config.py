@@ -39,3 +39,26 @@ def secret_key() -> str:
 
 def cookie_secure() -> bool:
     return os.environ.get("BUILDOWL_COOKIE_SECURE", "1") != "0"
+
+
+def storage_backend() -> str:
+    """local (default) | s3 | memory. Provider is chosen in Faz 4 (D-021)."""
+    return os.environ.get("BUILDOWL_STORAGE", "local")
+
+
+def storage_path() -> Path:
+    default = Path(__file__).resolve().parents[2] / "data" / "files"
+    return Path(os.environ.get("BUILDOWL_STORAGE_PATH", str(default)))
+
+
+def s3_settings() -> dict[str, str | None]:
+    """Credentials come from the standard AWS_* variables or instance roles, never the repo."""
+    return {
+        "bucket": os.environ.get("BUILDOWL_S3_BUCKET"),
+        "endpoint_url": os.environ.get("BUILDOWL_S3_ENDPOINT"),
+        "region": os.environ.get("BUILDOWL_S3_REGION"),
+    }
+
+
+def max_upload_bytes() -> int:
+    return int(os.environ.get("BUILDOWL_MAX_UPLOAD_MB", "25")) * 1024 * 1024

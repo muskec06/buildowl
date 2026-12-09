@@ -9,11 +9,14 @@ dependencies = [
     "alembic>=1.14",
     "argon2-cffi>=23.1",
     "asyncpg>=0.30",
+    "boto3>=1.35",
     "fastapi>=0.115",
     "openpyxl>=3.1.5",
+    "pillow>=11",
     "pydantic>=2.10",
     "pyjwt>=2.10",
     "pyotp>=2.9",
+    "python-multipart>=0.0.20",
     "sqlalchemy[asyncio]>=2.0.36",
     "uvicorn>=0.32",
 ]
@@ -29,6 +32,8 @@ dev = [
     "hypothesis>=6.170.34",
     "pytest-asyncio>=0.25",
     "httpx>=0.28",
+    "moto[s3]>=5",
+    "boto3-stubs[s3]>=1.35",
 ]
 
 [build-system]
