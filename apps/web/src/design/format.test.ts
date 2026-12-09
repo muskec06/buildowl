@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatDecimal, formatMoney, formatPercent, roundDecimal } from "./format";
+import { formatDate, formatDecimal, formatMoney, formatPercent, roundDecimal, sumMoney } from "./format";
 
 describe("money formatting without floats", () => {
   it("groups and rounds half up", () => {
@@ -26,5 +26,14 @@ describe("money formatting without floats", () => {
     expect(formatPercent("0.05", "tr")).toBe("%5,00");
     expect(formatDate("2026-11-30", "tr")).toBe("30.11.2026");
     expect(() => formatDecimal("1e5", "tr")).toThrow();
+  });
+});
+
+describe("sumMoney", () => {
+  it("adds exactly, rounding each part half-up", () => {
+    expect(sumMoney(["0.10", "0.20"])).toBe("0.30");
+    expect(sumMoney(["100.00", "-100.005", ""])).toBe("-0.01");
+    expect(sumMoney([])).toBe("0.00");
+    expect(sumMoney(["1500", "-1000.5"])).toBe("499.50");
   });
 });

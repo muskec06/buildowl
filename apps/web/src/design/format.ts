@@ -38,6 +38,23 @@ export function compareDecimal(a: string, b: string): number {
   return diff === 0n ? 0 : diff < 0n ? -1 : 1;
 }
 
+function cents(value: string): bigint {
+  const p = parts(roundDecimal(value || "0", 2));
+  return (p.negative ? -1n : 1n) * BigInt(p.int + p.frac.padEnd(2, "0"));
+}
+
+/**
+ * Exact money sum of decimal strings (empty = 0), each rounded half-up to 2 places first:
+ * `sumMoney(["10.50", "-0.25"])` -> "10.25". For on-screen subtotals only; stored amounts
+ * come from the server (calc).
+ */
+export function sumMoney(values: readonly string[]): string {
+  const total = values.reduce((acc, v) => acc + cents(v), 0n);
+  const sign = total < 0n ? "-" : "";
+  const digits = (total < 0n ? -total : total).toString().padStart(3, "0");
+  return `${sign}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 function group(int: string, separator: string): string {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 }

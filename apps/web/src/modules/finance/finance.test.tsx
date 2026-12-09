@@ -1,0 +1,154 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ProjectProvider } from "@/app/project";
+import { DesignProvider, ToastProvider } from "@/design";
+import { I18nProvider } from "@/i18n";
+
+import FinanceRoutes from "./routes";
+import { CashFlow } from "./widgets";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+const PAYMENT = {
+  id: "o1", project_id: "p1", party_id: "f1", payment_date: "2026-12-01", amount: "1000.00", method: "transfer",
+  reference: null, description: null, allocated: "400.00", unallocated: "600.00", document_id: "d1",
+  number_series: null, status: "draft", changed_at: "2026-12-09T09:00:00Z",
+};
+const DOCUMENT = {
+  id: "d1", doc_type: "finance.payment", entity_id: "o1", project_id: "p1", number: null, status: "draft",
+  status_note: null, tags: [], amount: null, created_by: null, submitted_by: null, submitted_at: null,
+  approved_by: null, approved_at: null, updated_at: "2026-12-09T09:00:00Z", steps: [], actions: ["edit", "submit", "cancel", "comment"],
+};
+const ALLOCATION = {
+  kind: "claim", target_id: "k1", contract_id: "c1", amount: "400.00", due: "300.00", open: "-100.00",
+  exceeds_debt: true, contract_no: "12", period_end: "2026-11-30", claim_no: "3",
+};
+const TARGETS = [
+  { kind: "advance", target_id: "c1", contract_id: "c1", contract_no: "12", period_end: null, claim_no: null, due: "500.00", allocated: "0.00", open: "500.00" },
+  { kind: "claim", target_id: "k1", contract_id: "c1", contract_no: "12", period_end: "2026-11-30", claim_no: "3", due: "300.00", allocated: "0.00", open: "300.00" },
+];
+
+function serve() {
+  const calls: { method: string; path: string; search: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      const body = request.method === "GET" ? undefined : await request.json();
+      calls.push({ method: request.method, path: url.pathname, search: url.search, body });
+      if (url.pathname === "/api/v1/parties") return json([{ id: "f1", name: "Örnek Taşeron 1" }]);
+      if (url.pathname === "/api/v1/finance/targets") return json(TARGETS);
+      if (url.pathname === "/api/v1/finance/payments/o1") return json({ payment: PAYMENT, document: DOCUMENT, allocations: [ALLOCATION] });
+      if (url.pathname === "/api/v1/finance/payments") return json({ items: [PAYMENT], next_cursor: null });
+      if (url.pathname === "/api/v1/finance/cash-flow")
+        return json({
+          project_id: "p1", opening: "0.00", paid: "1000.00", scheduled: "250.00", total: "1250.00", open_debt: "3000.00",
+          months: [{ month: "2026-12-31", paid: "1000.00", scheduled: "250.00", total: "1250.00", cumulative: "1250.00" }],
+        });
+      return json([]);
+    }),
+  );
+  return calls;
+}
+
+function wrap(children: React.ReactNode, path = "/") {
+  return (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <ToastProvider>
+          <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions: ["finance.read", "finance.payment.write"] }]}>
+            <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>
+          </ProjectProvider>
+        </ToastProvider>
+      </I18nProvider>
+    </QueryClientProvider>
+  );
+}
+
+function renderAt(path: string) {
+  render(
+    wrap(
+      <Routes>
+        <Route path="/finance/*" element={<FinanceRoutes />} />
+      </Routes>,
+      path,
+    ),
+  );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("payment list", () => {
+  it("lists the project's payments with the new payment button", async () => {
+    const calls = serve();
+    renderAt("/finance");
+    const table = await screen.findByRole("table", { name: "Ödemeler" });
+    await waitFor(() => expect(within(table).getByText("1.000,00 ₺")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Yeni ödeme" })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/v1/finance/payments")!.search).toContain("project_id=p1");
+  });
+});
+
+describe("payment form", () => {
+  it("fills allocations, blocks over-allocation and patches changed allocations", async () => {
+    const calls = serve();
+    renderAt("/finance/payments/o1/edit");
+    const advance = await screen.findByLabelText("Bu ödemeden — Sözleşme 12 — Avans");
+    const claim = screen.getByLabelText("Bu ödemeden — Sözleşme 12 — Hakediş 30.11.2026 (3)");
+    expect((claim as HTMLInputElement).value).toBe("400,00");
+    expect(calls.find((c) => c.path === "/api/v1/finance/targets")!.search).toContain("payment_id=o1");
+
+    fireEvent.change(advance, { target: { value: "700" } });
+    fireEvent.blur(advance);
+    expect(await screen.findByText("Dağıtım ödeme tutarını aşıyor")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Kaydet" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(advance, { target: { value: "" } });
+    fireEvent.blur(advance);
+    const fill = screen.getAllByRole("button", { name: "Kalanı yaz" })[0]!;
+    fireEvent.click(fill);
+    await waitFor(() => expect((advance as HTMLInputElement).value).toBe("500,00"));
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    expect(calls.find((c) => c.method === "PATCH")).toMatchObject({
+      path: "/api/v1/finance/payments/o1",
+      body: {
+        allocations: [
+          { kind: "advance", target_id: "c1", amount: "500.00" },
+          { kind: "claim", target_id: "k1", amount: "400.00" },
+        ],
+      },
+    });
+  });
+});
+
+describe("payment detail", () => {
+  it("shows allocations with labels and the over-debt badge", async () => {
+    serve();
+    renderAt("/finance/payments/o1");
+    expect(await screen.findByText("Ödeme — Örnek Taşeron 1 — 01.12.2026")).toBeTruthy();
+    expect(screen.getByText("Sözleşme 12 — Hakediş 30.11.2026 (3)")).toBeTruthy();
+    expect(screen.getByText("Borçtan fazla dağıtıldı")).toBeTruthy();
+    const toolbar = screen.getByRole("toolbar", { name: "Belge işlemleri" });
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et"]);
+  });
+});
+
+describe("cash flow widget", () => {
+  it("shows totals and links the xlsx report", async () => {
+    serve();
+    render(
+      wrap(
+        <DesignProvider theme="light">
+          <CashFlow projectId="p1" basis="approved" today="2026-12-09" />
+        </DesignProvider>,
+      ),
+    );
+    expect(await screen.findByText("3.000,00 ₺")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Excel/ }).getAttribute("href")).toBe("/api/v1/finance/cash-flow.xlsx?project_id=p1");
+  });
+});

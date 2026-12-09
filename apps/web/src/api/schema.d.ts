@@ -772,6 +772,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Targets */
+        get: operations["payment_targets_api_v1_finance_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -957,11 +974,15 @@ export interface components {
         AllocationOut: {
             /** Amount */
             amount: string | null;
+            /** Claim No */
+            claim_no?: string | null;
             /**
              * Contract Id
              * Format: uuid
              */
             contract_id: string;
+            /** Contract No */
+            contract_no?: string | null;
             /** Due */
             due: string | null;
             /** Exceeds Debt */
@@ -973,6 +994,8 @@ export interface components {
             kind: "claim" | "advance";
             /** Open */
             open: string | null;
+            /** Period End */
+            period_end?: string | null;
             /**
              * Target Id
              * Format: uuid
@@ -2171,6 +2194,40 @@ export interface components {
             sequence: number;
             /** Status */
             status: string;
+        };
+        /**
+         * TargetOut
+         * @description A payable target for the payment form: `allocated` by other live payments, `open`
+         *     what stays owed after them.
+         */
+        TargetOut: {
+            /** Allocated */
+            allocated: string | null;
+            /** Claim No */
+            claim_no: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract No */
+            contract_no: string;
+            /** Due */
+            due: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "claim" | "advance";
+            /** Open */
+            open: string | null;
+            /** Period End */
+            period_end: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -4008,6 +4065,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment_targets_api_v1_finance_targets_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                party_id: string;
+                payment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOut"][];
                 };
             };
             /** @description Validation Error */

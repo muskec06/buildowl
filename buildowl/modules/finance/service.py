@@ -40,6 +40,7 @@ from buildowl.modules.finance.schemas import (
 
 PAYMENT_DOC = "finance.payment"
 TARGETS = "finance.payment_targets"
+OPEN_TARGETS = "finance.open_targets"
 LIVE = (documents.Status.DRAFT, documents.Status.PENDING, documents.Status.APPROVED)
 READ, WRITE = "finance.read", "finance.payment.write"
 
@@ -264,35 +265,57 @@ async def list_payments(
     return [(p, d, at, Decimal(a)) for p, d, at, a in (await session.execute(query)).all()]
 
 
-async def allocation_status(
-    session: AsyncSession, ctx: ServiceContext, allocations: Sequence[Allocation]
-) -> list[tuple[Allocation, Decimal | None, Decimal | None, bool]]:
-    """Per allocation: target due, still open after every live allocation (calc), and the
-    allocation_exceeds_debt warning. Due/open are None when the owner module is off."""
-    keys = [(a.kind, a.target_id) for a in allocations]
-    found = await targets(session, ctx, keys)
+async def _live_paid(
+    session: AsyncSession, keys: Sequence[TargetKey], exclude_payment: uuid.UUID | None = None
+) -> defaultdict[TargetKey, list[Decimal]]:
+    """Live allocation amounts per target (optionally without one payment's own)."""
     live: defaultdict[TargetKey, list[Decimal]] = defaultdict(list)
     if keys:
-        rows = await session.scalars(
-            _live_allocations(Allocation.target_id.in_({k[1] for k in keys}))
-        )
-        for row in rows:
+        conditions: list[ColumnElement[bool]] = [Allocation.target_id.in_({k[1] for k in keys})]
+        if exclude_payment is not None:
+            conditions.append(Allocation.payment_id != exclude_payment)
+        for row in await session.scalars(_live_allocations(*conditions)):
             live[(row.kind, row.target_id)].append(row.amount)
-    result: list[tuple[Allocation, Decimal | None, Decimal | None, bool]] = []
+    return live
+
+
+async def allocation_status(
+    session: AsyncSession, ctx: ServiceContext, allocations: Sequence[Allocation]
+) -> list[tuple[Allocation, PaymentTarget | None, Decimal | None, bool]]:
+    """Per allocation: its target (None when the owner module is off), what is still open on
+    it after every live allocation (calc), and the allocation_exceeds_debt warning."""
+    keys = [(a.kind, a.target_id) for a in allocations]
+    found = await targets(session, ctx, keys)
+    live = await _live_paid(session, keys)
+    result: list[tuple[Allocation, PaymentTarget | None, Decimal | None, bool]] = []
     for a in allocations:
         t = found.get((a.kind, a.target_id))
         if t is None:
             result.append((a, None, None, False))
             continue
         paid = live[(a.kind, a.target_id)]
-        result.append(
-            (
-                a,
-                t.due,
-                target_open(t.due, paid),
-                allocation_exceeds_debt(allocated_total(paid), t.due),
-            )
-        )
+        exceeds = allocation_exceeds_debt(allocated_total(paid), t.due)
+        result.append((a, t, target_open(t.due, paid), exceeds))
+    return result
+
+
+async def open_targets(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, party_id: uuid.UUID,
+    exclude_payment: uuid.UUID | None = None,
+) -> list[tuple[PaymentTarget, Decimal, Decimal]]:  # fmt: skip
+    """Targets a payment to the party can settle, with what other live payments already
+    allocated to each and what stays open (form picker)."""
+    require(ctx, READ, project_id)
+    found: list[PaymentTarget] = []
+    for answer in await gather(
+        session, ctx, OPEN_TARGETS, project_id=project_id, party_id=party_id
+    ):
+        found.extend(answer)
+    live = await _live_paid(session, [(t.kind, t.id) for t in found], exclude_payment)
+    result: list[tuple[PaymentTarget, Decimal, Decimal]] = []
+    for t in found:
+        paid = live[(t.kind, t.id)]
+        result.append((t, allocated_total(paid), target_open(t.due, paid)))
     return result
 
 

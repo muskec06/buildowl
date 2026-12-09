@@ -4,6 +4,7 @@ from buildowl.core.registry import (
     DashboardWidget,
     DocumentType,
     Manifest,
+    MenuItem,
     Permission,
     Provider,
     Subscription,
@@ -21,7 +22,7 @@ MANIFEST = Manifest(
         Permission("finance.payment.approve", roles=("approver", "admin")),
         Permission("finance.cheque.write", roles=("finance", "admin")),
     ),
-    # Menu and screens arrive with faz-5/04 (web).
+    menu=(MenuItem(key="finance.menu", path="/finance", permission="finance.read", order=20),),
     document_types=(
         DocumentType(
             code="finance.payment",

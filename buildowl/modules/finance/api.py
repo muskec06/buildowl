@@ -45,6 +45,8 @@ from buildowl.modules.finance.schemas import (
     PaymentFilter,
     PaymentOut,
     PaymentUpdate,
+    TargetOut,
+    TargetQuery,
 )
 
 router = APIRouter(prefix="/api/v1/finance", tags=["finance"])
@@ -82,12 +84,15 @@ async def _detail(
                 "target_id": a.target_id,
                 "contract_id": a.contract_id,
                 "amount": a.amount,
-                "due": due,
+                "due": t.due if t else None,
                 "open": open_,
                 "exceeds_debt": exceeds,
+                "contract_no": t.contract_no if t else None,
+                "period_end": t.period_end if t else None,
+                "claim_no": t.claim_no if t else None,
             }
         )
-        for a, due, open_, exceeds in rows
+        for a, t, open_, exceeds in rows
     ]
     return PaymentDetailOut(
         payment=_out(ctx, payment, doc, max(payment.updated_at, doc.updated_at), allocated),
@@ -137,6 +142,32 @@ async def update_payment(
 ) -> PaymentDetailOut:  # fmt: skip
     await service.update_payment(session, ctx, payment_id, data)
     return await idem.remember(200, await _detail(session, ctx, payment_id))
+
+
+@router.get("/targets")
+async def payment_targets(
+    session: SessionDep, ctx: ContextDep, query: Annotated[TargetQuery, Query()]
+) -> list[TargetOut]:
+    rows = await service.open_targets(
+        session, ctx, query.project_id, query.party_id, query.payment_id
+    )
+    out = [
+        TargetOut.model_validate(
+            {
+                "kind": t.kind,
+                "target_id": t.id,
+                "contract_id": t.contract_id,
+                "contract_no": t.contract_no,
+                "period_end": t.period_end,
+                "claim_no": t.claim_no,
+                "due": t.due,
+                "allocated": allocated,
+                "open": left,
+            }
+        )
+        for t, allocated, left in rows
+    ]
+    return [mask_amounts(o, ctx, query.project_id) for o in out]
 
 
 @router.post("/payments/{payment_id}/submit")

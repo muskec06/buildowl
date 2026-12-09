@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
@@ -36,6 +37,10 @@ class PaymentTarget:
     party_id: uuid.UUID
     due: Decimal
     live: bool = True
+    # labels for pickers (no calc meaning): contract number, claim period and number
+    contract_no: str = ""
+    period_end: date | None = None
+    claim_no: str | None = None
 
 
 def allocated_total(amounts: Iterable[Decimal]) -> Decimal:

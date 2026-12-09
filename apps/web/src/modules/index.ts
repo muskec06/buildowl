@@ -8,6 +8,7 @@ import type { WidgetProps } from "@/app/dashboard/types";
  */
 export const MODULE_SCREENS: Record<string, LazyExoticComponent<ComponentType>> = {
   contract: lazy(() => import("./contract/routes")),
+  finance: lazy(() => import("./finance/routes")),
 };
 
 const contractWidget = (name: "Totals" | "Monthly" | "ByUnit" | "Warnings") =>
@@ -22,4 +23,5 @@ export const MODULE_WIDGETS: Record<string, LazyExoticComponent<ComponentType<Wi
   "contract.monthly": contractWidget("Monthly"),
   "contract.by_unit": contractWidget("ByUnit"),
   "contract.warnings": contractWidget("Warnings"),
+  "finance.cashflow": lazy(() => import("./finance/widgets").then((m) => ({ default: m.CashFlow }))),
 };

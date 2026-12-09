@@ -56,7 +56,8 @@ async def test_allocation_changes_contract_summary(
 
     _, _, allocations = await service.get_payment(session, ctx, payment.id)
     status = {
-        a.kind: rest for a, *rest in await service.allocation_status(session, ctx, allocations)
+        a.kind: [t.due if t else None, o, x]
+        for a, t, o, x in await service.allocation_status(session, ctx, allocations)
     }
     assert status["claim"] == [D("103552.00"), D("43552.00"), False]
     assert status["advance"] == [D("100000.00"), D("0.00"), False]
@@ -84,8 +85,16 @@ async def test_allocation_rules(session: AsyncSession, env: dict[str, Any]) -> N
         session, ctx, payment_input(env, "20000.00", ("claim", claim.id, "20000.00"))
     )
     _, _, allocations = await service.get_payment(session, ctx, second.id)
-    [(_, due, open_, exceeds)] = await service.allocation_status(session, ctx, allocations)
-    assert (due, open_, exceeds) == (D("103552.00"), D("-16448.00"), True)
+    [(_, target, open_, exceeds)] = await service.allocation_status(session, ctx, allocations)
+    assert target is not None and target.period_end == date(2026, 11, 30)
+    assert (target.due, open_, exceeds) == (D("103552.00"), D("-16448.00"), True)
+    picker = await service.open_targets(session, ctx, env["project"].id, env["party"].id)
+    assert [(t.kind, t.contract_no, allocated, left) for t, allocated, left in picker] == [
+        ("advance", "1", D(0), D("100000.00")),
+        ("claim", "1", D("120000.00"), D("-16448.00")),
+    ]
+    mine = await service.open_targets(session, ctx, env["project"].id, env["party"].id, second.id)
+    assert mine[1][1:] == (D("100000.00"), D("3552.00"))  # without this payment's own share
 
     # draft edit: allocations replaced, checked against the new amount
     with pytest.raises(service.AllocationExceedsPayment):

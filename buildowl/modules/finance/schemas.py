@@ -100,6 +100,30 @@ class AllocationOut(BaseModel):
     due: AmountOut
     open: AmountOut
     exceeds_debt: bool
+    contract_no: str | None = None  # labels; None when the owner module is off
+    period_end: date | None = None
+    claim_no: str | None = None
+
+
+class TargetOut(BaseModel):
+    """A payable target for the payment form: `allocated` by other live payments, `open`
+    what stays owed after them."""
+
+    kind: TargetKind
+    target_id: uuid.UUID
+    contract_id: uuid.UUID
+    contract_no: str
+    period_end: date | None
+    claim_no: str | None
+    due: AmountOut
+    allocated: AmountOut
+    open: AmountOut
+
+
+class TargetQuery(BaseModel):
+    project_id: uuid.UUID
+    party_id: uuid.UUID
+    payment_id: uuid.UUID | None = None  # the payment being edited (its own share left out)
 
 
 class PaymentOut(BaseModel):

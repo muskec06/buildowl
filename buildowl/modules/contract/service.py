@@ -612,6 +612,7 @@ async def payment_targets(
                 project_id=claim.project_id, party_id=contract.party_id,
                 due=money(claim.payable),
                 live=documents.Status.CANCELLED not in (claim_status, contract_status),
+                contract_no=contract.number, period_end=claim.period_end, claim_no=claim.claim_no,
             )  # fmt: skip
     if contract_ids:
         rows2 = await session.execute(
@@ -626,6 +627,7 @@ async def payment_targets(
                 kind=PaymentKind.ADVANCE, id=contract.id, contract_id=contract.id,
                 project_id=contract.project_id, party_id=contract.party_id,
                 due=money(contract.advance), live=contract_status != documents.Status.CANCELLED,
+                contract_no=contract.number,
             )  # fmt: skip
     return found
 
@@ -652,3 +654,41 @@ async def claim_payables(
         )
     )
     return {claim_id: money(payable) for claim_id, payable in rows.all()}
+
+
+async def open_targets(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID, party_id: uuid.UUID
+) -> list[PaymentTarget]:
+    """Provider `finance.open_targets`: what a payment to `party_id` in the project can settle:
+    the advance of each live contract that has one, and every live claim of those contracts."""
+    keys: list[tuple[str, uuid.UUID]] = []
+    contracts = (
+        await session.execute(
+            select(Contract.id, Contract.advance)
+            .join(
+                Document, (Document.entity_id == Contract.id) & (Document.doc_type == CONTRACT_DOC)
+            )
+            .where(
+                Contract.org_id == ctx.org_id,
+                Contract.project_id == project_id,
+                Contract.party_id == party_id,
+                Document.status != documents.Status.CANCELLED,
+            )
+        )
+    ).all()
+    keys += [(PaymentKind.ADVANCE, cid) for cid, advance in contracts if advance > 0]
+    if contracts:
+        claims = await session.scalars(
+            select(Claim.id)
+            .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+            .where(
+                Claim.contract_id.in_([cid for cid, _ in contracts]),
+                Document.status != documents.Status.CANCELLED,
+            )
+        )
+        keys += [(PaymentKind.CLAIM, i) for i in claims]
+    found = await payment_targets(session, ctx, keys=keys)
+    return sorted(
+        found.values(),
+        key=lambda t: (t.contract_no, t.kind != PaymentKind.ADVANCE, t.period_end or date.min),
+    )
