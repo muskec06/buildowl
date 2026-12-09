@@ -36,12 +36,14 @@ declare module "@tanstack/react-table" {
   }
 }
 
-/** What a saved view stores (D-089): sort, quick filter, hidden columns, density. */
+/** What a saved view stores (D-089): sort, quick filter, hidden columns, density, server filters. */
 export interface TableViewState {
   sorting: SortingState;
   filter: string;
   hidden: string[];
   density?: Density;
+  /** Server-side filters of the list (e.g. party_id, status); owned by the screen. */
+  params?: Record<string, string>;
 }
 
 export const emptyViewState: TableViewState = { sorting: [], filter: "", hidden: [] };

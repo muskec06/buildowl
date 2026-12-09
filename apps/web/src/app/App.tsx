@@ -1,11 +1,13 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Construction, LayoutDashboard } from "lucide-react";
+import { Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { useMe, useShell, type Me, type Shell } from "@/api/hooks";
 import { EmptyState, Skeleton } from "@/design";
 import { useI18n } from "@/i18n";
+import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
 import { Layout } from "./Layout";
@@ -41,7 +43,19 @@ function routes(me: Me, shell: Shell) {
       element: <Layout me={me} shell={shell} />,
       children: [
         { index: true, element: <Home me={me} /> },
-        ...shell.menu.map((m) => ({ path: `${m.path}/*`, element: <Coming /> })),
+        ...shell.menu.map((m) => {
+          const Screen = MODULE_SCREENS[m.module];
+          return {
+            path: `${m.path.replace(/^\//, "")}/*`,
+            element: Screen ? (
+              <Suspense fallback={<Skeleton className="m-6 h-40" />}>
+                <Screen />
+              </Suspense>
+            ) : (
+              <Coming />
+            ),
+          };
+        }),
         { path: "vitrin", element: <Showcase /> },
         { path: "*", element: <Coming /> },
       ],
