@@ -13,8 +13,10 @@ from buildowl.calc.contract import (
     DurationStatus,
     Payment,
     PaymentKind,
+    SummaryTotals,
     duration_status,
     summarize_contract,
+    total_summaries,
 )
 from buildowl.calc.money import money, percent_of, ratio, round_money
 from buildowl.calc.warnings import (
@@ -33,6 +35,7 @@ __all__ = [
     "DurationStatus",
     "Payment",
     "PaymentKind",
+    "SummaryTotals",
     "WarningCode",
     "advance_rate",
     "allocation_exceeds_debt",
@@ -45,4 +48,5 @@ __all__ = [
     "ratio",
     "round_money",
     "summarize_contract",
+    "total_summaries",
 ]

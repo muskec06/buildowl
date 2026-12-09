@@ -112,3 +112,48 @@ def summarize_contract(
         remaining_debt=total_payable - claim_payments,
         duration_status=duration_status(terms.end_date, remaining, today),
     )
+
+
+SUMMED_FIELDS = (
+    "current_amount", "total_gross", "remaining", "total_retention", "total_overhead",
+    "total_stamp", "total_other", "other_deductions", "advance_paid", "advance_offset",
+    "remaining_advance", "barter_deducted", "remaining_barter", "total_payable",
+    "claim_payments", "remaining_debt",
+)  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryTotals:
+    """Sum of several contract summaries (project, unit or party level)."""
+
+    contracts: int
+    current_amount: Decimal
+    total_gross: Decimal
+    remaining: Decimal
+    completion: Decimal
+    total_retention: Decimal
+    total_overhead: Decimal
+    total_stamp: Decimal
+    total_other: Decimal
+    other_deductions: Decimal
+    advance_paid: Decimal
+    advance_offset: Decimal
+    remaining_advance: Decimal
+    barter_deducted: Decimal
+    remaining_barter: Decimal
+    total_payable: Decimal
+    claim_payments: Decimal
+    remaining_debt: Decimal
+    overdue: int
+
+
+def total_summaries(summaries: Sequence[ContractSummary]) -> SummaryTotals:
+    """Field-wise sums; completion = Σ gross / Σ current amount (Excel's total row)."""
+    sums = {f: _sum(getattr(s, f) for s in summaries) for f in SUMMED_FIELDS}
+    current, gross = sums["current_amount"], sums["total_gross"]
+    return SummaryTotals(
+        contracts=len(summaries),
+        completion=ratio(gross, current) if current > 0 else Decimal(0),
+        overdue=sum(1 for s in summaries if s.duration_status is DurationStatus.OVERDUE),
+        **sums,
+    )

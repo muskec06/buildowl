@@ -1,7 +1,16 @@
 """contract module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import DocumentType, Manifest, MenuItem, Permission, Subscription
+from buildowl.core.registry import (
+    AssistantTool,
+    DocumentType,
+    Manifest,
+    MenuItem,
+    Permission,
+    Subscription,
+)
 from buildowl.modules.contract import events
+
+_SUMMARY = "buildowl.modules.contract.summary"
 
 MANIFEST = Manifest(
     name="contract",
@@ -37,6 +46,21 @@ MANIFEST = Manifest(
         Subscription(
             "contract.contract.cancelled", "buildowl.modules.contract.service:on_contract_cancelled"
         ),
+    ),
+    assistant_tools=tuple(
+        AssistantTool(
+            name=f"contract.{name}",
+            description_key=f"contract.tool.{name}",
+            permission="contract.read",
+            handler=f"{_SUMMARY}:{name}",
+            input_model=f"{_SUMMARY}:{query}",
+            output_model=f"{_SUMMARY}:{output}",
+        )
+        for name, query, output in (
+            ("project_summary", "SummaryQuery", "ProjectSummaryOut"),
+            ("monthly_flow", "MonthlyQuery", "MonthlyFlowOut"),
+            ("warnings", "WarningsQuery", "WarningsOut"),
+        )
     ),
     router="buildowl.modules.contract.api:router",
 )

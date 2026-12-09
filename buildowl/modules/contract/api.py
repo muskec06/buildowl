@@ -27,7 +27,7 @@ from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
-from buildowl.modules.contract import service
+from buildowl.modules.contract import service, summary
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
     ClaimCalcOut,
@@ -259,3 +259,27 @@ async def correct_claim(
 ) -> ClaimDetailOut:  # fmt: skip
     new, _ = await service.correct_claim(session, ctx, claim_id, body.changes, body.reason)
     return await idem.remember(201, await _claim_detail(session, ctx, new.id))
+
+
+# --- summary (same functions as the assistant tools) -----------------------------------
+
+
+@router.get("/summary")
+async def project_summary(
+    session: SessionDep, ctx: ContextDep, query: Annotated[summary.SummaryQuery, Query()]
+) -> summary.ProjectSummaryOut:
+    return await summary.project_summary(session, ctx, query)
+
+
+@router.get("/summary/monthly")
+async def monthly_flow(
+    session: SessionDep, ctx: ContextDep, query: Annotated[summary.MonthlyQuery, Query()]
+) -> summary.MonthlyFlowOut:
+    return await summary.monthly_flow(session, ctx, query)
+
+
+@router.get("/warnings")
+async def contract_warnings(
+    session: SessionDep, ctx: ContextDep, query: Annotated[summary.WarningsQuery, Query()]
+) -> summary.WarningsOut:
+    return await summary.warnings(session, ctx, query)

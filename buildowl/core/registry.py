@@ -80,10 +80,17 @@ class DashboardWidget:
 
 @dataclass(frozen=True, slots=True)
 class AssistantTool:
+    """Read-only function the assistant (and the API) may call with the caller's rights.
+
+    `handler(session, ctx, args: input_model) -> output_model`; models are pydantic classes
+    given as "package.module:Class" (D-082)."""
+
     name: str
     description_key: str
     permission: str
     handler: str  # "package.module:function", resolved lazily
+    input_model: str = ""
+    output_model: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +136,9 @@ class Manifest:
         for perm in guarded:
             if perm not in declared:
                 raise ManifestError(f"{self.name}: undeclared permission {perm!r}")
+        for t in self.assistant_tools:
+            if not t.name.startswith(prefix) or not (t.input_model and t.output_model):
+                raise ManifestError(f"{self.name}: tool {t.name!r} needs prefix and models")
         for d in self.document_types:
             if not d.code.startswith(prefix) or not DOC_PREFIX_RE.match(d.prefix):
                 raise ManifestError(f"{self.name}: invalid document type {d.code!r}/{d.prefix!r}")
