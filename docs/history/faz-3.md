@@ -50,3 +50,10 @@
 - Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_xlsx_export.py (v2 gidiş-dönüş `slow`)
 - Karar: D-098
 - Açık/sorun: vitrin onayı
+
+### 07b-liste-disa-aktarma — tamam (d38f85d)
+- Ne var: core `xlsx.py` (`Column`, `apply_view`, `write_table`, `select_columns`, `ExportTooLarge`), sunucu i18n modül kataloğu birleştirme (`<paket>/i18n/<dil>.json`); contract `list_export.py`, uçlar `/api/v1/contract/export/contracts.xlsx`, `/export/claims.xlsx` (süzgeçler + `columns`, `sort`, `q`, `lang`); web `DataTable.exportHref`, `app/list/exportUrl`; Faz 4 adım dosyaları, faz raporu
+- Sonraki adımın kullanacağı: `buildowl api`, `migrate`, `seed`, `create-user`; `scripts/e2e.sh` (CI'ya taşınacak); `/api/v1/health`
+- Çalıştır: bash scripts/e2e.sh (31 kontrol)
+- Karar: D-099
+- Açık/sorun: vitrin onayı; firma (taraf) yönetim ekranı yok; e2e CI'da değil

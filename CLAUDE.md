@@ -115,4 +115,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 4 — Pilot kurulum (Faz 3 tamam, 2026-12-09; bileşen vitrini onayı bekleniyor, D-085). Sunucu, alan adı, SMTP ve pilot onay limitleri kullanıcıya sorulur; Faz 4'ün son adımı (03) Faz 5 adım dosyalarını yazar.
+Faz 5 — Finance (Faz 4 tamam, 2026-12-09; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri ve uzak yedek hedefi kullanıcıya sorulur; Faz 5'in son adımı (04) Faz 6 adım dosyalarını yazar.
