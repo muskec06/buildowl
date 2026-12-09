@@ -89,6 +89,7 @@ async def test_submit_approve_comment_history(api: AsyncClient, actors: dict[str
     await login(api, "pm@example.com")
     inbox = (await api.get("/api/v1/approvals/pending")).json()
     assert [d["id"] for d in inbox] == [doc["id"]]
+    assert inbox[0]["actions"] == ["approve", "return", "comment"]
     approved = await api.post(f"/api/v1/documents/{doc['id']}/approve", json={"note": "uygun"})
     assert approved.json()["status"] == "approved"
     again = await api.post(f"/api/v1/documents/{doc['id']}/approve", json={})

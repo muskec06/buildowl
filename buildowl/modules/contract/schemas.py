@@ -220,6 +220,8 @@ class ClaimOut(ClaimCalcOut):
     id: uuid.UUID
     project_id: uuid.UUID
     contract_id: uuid.UUID
+    contract_number: str
+    party_id: uuid.UUID
     period_end: date
     claim_no: str | None
     other_note: str | None

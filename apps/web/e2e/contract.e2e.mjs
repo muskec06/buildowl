@@ -82,12 +82,29 @@ try {
   await page.context().close();
 
   page = await login(process.env.E2E_EMAIL);
-  await page.goto(claimUrl);
+  await page.getByRole("link", { name: /Onayımı bekleyenler/ }).click();
+  await page.getByRole("table", { name: "Onayımı bekleyenler" }).getByRole("link", { name: "Hakediş" }).click();
+  await page.waitForURL(claimUrl);
+  check(true, "inbox lists the claim and opens it");
+
+  await page.getByRole("tab", { name: "Ekler" }).click();
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  await page.locator("input[type=file]").setInputFiles({ name: "fatura.pdf", mimeType: "application/pdf", buffer: pdf });
+  const link = page.getByRole("link", { name: "fatura.pdf" });
+  await link.waitFor();
+  const download = await page.request.get(new URL(await link.getAttribute("href"), base).toString());
+  check(download.ok() && (await download.body()).equals(pdf), "attachment uploaded and downloaded intact");
+
   await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Onayla" }).click();
   await page.getByRole("heading", { level: 1 }).getByText("Onaylı").waitFor();
   const claimNo = await page.getByRole("heading", { level: 1 }).textContent();
   check(/HKD-\d{4}-\d{4}/.test(claimNo ?? ""), `claim approved and numbered (${claimNo})`);
+
+  await page.getByRole("link", { name: "Hakedişler" }).click();
+  await page.getByRole("table", { name: "Hakedişler" }).getByRole("cell", { name: "E2E-1" }).waitFor();
+  check(true, "project claim list shows the claim with its contract number");
+  await page.goBack();
 
   await page.getByRole("link", { name: /Sözleşme E2E-1/ }).click();
   await page.getByRole("cell", { name: "30.11.2026" }).waitFor();

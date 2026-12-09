@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n";
 import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
+import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { ProjectProvider } from "./project";
@@ -43,10 +44,12 @@ function routes(me: Me, shell: Shell) {
       element: <Layout me={me} shell={shell} />,
       children: [
         { index: true, element: <Home me={me} /> },
-        ...shell.menu.map((m) => {
-          const Screen = MODULE_SCREENS[m.module];
+        // One mount per module, at the first segment of its menu paths (e.g. /contract/*).
+        ...[...new Set(shell.menu.map((m) => m.module))].map((module) => {
+          const Screen = MODULE_SCREENS[module];
+          const base = shell.menu.find((m) => m.module === module)!.path.split("/")[1];
           return {
-            path: `${m.path.replace(/^\//, "")}/*`,
+            path: `${base}/*`,
             element: Screen ? (
               <Suspense fallback={<Skeleton className="m-6 h-40" />}>
                 <Screen />
@@ -56,6 +59,7 @@ function routes(me: Me, shell: Shell) {
             ),
           };
         }),
+        { path: "approvals", element: <ApprovalsInbox /> },
         { path: "vitrin", element: <Showcase /> },
         { path: "*", element: <Coming /> },
       ],

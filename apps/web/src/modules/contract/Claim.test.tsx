@@ -18,7 +18,7 @@ const CALC = {
   withholding: "0.00", payable: "112862.40",
 };
 const CLAIM = {
-  ...CALC, id: "k1", project_id: "p1", contract_id: "c1", period_end: "2026-11-30", claim_no: "3", other_note: null,
+  ...CALC, id: "k1", project_id: "p1", contract_id: "c1", contract_number: "12", party_id: "f1", period_end: "2026-11-30", claim_no: "3", other_note: null,
   note: null, retention_manual: null, overhead_manual: null, advance_offset_manual: null, stamp_manual: null,
   vat_manual: null, withholding_manual: null, document_id: "d1", number_series: null, status: "draft",
   changed_at: "2026-12-09T09:00:00Z",
@@ -39,6 +39,7 @@ function serve() {
       calls.push({ method: request.method, path: url.pathname, search: url.search, body });
       if (url.pathname.endsWith("/claims/preview")) return json({ result: CALC, warnings: ["claim_period_duplicate"] });
       if (url.pathname === "/api/v1/contract/contracts/c1/claims") return json({ claim: { ...CLAIM, id: "k9" }, document: DOCUMENT, warnings: [] }, 201);
+      if (url.pathname === "/api/v1/contract/claims") return json({ items: [CLAIM], next_cursor: null });
       if (url.pathname === "/api/v1/contract/claims/k1") return json({ claim: CLAIM, document: DOCUMENT, warnings: [] });
       if (url.pathname === "/api/v1/contract/contracts/c1") return json({ contract: { id: "c1", number: "12", party_id: "f1" }, document: DOCUMENT, summary: {} });
       return json([]);
@@ -109,5 +110,20 @@ describe("claim detail", () => {
     expect(screen.getByText("112.862,40 ₺")).toBeTruthy();
     const toolbar = screen.getByRole("toolbar", { name: "Belge işlemleri" });
     expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et"]);
+  });
+});
+
+describe("project claim list", () => {
+  it("lists claims of the project with contract numbers and filters by period", async () => {
+    const calls = serve();
+    renderAt("/contract/claims");
+    const table = await screen.findByRole("table", { name: "Hakedişler" });
+    await waitFor(() => expect(within(table).getByText("112.862,40 ₺")).toBeTruthy());
+    expect(within(table).getByRole("cell", { name: "12" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Dönem başı"), { target: { value: "01.11.2026" } });
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/api/v1/contract/claims" && c.search.includes("period_from=2026-11-01"))).toBe(true),
+    );
+    expect(calls.find((c) => c.path === "/api/v1/contract/claims")!.search).toContain("project_id=p1");
   });
 });

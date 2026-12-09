@@ -23,10 +23,12 @@ async def test_shell_menu_and_projects(
 
     await login(api, "admin@example.com")
     shell = (await api.get("/api/v1/shell")).json()
-    assert [m["path"] for m in shell["menu"]] == ["/contract"]
+    assert [m["path"] for m in shell["menu"]] == ["/contract", "/contract/claims"]
     assert {p["code"] for p in shell["projects"]} == {project.code, "P999"}
     assert {"contract.claim", "contract.contract"} <= {t["code"] for t in shell["document_types"]}
     assert "core.users.manage" in shell["permissions"]
+    paths = {t["code"]: t["web_path"] for t in shell["document_types"]}
+    assert paths["contract.claim"] == "/contract/claims/{entity_id}"
     assert "core.users.manage" in shell["projects"][0]["permissions"]
 
     await login(api, "pm@example.com")  # project role only
@@ -34,7 +36,7 @@ async def test_shell_menu_and_projects(
     assert [p["code"] for p in shell["projects"]] == [project.code]
     assert shell["permissions"] == []
     assert "contract.claim.approve" in shell["projects"][0]["permissions"]
-    assert [m["path"] for m in shell["menu"]] == ["/contract"]
+    assert [m["path"] for m in shell["menu"]] == ["/contract", "/contract/claims"]
 
     await create_user(session, project.org_id, email="site@example.com", display_name="S",
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip

@@ -162,11 +162,13 @@ class ClaimCorrectionIn(BaseModel):
     changes: ClaimUpdate = ClaimUpdate()
 
 
-def _claim_out(ctx: ServiceContext, c: Claim, doc: Document, changed_at: datetime) -> ClaimOut:
+def _claim_out(
+    ctx: ServiceContext, c: Claim, doc: Document, changed_at: datetime, contract: Contract
+) -> ClaimOut:
     fields = {f: getattr(c, f) for f in ClaimOut.model_fields if hasattr(c, f)}
     out = ClaimOut(
         **fields, document_id=doc.id, number_series=doc.number, status=doc.status,
-        changed_at=changed_at,
+        changed_at=changed_at, contract_number=contract.number, party_id=contract.party_id,
     )  # fmt: skip
     return mask_amounts(out, ctx, c.project_id)
 
@@ -187,7 +189,7 @@ async def list_claims(
     require_aware(filters.updated_after)
     after = decode_cursor(cursor) if cursor else None
     rows = await service.list_claims_page(session, ctx, filters, after=after, limit=limit + 1)
-    items = [_claim_out(ctx, c, d, at) for c, d, at in rows[:limit]]
+    items = [_claim_out(ctx, c, d, at, k) for c, d, at, k in rows[:limit]]
     more = len(rows) > limit
     return Page(
         items=items,
@@ -219,10 +221,10 @@ async def create_claim(
 async def _claim_detail(
     session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID
 ) -> ClaimDetailOut:
-    claim, doc = await service.get_claim(session, ctx, claim_id)
+    claim, doc, contract = await service.get_claim_with_contract(session, ctx, claim_id)
     today = (await _today(session, ctx)).date()
     return ClaimDetailOut(
-        claim=_claim_out(ctx, claim, doc, max(claim.updated_at, doc.updated_at)),
+        claim=_claim_out(ctx, claim, doc, max(claim.updated_at, doc.updated_at), contract),
         document=await document_out(session, ctx, doc),
         warnings=[]  # a cancelled claim is out of every total
         if doc.status == "cancelled"

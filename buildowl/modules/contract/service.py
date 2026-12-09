@@ -389,6 +389,14 @@ async def _get_claim(
     return claim, contract
 
 
+async def get_claim_with_contract(
+    session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID
+) -> tuple[Claim, Document, Contract]:
+    claim, contract = await _get_claim(session, ctx, claim_id, "contract.read")
+    doc = await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
+    return claim, doc, contract
+
+
 async def get_claim(
     session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID
 ) -> tuple[Claim, Document]:
@@ -469,12 +477,13 @@ async def list_claims_page(
     *,
     after: tuple[datetime, uuid.UUID] | None = None,
     limit: int = 50,
-) -> list[tuple[Claim, Document, datetime]]:
-    """Claims with their document, newest change first (same paging as contracts)."""
+) -> list[tuple[Claim, Document, datetime, Contract]]:
+    """Claims with their document and contract, newest change first (contract paging)."""
     changed = func.greatest(Claim.updated_at, Document.updated_at).label("changed_at")
     query = (
-        select(Claim, Document, changed)
+        select(Claim, Document, changed, Contract)
         .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+        .join(Contract, Contract.id == Claim.contract_id)
         .where(Claim.org_id == ctx.org_id)
     )
     if filters.contract_id is not None:
@@ -498,7 +507,7 @@ async def list_claims_page(
     if after is not None:
         query = query.where((changed < after[0]) | ((changed == after[0]) & (Claim.id < after[1])))
     query = query.order_by(changed.desc(), Claim.id.desc()).limit(limit)
-    return [(c, d, at) for c, d, at in (await session.execute(query)).all()]
+    return [(c, d, at, k) for c, d, at, k in (await session.execute(query)).all()]
 
 
 async def submit_claim(session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID) -> Document:

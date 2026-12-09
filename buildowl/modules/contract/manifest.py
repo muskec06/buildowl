@@ -23,7 +23,15 @@ MANIFEST = Manifest(
         Permission("contract.claim.write", roles=("editor", "admin")),
         Permission("contract.claim.approve", roles=("approver", "admin")),
     ),
-    menu=(MenuItem(key="contract.menu", path="/contract", permission="contract.read", order=10),),
+    menu=(
+        MenuItem(key="contract.menu", path="/contract", permission="contract.read", order=10),
+        MenuItem(
+            key="contract.menu.claims",
+            path="/contract/claims",
+            permission="contract.read",
+            order=11,
+        ),
+    ),
     document_types=(
         DocumentType(
             code="contract.contract",
@@ -32,12 +40,14 @@ MANIFEST = Manifest(
             table="contract_contract",
             write_permission="contract.write",
             approve_permission="contract.approve",
+            web_path="/contract/{entity_id}",
         ),
         DocumentType(
             code="contract.claim",
             prefix="HKD",
             label_key="contract.doc.claim",
             table="contract_claim",
+            web_path="/contract/claims/{entity_id}",
         ),
     ),
     publishes=(events.CONTRACT_CREATED, events.CLAIM_RECORDED),

@@ -26,6 +26,9 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    oluştur, taslağı düzenle, onaya gönder (onay tutarıyla) ve düzeltme uçlarını yazar.
 4c. **Web menüsü**: manifestte `menu=(MenuItem(key="<ad>.menu", path="/<ad>", permission=...),)`;
    kabuk `/api/v1/shell`'den okur, etiket web i18n kataloğundaki anahtardır (tr + en).
+   Ekranlar `apps/web/src/modules/<ad>/routes.tsx` (varsayılan dışa aktarım), kayıt
+   `apps/web/src/modules/index.ts` `MODULE_SCREENS`; kabuk modülü `/<ilk-yol-parçası>/*` altına bağlar.
+   Belge tipine `web_path="/<ad>/.../{entity_id}"` verilirse onay kutusu belgeye bağlantı kurar.
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

@@ -88,7 +88,7 @@ export function DateInput({
         {...rest}
         inputMode="numeric"
         autoComplete="off"
-        placeholder={t("form.date.placeholder")}
+        placeholder={rest.placeholder ?? t("form.date.placeholder")}
         value={shown}
         className={cn("pr-9 tabular-nums", className)}
         onFocus={(e) => {

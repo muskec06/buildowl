@@ -276,5 +276,18 @@
   "claim.form.manual.show": "Göster",
   "claim.form.manual.hide": "Gizle",
   "claim.form.manual.hint": "Boşsa sözleşme oranından hesaplanır",
-  "claim.form.manual.body": "Kesintiler sözleşme oranlarından hesaplanır; gerekirse burada elle girilebilir."
+  "claim.form.manual.body": "Kesintiler sözleşme oranlarından hesaplanır; gerekirse burada elle girilebilir.",
+  "approvals.title": "Onayımı bekleyenler",
+  "approvals.empty": "Onayınızı bekleyen belge yok",
+  "approvals.empty.body": "Size düşen bir onay adımı açıldığında burada ve bildirimlerde görünür.",
+  "approvals.type": "Belge",
+  "approvals.submitted_at": "Gönderilme",
+  "contract.menu.claims": "Hakedişler",
+  "claim.list.empty.project": "Bu projede hakediş yok",
+  "claim.filter.from": "Dönem başı",
+  "claim.filter.to": "Dönem sonu",
+  "shell.context.upload": "Dosya ekle",
+  "error.file_too_large": "Dosya çok büyük",
+  "error.unsupported_file": "Bu dosya türü desteklenmiyor",
+  "error.invalid_request": "İstek geçersiz"
 }

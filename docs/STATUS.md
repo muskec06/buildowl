@@ -4,9 +4,9 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/05b-hakedis-listesi-onay-kutusu (vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-09-faz-3-ara.md
+**Sıradaki adım:** faz-3/06-ozet-panosu (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-09-faz-3-ara-2.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
 ## Fazlar
@@ -38,11 +38,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 04a-sozlesme-liste-ayrinti | steps/faz-3/04a-sozlesme-liste-ayrinti.md | tamam |
 | 04b-sozlesme-formu | steps/faz-3/04b-sozlesme-formu.md | tamam |
 | 05a-hakedis-formu | steps/faz-3/05a-hakedis-formu.md | tamam |
-| 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | bekliyor |
+| 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | tamam |
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | bekliyor |
 | 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05b-hakedis-listesi-onay-kutusu — tamam (HASH)
+- Ne var: web `ClaimList` (`/contract/claims`, dönem + durum süzgeci, kayıtlı görünüm), app/approvals `ApprovalsInbox` (`/approvals`, onay/ret iletişim kutusu), hooks `usePendingApprovals`, `ContextPanel` ek yükleme; menüde en uzun eşleşme vurgusu; çekirdek `DocumentType.web_path` → kabuk, bekleyenlerde `actions`; contract `ClaimOut.contract_number/party_id`, `get_claim_with_contract`, menü "Hakedişler"
+- Sonraki adımın kullanacağı: özet uçları `/contract/summary`, `/summary/monthly`, `/warnings`; `useProject().current`; ECharts henüz kurulu değil
+- Çalıştır: bash scripts/e2e.sh (19 kontrol)
+- Karar: D-096
+- Açık/sorun: vitrin onayı; firma yönetimi ekranı yok; e2e CI'da değil
 
 ### 05a-hakedis-formu — tamam (168849f)
 - Ne var: modules/contract `ClaimForm` (`NewClaim`, `ClaimEdit` edit/correct; canlı önizleme `useDebounced` + `/claims/preview`), `ClaimDetail`, `claimParts` (`ClaimBreakdown`, `Warnings`, `warningKey`); rotalar `/contract/:id/claims/new`, `/contract/claims/:claimId[/edit|/correct]`; `app/form/diff.ts` `changedFields`; sözleşme ayrıntısında "Hakediş ekle" + satırdan ayrıntı
@@ -50,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh (sözleşme + hakediş akışı, 16 kontrol)
 - Karar: D-095
 - Açık/sorun: vitrin onayı; firma yönetimi ekranı yok
-
-### 04b-sozlesme-formu — tamam (3a9d4e6)
-- Ne var: modules/contract/ContractForm (`mode` create/edit/correct; `fromContract`, `toBody`, `changed`), rotalar `/contract/new`, `/:id/edit`, `/:id/correct`; `DocumentHeader.onCorrectPage` + görünümde `direct`; format `shiftDecimal`; `MoneyInput.minPlaces`; `useForm.serverPrefix`; `useProject().can`; kabuk `permissions` (org + proje); e2e/contract.e2e.mjs
-- Sonraki adımın kullanacağı: hakediş formu aynı kalıp (useForm + MoneyInput + `changed` diff); önizleme ucu `/contracts/{id}/claims/preview`
-- Çalıştır: bash scripts/e2e.sh (2 senaryo, 12 kontrol)
-- Karar: D-094
-- Açık/sorun: taraf (firma) yönetim ekranı yok — e2e firmayı SQL ile ekliyor; vitrin onayı
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

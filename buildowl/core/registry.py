@@ -55,6 +55,7 @@ class DocumentType:
     table: str = ""
     write_permission: str = ""
     approve_permission: str = ""
+    web_path: str = ""  # web screen of one document, e.g. /contract/claims/{entity_id}
 
     @property
     def write(self) -> str:

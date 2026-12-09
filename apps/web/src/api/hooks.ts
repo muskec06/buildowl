@@ -56,3 +56,12 @@ export function useMarkAllRead() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["notifications"] }),
   });
 }
+
+/** Documents waiting for the caller's approval (badge in the menu, inbox screen). */
+export function usePendingApprovals() {
+  return useQuery({
+    queryKey: ["approvals", "pending"],
+    queryFn: () => call(api.GET("/api/v1/approvals/pending")),
+    refetchInterval: 60_000,
+  });
+}

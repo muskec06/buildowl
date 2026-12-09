@@ -276,5 +276,18 @@
   "claim.form.manual.show": "Show",
   "claim.form.manual.hide": "Hide",
   "claim.form.manual.hint": "Empty = calculated from the contract rate",
-  "claim.form.manual.body": "Deductions are calculated from the contract rates; enter them manually here when needed."
+  "claim.form.manual.body": "Deductions are calculated from the contract rates; enter them manually here when needed.",
+  "approvals.title": "Awaiting my approval",
+  "approvals.empty": "Nothing is waiting for your approval",
+  "approvals.empty.body": "When an approval step opens for you it appears here and in notifications.",
+  "approvals.type": "Document",
+  "approvals.submitted_at": "Submitted",
+  "contract.menu.claims": "Progress claims",
+  "claim.list.empty.project": "No claims in this project",
+  "claim.filter.from": "Period from",
+  "claim.filter.to": "Period to",
+  "shell.context.upload": "Attach file",
+  "error.file_too_large": "The file is too large",
+  "error.unsupported_file": "This file type is not supported",
+  "error.invalid_request": "Invalid request"
 }

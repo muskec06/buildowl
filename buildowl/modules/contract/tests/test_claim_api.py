@@ -51,6 +51,8 @@ async def test_preview_create_update(api: AsyncClient, actors: dict[str, Any]) -
     params = {"contract_id": str(actors["contract"].id), "limit": 1}
     listed = (await api.get("/api/v1/contract/claims", params=params)).json()
     assert len(listed["items"]) == 1 and listed["next_cursor"]
+    assert listed["items"][0]["contract_number"] == actors["contract"].number
+    assert listed["items"][0]["party_id"] == str(actors["contract"].party_id)
     period = (await api.get("/api/v1/contract/claims",
                             params={"period_to": "2026-09-30"})).json()  # fmt: skip
     assert [i["gross"] for i in period["items"]] == ["5.00"]

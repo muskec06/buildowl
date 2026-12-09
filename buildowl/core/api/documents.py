@@ -181,7 +181,9 @@ async def history(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) 
 @router.get("/approvals/pending")
 async def pending(session: SessionDep, ctx: ContextDep) -> list[DocumentOut]:
     """Documents whose current approval step the caller may decide."""
-    return [
-        DocumentOut.of(doc, ctx, [step])
-        for doc, step in await approvals.pending_for_user(session, ctx)
-    ]
+    out: list[DocumentOut] = []
+    for doc, step in await approvals.pending_for_user(session, ctx):
+        item = DocumentOut.of(doc, ctx, [step])
+        item.actions = ["approve", "return", "comment"]  # eligible by construction
+        out.append(item)
+    return out

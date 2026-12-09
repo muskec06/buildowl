@@ -891,6 +891,8 @@ export interface components {
              * Format: uuid
              */
             contract_id: string;
+            /** Contract Number */
+            contract_number: string;
             /**
              * Document Id
              * Format: uuid
@@ -917,6 +919,11 @@ export interface components {
             overhead: string | null;
             /** Overhead Manual */
             overhead_manual: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
             /** Payable */
             payable: string | null;
             /**
@@ -1317,6 +1324,8 @@ export interface components {
             code: string;
             /** Label Key */
             label_key: string;
+            /** Web Path */
+            web_path: string;
         };
         /**
          * DurationStatus

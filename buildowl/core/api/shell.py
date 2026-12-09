@@ -34,6 +34,7 @@ class ProjectOut(BaseModel):
 class DocumentTypeOut(BaseModel):
     code: str
     label_key: str
+    web_path: str  # "{entity_id}" is replaced by the document's entity id
 
 
 class ShellOut(BaseModel):
@@ -81,7 +82,7 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
         menu=[item for _, item in sorted(menu, key=lambda x: (x[0], x[1].key))],
         projects=projects,
         document_types=[
-            DocumentTypeOut(code=t.code, label_key=t.label_key)
+            DocumentTypeOut(code=t.code, label_key=t.label_key, web_path=t.web_path)
             for t in registry.document_types(enabled)
         ],
         permissions=sorted(org),
