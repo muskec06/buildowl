@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Colors, radii and shadows come from design/tokens.ts (set as CSS variables at runtime). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bo-bg);
+  --color-surface: var(--bo-surface);
+  --color-muted: var(--bo-surface-muted);
+  --color-border: var(--bo-border);
+  --color-fg: var(--bo-text);
+  --color-fg-muted: var(--bo-text-muted);
+  --color-brand: var(--bo-brand);
+  --color-brand-hover: var(--bo-brand-hover);
+  --color-brand-fg: var(--bo-brand-fg);
+  --color-brand-soft: var(--bo-brand-soft);
+  --color-success: var(--bo-success);
+  --color-success-soft: var(--bo-success-soft);
+  --color-warning: var(--bo-warning);
+  --color-warning-soft: var(--bo-warning-soft);
+  --color-danger: var(--bo-danger);
+  --color-danger-soft: var(--bo-danger-soft);
+  --color-focus: var(--bo-focus);
+  --radius-sm: var(--bo-radius-sm);
+  --radius-md: var(--bo-radius-md);
+  --radius-lg: var(--bo-radius-lg);
+  --shadow-card: var(--bo-shadow-card);
+  --shadow-pop: var(--bo-shadow-pop);
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bo-bg);
+  color: var(--bo-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Density: compact office tables vs. large touch targets on site screens. */
+:root {
+  --bo-row-h: 2.25rem;
+  --bo-control-h: 2.25rem;
+  --bo-text-size: 0.875rem;
+}
+[data-density="comfortable"] {
+  --bo-row-h: 3rem;
+  --bo-control-h: 2.75rem;
+  --bo-text-size: 1rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bo-focus);
+  outline-offset: 2px;
+}

@@ -39,6 +39,8 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - uv run buildowl import-xlsx examples/Sozlesme_Takip_Listesi_v2.xlsx
 - uv run buildowl new-module <ad>  (modül iskeleti)
 - python3 scripts/progress.py      (ilerleme özeti; rapor için ham veri)
+- cd apps/web && pnpm install && pnpm typecheck && pnpm lint && pnpm test   (web; çıktı dosyaya)
+- cd apps/web && pnpm dev   (vitrin/uygulama; /api → 127.0.0.1:8000)
 
 ## Oturum düzeni
 
