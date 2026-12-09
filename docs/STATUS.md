@@ -39,7 +39,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04a-odeme-ekranlari — tamam (HASH)
+### 04a-odeme-ekranlari — tamam (9a370c5)
 - Ne var: web `modules/finance` (`PaymentList`, `PaymentForm` → `NewPayment`/`PaymentEdit` dağıtım tablosu + "Kalanı yaz", `PaymentDetail`, `widgets.CashFlow`, `parts.targetLabel`), menü `/finance`; API `GET /api/v1/finance/targets` (contract sağlayıcısı `finance.open_targets`), dağıtım çıktısında sözleşme no/dönem/hakediş no; design `sumMoney`
 - Sonraki adımın kullanacağı: `MODULE_SCREENS.finance` + `routes.tsx` (çek rotaları eklenecek), `parts.tsx`, `finance.test.tsx` fetch kalıbı
 - Çalıştır: cd apps/web && pnpm test -- finance
