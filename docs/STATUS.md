@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-2/01-sozlesme
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-2/02-hakedis
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-1-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0 (2026-12-09), Faz 1 (2026-12-09)
 
@@ -31,11 +31,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-sozlesme | steps/faz-2/01-sozlesme.md | bekliyor |
+| 01-sozlesme | steps/faz-2/01-sozlesme.md | tamam |
 | 02-hakedis | steps/faz-2/02-hakedis.md | bekliyor |
 | 03-ozet | steps/faz-2/03-ozet.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-sozlesme — tamam (58a8203)
+- Ne var: core/api/common.py (`install_errors`, `ERRORS`, `ApiError`, `Page`, `encode_cursor/decode_cursor`, `IdempotencyDep`, `module_gate`), core/api/documents.py (`DocumentOut`, `document_out`, onay/ret/iptal/yorum/geçmiş, `/approvals/pending`), `Manifest.router`; contract api.py + service (`list_contracts`, `get_contract`, `update_contract`, `correct_contract`); göç 0009
+- Sonraki adımın kullanacağı: hakediş uçları aynı kalıp (api.py `_out`, `idem.remember`); test fikstürleri `api`, `login` (tests/db/fixtures.py), `actors`
+- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_api.py
+- Karar: D-075..D-078
+- Açık/sorun: hakedişi olan sözleşmenin iptali engellenmiyor (ortak iptal ucu) → 02'de kural; GitHub Actions faturalandırma
 
 ### 05-bildirim — tamam (69043b7)
 - Ne var: core/notifications.py (`notify`, `NotificationChannel`, `register_channel`, `list_for_user`, `mark_read`, `preferences`, `set_preference`), core/i18n (tr/en, `translate`), core/api/notifications.py, olay yolu `*.<sonek>`, approvals `eligible_users`, `STEP_READY`; göç 0008; Faz 2 adım dosyaları, Faz 1 raporu
@@ -50,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/db/test_approvals.py
 - Karar: D-065..D-070 (D-059 kapandı; D-023/D-059 arşive taşındı)
 - Açık/sorun: onay hataları (SegregationOfDuties, NotEligible, AmountRequired) için HTTP eşlemesi Faz 2 API'de; GitHub Actions faturalandırma
-
-### 03-dosya-deposu — tamam (70b4adf)
-- Ne var: core/storage.py (`ObjectStore`, `MemoryStore`, `LocalDiskStore`, `S3Store`, `make_store`), core/filetypes.py (`sniff`, `process_image`), core/files.py (`upload`, `list_attachments`, `read`, `delete`, `purge`), core/api/files.py (`/api/v1/files`), model `Attachment`; göç 0006
-- Sonraki adımın kullanacağı: onay ekranı ekleri `files.list_attachments(document_id=)` ile alır; `documents.require_read/require_write`
-- Çalıştır: uv run pytest -q tests/db/test_files.py tests/core/test_storage_filetypes.py
-- Karar: D-060..D-064
-- Açık/sorun: HEIC yok (Faz 8); virüs taraması yok; GitHub Actions faturalandırma
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

@@ -25,3 +25,10 @@
 - Çalıştır: uv run pytest -q tests/db/test_documents.py
 - Karar: D-053..D-059
 - Açık/sorun: Faz 0'da yerel DB'ye aktarılan kayıtların belge satırı yok (yalnız yerel; kurulum temiz başlar)
+
+### 03-dosya-deposu — tamam (70b4adf)
+- Ne var: core/storage.py (`ObjectStore`, `MemoryStore`, `LocalDiskStore`, `S3Store`, `make_store`), core/filetypes.py (`sniff`, `process_image`), core/files.py (`upload`, `list_attachments`, `read`, `delete`, `purge`), core/api/files.py (`/api/v1/files`), model `Attachment`; göç 0006
+- Sonraki adımın kullanacağı: onay ekranı ekleri `files.list_attachments(document_id=)` ile alır; `documents.require_read/require_write`
+- Çalıştır: uv run pytest -q tests/db/test_files.py tests/core/test_storage_filetypes.py
+- Karar: D-060..D-064
+- Açık/sorun: HEIC yok (Faz 8); virüs taraması yok; GitHub Actions faturalandırma
