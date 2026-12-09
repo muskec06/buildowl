@@ -8,6 +8,9 @@ draft / pending / approved --cancel--> cancelled   (terminal)
 Only drafts are editable: the module row of a pending, approved or cancelled document cannot
 be updated or deleted (enforced on flush); `return` brings a pending document back to draft.
 A correction is `correct()`: cancel + new linked document.
+Approval runs through `core/approvals`: submit plans the steps (rules by type, amount, role);
+`approve` decides the current step and approves the document after the last one; `return`
+rejects (reason required). `import_approved` records historical data as approved (D-070).
 Numbers (`HKD-2026-0001`) are issued at first submit from an atomic per-org/prefix/year series.
 History is read from the audit log (field-level diffs of the document and its module row).
 """
@@ -17,6 +20,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -26,6 +30,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, UOWTransaction
 
+from buildowl.core import approvals
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
 from buildowl.core.db import Base, utcnow
 from buildowl.core.events import Event, bus
@@ -172,33 +177,50 @@ def _check(doc: Document, action: str) -> None:
         raise InvalidTransition(f"cannot {action} a {doc.status} document")
 
 
+async def _issue_number(session: AsyncSession, doc: Document, reg: Registry, at: datetime) -> None:
+    if doc.number is None:
+        year = await _local_year(session, doc.org_id, at)
+        doc.number = await next_number(session, doc.org_id, _type(doc.doc_type, reg).prefix, year)
+
+
 async def submit(
-    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+    session: AsyncSession,
+    ctx: ServiceContext,
+    doc: Document,
+    reg: Registry = registry,
+    *,
+    amount: Decimal | None = None,
 ) -> Document:
+    """Send for approval. `amount` (from calc) selects the amount-limited approval steps."""
     check_org(ctx, doc.org_id)
     require(ctx, _type(doc.doc_type, reg).write, doc.project_id)
     _check(doc, "submit")
     now = utcnow()
     with ctx.acting():
-        if doc.number is None:
-            prefix = _type(doc.doc_type, reg).prefix
-            year = await _local_year(session, doc.org_id, now)
-            doc.number = await next_number(session, doc.org_id, prefix, year)
+        await _issue_number(session, doc, reg, now)
         doc.status = Status.PENDING
         doc.submitted_by, doc.submitted_at, doc.status_note = ctx.user_id, now, None
+        await approvals.open_round(session, doc, amount)
         await session.flush()
     await _publish(session, ctx, doc, "submitted")
     return doc
 
 
 async def approve(
-    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+    session: AsyncSession,
+    ctx: ServiceContext,
+    doc: Document,
+    reg: Registry = registry,
+    *,
+    note: str | None = None,
 ) -> Document:
-    """Final approval. Approval rules and segregation of duties come with 04-onay-akisi."""
+    """Approve the current step; the document is approved after its last step."""
     check_org(ctx, doc.org_id)
     require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
     _check(doc, "approve")
     with ctx.acting():
+        if not await approvals.decide(session, ctx, doc, True, note):
+            return doc
         doc.status = Status.APPROVED
         doc.approved_by, doc.approved_at = ctx.user_id, utcnow()
         await session.flush()
@@ -210,13 +232,38 @@ async def return_to_draft(
     session: AsyncSession, ctx: ServiceContext, doc: Document, reason: str,
     reg: Registry = registry,
 ) -> Document:  # fmt: skip
+    """Reject the current step: the round closes and the document goes back to draft."""
     check_org(ctx, doc.org_id)
     require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
     _check(doc, "return")
+    if not reason.strip():
+        raise InvalidTransition("a rejection needs a reason")
     with ctx.acting():
+        await approvals.decide(session, ctx, doc, False, reason)
         doc.status, doc.status_note = Status.DRAFT, reason
         await session.flush()
     await _publish(session, ctx, doc, "returned")
+    return doc
+
+
+async def import_approved(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, note: str,
+    reg: Registry = registry,
+) -> Document:  # fmt: skip
+    """Record a historical draft (e.g. imported from Excel) as approved without the workflow.
+
+    Needs the approve permission; no event is published (nothing new happened), the audit log
+    keeps who did it and `note`."""
+    check_org(ctx, doc.org_id)
+    require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
+    if doc.status != Status.DRAFT:
+        raise InvalidTransition(f"cannot import-approve a {doc.status} document")
+    now = utcnow()
+    with ctx.acting():
+        await _issue_number(session, doc, reg, now)
+        doc.status, doc.status_note = Status.APPROVED, note
+        doc.approved_by, doc.approved_at = ctx.user_id, now
+        await session.flush()
     return doc
 
 
@@ -234,6 +281,7 @@ async def cancel(
     with ctx.acting():
         doc.status, doc.status_note = Status.CANCELLED, reason
         doc.cancelled_by, doc.cancelled_at = ctx.user_id, utcnow()
+        await approvals.close_round(session, doc)
         await session.flush()
     await _publish(session, ctx, doc, "cancelled")
     return doc

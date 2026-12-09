@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import ContractSummary, round_money
+from buildowl.core import documents
 from buildowl.core.context import ServiceContext, require
 from buildowl.core.models import CostCode, Parameter, Party
 from buildowl.core.permissions import AMOUNTS_READ
@@ -113,6 +114,9 @@ TOTAL_ROW = "TOPLAM"
 
 class WorkbookFormatError(ValueError):
     pass
+
+
+IMPORT_NOTE = "imported from Excel"
 
 
 @dataclass
@@ -378,14 +382,24 @@ def _claim_key(period_end: date, claim_no: str | None, gross: Decimal) -> tuple[
     return (period_end, claim_no) if claim_no else (period_end, None, gross)
 
 
+async def _approve(
+    session: AsyncSession, ctx: ServiceContext, doc_type: str, entity_id: uuid.UUID
+) -> None:
+    doc = await documents.get_document(session, ctx, doc_type, entity_id)
+    await documents.import_approved(session, ctx, doc, IMPORT_NOTE)
+
+
 async def import_workbook(
     session: AsyncSession,
     ctx: ServiceContext,
     path: Path,
     project_id: uuid.UUID,
     today: date,
+    approve: bool = False,
 ) -> ImportReport:
-    """Import and validate. The caller commits (or rolls back for a dry run)."""
+    """Import and validate. The caller commits (or rolls back for a dry run).
+
+    `approve`: record the new contracts and claims as approved historical data (D-070)."""
     require(ctx, "contract.write", project_id)
     require(ctx, AMOUNTS_READ, project_id)  # validation compares amounts
     book = read_workbook(path)
@@ -409,6 +423,8 @@ async def import_workbook(
         if found is None:
             found = await service.create_contract(session, ctx, data)
             rep.contracts_created += 1
+            if approve:
+                await _approve(session, ctx, service.CONTRACT_DOC, found.id)
         else:
             rep.contracts_existing += 1
             diff = [f for f in INPUT_FIELDS if getattr(found, f) != getattr(data, f)]
@@ -432,8 +448,10 @@ async def import_workbook(
         keys = {_claim_key(c.period_end, c.claim_no, c.gross): c for c in stored}
         match = keys.get(_claim_key(data.period_end, data.claim_no, data.gross))
         if match is None:
-            await service.record_claim(session, ctx, contract.id, data)
+            claim = await service.record_claim(session, ctx, contract.id, data)
             rep.claims_created += 1
+            if approve:
+                await _approve(session, ctx, service.CLAIM_DOC, claim.id)
         else:
             rep.claims_existing += 1
             if match.gross != data.gross:

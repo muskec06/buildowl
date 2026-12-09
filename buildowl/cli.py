@@ -100,7 +100,9 @@ def _import_xlsx(args: argparse.Namespace) -> int:
                     return 1
                 ctx = ServiceContext(org_id=org.id, org_permissions=perms)
                 today = datetime.now(UTC).date()
-                report = await import_workbook(session, ctx, Path(args.path), project.id, today)
+                report = await import_workbook(
+                    session, ctx, Path(args.path), project.id, today, approve=args.approve
+                )
                 for line in report.lines():
                     print(line)
                 if args.dry_run or not report.ok:
@@ -205,6 +207,9 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--org", default="default", help="org slug (default: default)")
     imp.add_argument("--project", default="P001", help="project code (default: P001)")
     imp.add_argument("--dry-run", action="store_true", help="validate, then roll back")
+    imp.add_argument(
+        "--approve", action="store_true", help="record new records as approved history"
+    )
     imp.set_defaults(handler=_import_xlsx)
 
     new = sub.add_parser("new-module", help="generate a module skeleton")

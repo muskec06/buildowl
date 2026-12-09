@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.core.context import ServiceContext
-from buildowl.core.models import Parameter, Project
+from buildowl.core.models import Document, Parameter, Project
 from buildowl.core.modules import load_modules
 from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.seed import seed
@@ -111,7 +111,11 @@ async def test_dry_run_leaves_nothing(
     ctx, project = env
     params_before = await session.scalar(select(func.count()).select_from(Parameter))
     savepoint = await session.begin_nested()
-    report = await import_workbook(session, ctx, SIMPLE, project.id, TODAY)
+    report = await import_workbook(session, ctx, SIMPLE, project.id, TODAY, approve=True)
+    statuses = await session.scalars(
+        select(Document.status).where(Document.project_id == project.id)
+    )
+    assert set(statuses) == {"approved"}  # historical records, no workflow (D-070)
     await savepoint.rollback()
     assert report.ok and report.contracts_created == 8
     assert await _count(session, Contract, project.id) == 0

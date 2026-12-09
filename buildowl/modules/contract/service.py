@@ -27,7 +27,7 @@ from buildowl.calc import (
 from buildowl.core import documents
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
-from buildowl.core.models import CostCode, Party, Project
+from buildowl.core.models import CostCode, Document, Party, Project
 from buildowl.core.modules import enabled_modules
 from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import mask_amounts
@@ -189,6 +189,25 @@ async def record_claim(
             payable=str(claim.payable),
         )
     return claim
+
+
+async def submit_contract(
+    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID
+) -> Document:
+    """Send a contract for approval; approval limits use the contract amount (VAT excluded)."""
+    contract = await _get_contract(session, ctx, contract_id, "contract.write")
+    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    return await documents.submit(session, ctx, doc, amount=contract.amount)
+
+
+async def submit_claim(session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID) -> Document:
+    """Send a claim for approval; approval limits use the gross claim amount (calc, D-066)."""
+    claim = await session.get(Claim, claim_id)
+    if claim is None:
+        raise NotFound("claim not found")
+    check_org(ctx, claim.org_id)
+    doc = await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
+    return await documents.submit(session, ctx, doc, amount=claim.gross)
 
 
 async def list_claims(

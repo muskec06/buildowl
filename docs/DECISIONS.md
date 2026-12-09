@@ -2,6 +2,7 @@
 
 Her oturum okur. Tek satır: `D-NNN | tarih | adım | karar | gerekçe`.
 Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
+Değişmiş kararlar docs/history/decisions-archive.md dosyasındadır.
 
 | No | Tarih | Adım | Karar | Gerekçe |
 | --- | --- | --- | --- | --- |
@@ -27,7 +28,6 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-020 | 2026-12-08 | 01-iskelet | D-009 mobil yaklaşımı onaylandı: duyarlı web + PWA + çevrimdışı kuyruk, Capacitor Faz 12 | Tek kod tabanı |
 | D-021 | 2026-12-08 | 01-iskelet | Bulut sağlayıcı/bölge Faz 4 başında, asistan API hesabı ve aylık sınırı Faz 11 başında sorulur | Maliyet kararları ilgili faza ertelendi |
 | D-022 | 2026-12-08 | 02-hesap-cekirdegi | Altın test girdileri test anında examples/v2 xlsx'ten okunur (tests/golden/v2_workbook.py); satır verisi repoya kopyalanmaz, yalnız bölüm 6 toplamları testte | Adım dosyasındaki "anonim satırlar" yerine; gerçek veri kopyalanmaz kuralına tam uyum |
-| D-023 | 2026-12-08 | 02-hesap-cekirdegi | Özetteki "diğer kesintiler (damga dahil)" = Σ damga + Σ diğer kesinti; Excel yalnız damgayı topluyor | Başlığın anlamı; v2'de diğer kesinti boş, altın toplamlar değişmez → D-042 ile düzeltildi |
 | D-024 | 2026-12-08 | 02-hesap-cekirdegi | calc uyarıları kod listesi döner (tümü, Excel sırasıyla); metin i18n'den | Excel yalnız ilk uyarıyı gösteriyor; arayüz metni koda gömülmez |
 | D-025 | 2026-12-08 | 03-platform-sema | Core tabloları `core_` önekli; birincil anahtar UUID (uuid4); org kapsamlı tablolar `OrgScoped` tabanından (id, org_id, created_at/updated_at UTC) | Modül önek kuralıyla tutarlı; çok kiracıya hazır (D-016) |
 | D-026 | 2026-12-08 | 03-platform-sema | Denetim: SQLAlchemy after_flush dinleyicisi her insert/update/delete'i aynı işlemde core_audit_log'a yazar (fark JSON); kullanıcı `acting_as` bağlam değişkeninden; tablo DB tetikleyicisiyle yalnız eklemeli | "Her yazma denetime" kuralı tek yerde, unutulamaz |
@@ -63,9 +63,14 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-056 | 2026-12-09 | 02-belge-altyapisi | Numara ilk gönderimde verilir, yeniden gönderimde korunur; seri kuruluş + önek + yıl (kuruluş saat diliminde), INSERT…ON CONFLICT ile atomik; biçim ÖNEK-YYYY-NNNN | Taslak silinince boşluk olmaz; çakışma olmaz |
 | D-057 | 2026-12-09 | 02-belge-altyapisi | Belge geçmişi ayrı tablo değil, denetim kaydından (belge + gövde satırı alan farkları) | Tek kaynak |
 | D-058 | 2026-12-09 | 02-belge-altyapisi | Belge olayları `<tür>.submitted/approved/returned/cancelled` otomatik yayınlanır; tür izinleri manifestte açık veya `<tür>.write/.approve`; `contract.approve` eklendi | Manifest tek kaynak |
-| D-059 | 2026-12-09 | 02-belge-altyapisi | Excel'den gelen kayıtlar taslak belge olarak oluşur; geçmiş hakedişlerin topluca onaylanması 04-onay-akisi'nde karara bağlanır | Onay kuralları henüz yok |
 | D-060 | 2026-12-09 | 03-dosya-deposu | Dosyalar içerik adresli saklanır (`{org}/{sha[:2]}/{sha}`); aynı hedefe aynı sha256 yeniden yüklenirse mevcut ek döner; bayt, son referans silinip işlem commit edilince arka planda silinir | Tekrar yok, yarım işlemde veri kaybı yok |
 | D-061 | 2026-12-09 | 03-dosya-deposu | Belge eki hakları belgeyi izler (okuma = belge okuma, yükleme = belge yazma); ek her durumda eklenebilir, yalnız taslakta silinebilir; belgesiz proje dosyaları `core.files.read/write` ister | Onaylı belgenin kanıtı silinmez |
 | D-062 | 2026-12-09 | 03-dosya-deposu | Kabul edilen türler sihirli baytla doğrulanır: pdf, jpeg, png, webp, xlsx, docx, csv, txt; uzantı içerikle uyuşmalı; üst sınır 25 MB (`BUILDOWL_MAX_UPLOAD_MB`); HEIC Faz 8'e | Yürütülebilir dosya ve sahte uzantı engeli |
 | D-063 | 2026-12-09 | 03-dosya-deposu | Fotoğraf: EXIF yönü düzeltilir, 400 px JPEG küçük resim; çekim zamanı ofsetsizse org saat diliminde okunup UTC'ye çevrilir; GPS 6 haneli Decimal | Saha fotoğrafı tarih/konum kanıtı |
 | D-064 | 2026-12-09 | 03-dosya-deposu | Depo `BUILDOWL_STORAGE=local|s3|memory` (varsayılan local, `data/files`); S3 kimliği yalnız AWS_* ortam değişkenlerinden; S3'te indirme süreli imzalı URL (307) | Gizli bilgi repoya girmez; sunucu bant genişliği |
+| D-065 | 2026-12-09 | 04-onay-akisi | Onay kuralı = belge türü + sıra + rol + tutar aralığı (`alt < tutar <= üst`, boş = sınırsız); aynı sıradaki roller tek adımdır (biri yeter); adımlar gönderimde kurallardan planlanır, sonraki kural değişikliği bekleyen belgeyi etkilemez; kural yoksa tek adım: türün onay izni | Limit "X'e kadar" anlamında; işlemdeki belge kararlı |
+| D-066 | 2026-12-09 | 04-onay-akisi | Onay tutarı: hakedişte brüt hakediş tutarı (KDV hariç, calc), sözleşmede sözleşme bedeli; gönderimde `core_document.amount`'a yazılır; tutar sınırlı kuralı olan türde tutarsız gönderim reddedilir | Limitler iş hacmine göre; sessiz atlama yok |
+| D-067 | 2026-12-09 | 04-onay-akisi | Görev ayrılığı: hazırlayan (oluşturan/gönderen) ve aynı turda adım onaylamış kişi karar veremez; onay adlı kullanıcı ister; ret gerekçesi zorunlu, turu kapatır, yeniden gönderim yeni tur açar | hazırlayan ≠ onaylayan; ödeyen kuralı finance'te `participants()` ile |
+| D-068 | 2026-12-09 | 04-onay-akisi | Onaylayan hem adımın rolünü (org geneli veya projede) hem türün onay iznini taşımalı; ara onaylar olay yayınlamaz, yalnız son onay `<tür>.approved` | Rol kural, izin yetki denetimi; modüller yarım onaya tepki vermez |
+| D-069 | 2026-12-09 | 04-onay-akisi | Kuralları `core.approvals.manage` (admin) yönetir; tür bazında tüm kurallar birlikte değiştirilir; bilinmeyen rol/tür reddedilir | Basit, denetlenebilir |
+| D-070 | 2026-12-09 | 04-onay-akisi | Excel geçmişi `import-xlsx --approve` ile onaylı kaydedilir (`documents.import_approved`: onay izni gerekir, akış ve olay yok, not "imported from Excel"); varsayılan taslak | Geçmiş hakediş zaten ödenmiş; finance mükerrer borç açmaz |

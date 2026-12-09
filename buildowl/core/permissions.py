@@ -32,6 +32,7 @@ AMOUNTS_READ = "core.amounts.read"
 USERS_MANAGE = "core.users.manage"
 FILES_READ = "core.files.read"
 FILES_WRITE = "core.files.write"
+APPROVALS_MANAGE = "core.approvals.manage"
 CORE_PERMISSIONS: tuple[Permission, ...] = (
     # Monetary fields (contract price, payments ...) are hidden without it (site role).
     Permission(
@@ -44,6 +45,7 @@ CORE_PERMISSIONS: tuple[Permission, ...] = (
         roles=("viewer", "editor", "approver", "finance", "purchasing", "site", "admin"),
     ),
     Permission(FILES_WRITE, roles=("editor", "finance", "purchasing", "site", "admin")),
+    Permission(APPROVALS_MANAGE, roles=("admin",)),
 )
 
 

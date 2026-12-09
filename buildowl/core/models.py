@@ -11,6 +11,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     ForeignKey,
     Index,
     Numeric,
@@ -260,6 +261,8 @@ class Document(OrgScoped, Base):
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cancelled_at: Mapped[datetime | None]
     status_note: Mapped[str | None] = mapped_column(Text)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))  # approval amount at submit
+    approval_round: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class NumberSeries(Base):
@@ -333,3 +336,46 @@ class Attachment(OrgScoped, Base):
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class ApprovalRule(OrgScoped, Base):
+    """One approval step of a document type, required when the document amount is in range.
+
+    A rule applies when `min_amount < amount <= max_amount` (NULL = unbounded). Rules with the
+    same `sequence` form one step any of their roles can decide; steps run in sequence order."""
+
+    __tablename__ = "core_approval_rule"
+    __table_args__ = (
+        UniqueConstraint("org_id", "doc_type", "sequence", "role_id"),
+        CheckConstraint("sequence > 0", name="sequence_positive"),
+        CheckConstraint(
+            "min_amount IS NULL OR max_amount IS NULL OR min_amount < max_amount",
+            name="amount_range",
+        ),
+    )
+
+    doc_type: Mapped[str] = mapped_column(String(64))
+    sequence: Mapped[int]
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_role.id", ondelete="RESTRICT"))
+    min_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    max_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+
+
+class ApprovalStep(OrgScoped, Base):
+    """A step of one submission (`round`) of a document, planned from the rules at submit.
+
+    `role_ids` empty = any holder of the type's approve permission."""
+
+    __tablename__ = "core_approval_step"
+    __table_args__ = (UniqueConstraint("document_id", "round", "sequence"),)
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_document.id", ondelete="RESTRICT"), index=True
+    )
+    round: Mapped[int]
+    sequence: Mapped[int]
+    role_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid), default=list)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    decided_at: Mapped[datetime | None]
+    note: Mapped[str | None] = mapped_column(Text)
