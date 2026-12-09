@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import (
@@ -33,7 +33,13 @@ from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import mask_amounts
 from buildowl.modules.contract import events
 from buildowl.modules.contract.models import Claim, Contract
-from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate, ContractSummaryOut
+from buildowl.modules.contract.schemas import (
+    ClaimCreate,
+    ContractCreate,
+    ContractFilter,
+    ContractSummaryOut,
+    ContractUpdate,
+)
 
 RATE_KEYS = ("retention", "overhead", "vat", "withholding", "stamp")
 CONTRACT_DOC = "contract.contract"
@@ -98,33 +104,187 @@ def _result(claim: Claim) -> ClaimResult:
     )
 
 
-async def create_contract(
-    session: AsyncSession, ctx: ServiceContext, data: ContractCreate
-) -> Contract:
-    require(ctx, "contract.write", data.project_id)
-    project = await session.get(Project, data.project_id)
-    party = await session.get(Party, data.party_id)
-    unit = await session.get(CostCode, data.unit_id) if data.unit_id else None
+class DuplicateNumber(ValueError):
+    """Another contract of the project already has this number."""
+
+
+class HasClaims(ValueError):
+    """A contract with live (not cancelled) claims cannot be corrected (D-076)."""
+
+
+async def _check_refs(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, party_id: uuid.UUID,
+    unit_id: uuid.UUID | None,
+) -> None:  # fmt: skip
+    project = await session.get(Project, project_id)
+    party = await session.get(Party, party_id)
+    unit = await session.get(CostCode, unit_id) if unit_id else None
     for record in (project, party, unit):
         if record is not None:
             check_org(ctx, record.org_id)
-    if project is None or party is None or (data.unit_id and unit is None):
+    if project is None or party is None or (unit_id and unit is None):
         raise NotFound("project, party or unit not found")
+
+
+async def _check_number(
+    session: AsyncSession, project_id: uuid.UUID, number: str, own: uuid.UUID | None = None
+) -> None:
+    query = select(Contract.id).where(Contract.project_id == project_id, Contract.number == number)
+    if own is not None:
+        query = query.where(Contract.id != own)
+    if await session.scalar(query) is not None:
+        raise DuplicateNumber(number)
+
+
+async def _insert_contract(
+    session: AsyncSession, ctx: ServiceContext, data: ContractCreate
+) -> Contract:
+    require(ctx, "contract.write", data.project_id)
+    await _check_refs(session, ctx, data.project_id, data.party_id, data.unit_id)
+    await _check_number(session, data.project_id, data.number)
     contract = Contract(org_id=ctx.org_id, **data.model_dump())
     with ctx.acting():
         session.add(contract)
         await session.flush()
+    return contract
+
+
+async def create_contract(
+    session: AsyncSession, ctx: ServiceContext, data: ContractCreate
+) -> Contract:
+    contract = await _insert_contract(session, ctx, data)
+    with ctx.acting():
         await documents.create_document(
             session, ctx, CONTRACT_DOC, contract.id, contract.project_id
         )
-        await _publish(
-            session,
-            ctx,
-            events.CONTRACT_CREATED,
-            contract.project_id,
-            contract_id=str(contract.id),
-        )
+    await _publish(
+        session, ctx, events.CONTRACT_CREATED, contract.project_id, contract_id=str(contract.id)
+    )
     return contract
+
+
+async def get_contract(
+    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID
+) -> tuple[Contract, Document]:
+    contract = await _get_contract(session, ctx, contract_id, "contract.read")
+    return contract, await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+
+
+def _readable_projects(ctx: ServiceContext) -> list[uuid.UUID] | None:
+    """None = every project (org-wide permission)."""
+    if ctx.can("contract.read"):
+        return None
+    return [pid for pid, perms in ctx.project_permissions.items() if "contract.read" in perms]
+
+
+async def list_contracts(
+    session: AsyncSession,
+    ctx: ServiceContext,
+    filters: ContractFilter,
+    *,
+    after: tuple[datetime, uuid.UUID] | None = None,
+    limit: int = 50,
+) -> list[tuple[Contract, Document, datetime]]:
+    """Contracts with their document, newest change (contract or document) first.
+
+    `after` is the (changed_at, id) of the last row of the previous page."""
+    changed = func.greatest(Contract.updated_at, Document.updated_at).label("changed_at")
+    query = (
+        select(Contract, Document, changed)
+        .join(
+            Document,
+            (Document.entity_id == Contract.id) & (Document.doc_type == CONTRACT_DOC),
+        )
+        .where(Contract.org_id == ctx.org_id)
+    )
+    if filters.project_id is not None:
+        require(ctx, "contract.read", filters.project_id)
+        query = query.where(Contract.project_id == filters.project_id)
+    else:
+        projects = _readable_projects(ctx)
+        if projects is not None:
+            query = query.where(Contract.project_id.in_(projects))
+    if filters.party_id is not None:
+        query = query.where(Contract.party_id == filters.party_id)
+    if filters.unit_id is not None:
+        query = query.where(Contract.unit_id == filters.unit_id)
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    if filters.updated_after is not None:
+        query = query.where(changed > filters.updated_after)
+    if after is not None:
+        query = query.where(
+            (changed < after[0]) | ((changed == after[0]) & (Contract.id < after[1]))
+        )
+    query = query.order_by(changed.desc(), Contract.id.desc()).limit(limit)
+    return [(c, d, at) for c, d, at in (await session.execute(query)).all()]
+
+
+async def update_contract(
+    session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID, data: ContractUpdate
+) -> Contract:
+    """Change a draft contract (only fields that were sent)."""
+    contract = await _get_contract(session, ctx, contract_id, "contract.write")
+    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    documents.ensure_editable(doc)
+    changes = data.model_dump(exclude_unset=True)
+    party_id = changes.get("party_id", contract.party_id)
+    unit_id = changes.get("unit_id", contract.unit_id)
+    await _check_refs(session, ctx, contract.project_id, party_id, unit_id)
+    if "number" in changes:
+        await _check_number(session, contract.project_id, changes["number"], contract.id)
+    with ctx.acting():
+        for name, value in changes.items():
+            setattr(contract, name, value)
+        await session.flush()
+    return contract
+
+
+async def correct_contract(
+    session: AsyncSession,
+    ctx: ServiceContext,
+    contract_id: uuid.UUID,
+    changes: ContractUpdate,
+    reason: str,
+) -> tuple[Contract, Document]:
+    """Correction = cancel + new draft linked to the old one (D-076).
+
+    The new contract copies the old one with `changes` applied; without a new number it gets
+    `<number>/R<n>` (contract numbers are unique per project, cancelled ones included)."""
+    old = await _get_contract(session, ctx, contract_id, "contract.write")
+    old_doc = await documents.get_document(session, ctx, CONTRACT_DOC, old.id)
+    live_claims = await session.scalar(
+        select(func.count())
+        .select_from(Claim)
+        .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+        .where(Claim.contract_id == old.id, Document.status != documents.Status.CANCELLED)
+    )
+    if live_claims:
+        raise HasClaims(str(old.id))
+    data = {f: getattr(old, f) for f in ContractCreate.model_fields} | changes.model_dump(
+        exclude_unset=True
+    )
+    if "number" not in changes.model_fields_set:
+        data["number"] = await _revision_number(session, old)
+    new = await _insert_contract(session, ctx, ContractCreate.model_validate(data))
+    new_doc = await documents.correct(session, ctx, old_doc, new.id, reason)
+    await _publish(session, ctx, events.CONTRACT_CREATED, new.project_id, contract_id=str(new.id))
+    return new, new_doc
+
+
+async def _revision_number(session: AsyncSession, old: Contract) -> str:
+    base = old.number.split("/R")[0]
+    taken = set(
+        await session.scalars(
+            select(Contract.number).where(
+                Contract.project_id == old.project_id, Contract.number.like(f"{base}/R%")
+            )
+        )
+    )
+    n = 1
+    while f"{base}/R{n}" in taken:
+        n += 1
+    return f"{base}/R{n}"
 
 
 async def record_claim(

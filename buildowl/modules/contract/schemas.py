@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from buildowl.calc import DurationStatus, WarningCode
 from buildowl.core.permissions import AMOUNT
@@ -51,6 +51,69 @@ class ContractCreate(_Input):
     vat_rate: Rate | None = None
     withholding_rate: Rate | None = None
     stamp_rate: Rate | None = None
+
+
+class ContractUpdate(_Input):
+    """Draft change: only the fields sent are applied (project cannot change)."""
+
+    number: Annotated[str, Field(min_length=1, max_length=32)] | None = None
+    party_id: uuid.UUID | None = None
+    unit_id: uuid.UUID | None = None
+    contract_date: date | None = None
+    site_handover_date: date | None = None
+    end_date: date | None = None
+    amount: Money | None = None
+    extra_work: Money | None = None
+    advance: Money | None = None
+    barter_amount: Money | None = None
+    special_terms: str | None = None
+    retention_rate: Rate | None = None
+    overhead_rate: Rate | None = None
+    vat_rate: Rate | None = None
+    withholding_rate: Rate | None = None
+    stamp_rate: Rate | None = None
+
+    @model_validator(mode="after")
+    def _required_not_null(self) -> ContractUpdate:
+        for name in ("number", "party_id", "amount", "extra_work", "advance", "barter_amount"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
+class ContractFilter(BaseModel):
+    project_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    unit_id: uuid.UUID | None = None
+    status: Literal["draft", "pending", "approved", "cancelled"] | None = None
+    updated_after: datetime | None = None
+
+
+class ContractOut(BaseModel):
+    """A contract row; money is None without core.amounts.read."""
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    number: str
+    party_id: uuid.UUID
+    unit_id: uuid.UUID | None
+    contract_date: date | None
+    site_handover_date: date | None
+    end_date: date | None
+    amount: AmountOut
+    extra_work: AmountOut
+    advance: AmountOut
+    barter_amount: AmountOut
+    special_terms: str | None
+    retention_rate: Decimal | None
+    overhead_rate: Decimal | None
+    vat_rate: Decimal | None
+    withholding_rate: Decimal | None
+    stamp_rate: Decimal | None
+    document_id: uuid.UUID
+    number_series: str | None  # document number, e.g. SOZ-2026-0001
+    status: str
+    changed_at: datetime
 
 
 class ClaimCreate(_Input):

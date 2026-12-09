@@ -14,6 +14,7 @@ import asyncpg  # pyright: ignore[reportMissingTypeStubs]
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,3 +74,27 @@ async def session(test_database: str) -> AsyncIterator[AsyncSession]:
             yield s
         await trans.rollback()
     await engine.dispose()
+
+
+@pytest.fixture
+async def api(session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    """HTTP client on the app, sharing the test session (rolled back after the test)."""
+    from buildowl.app import create_app
+    from buildowl.core.api.deps import get_session
+    from buildowl.core.storage import MemoryStore
+
+    app = create_app(store=MemoryStore())
+
+    async def override() -> AsyncIterator[AsyncSession]:
+        yield session
+        await session.flush()
+
+    app.dependency_overrides[get_session] = override
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as client:
+        yield client
+
+
+async def login(client: AsyncClient, email: str, password: str = "uzun-ve-guclu-parola") -> None:
+    await client.post("/api/v1/auth/logout")
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text

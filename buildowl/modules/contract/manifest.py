@@ -32,4 +32,5 @@ MANIFEST = Manifest(
         ),
     ),
     publishes=(events.CONTRACT_CREATED, events.CLAIM_RECORDED),
+    router="buildowl.modules.contract.api:router",
 )

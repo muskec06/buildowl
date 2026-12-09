@@ -18,6 +18,12 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    -m "<ad> ..."` (tek zincir; env.py modül modellerini manifestten bulur).
 4. **Servis** (`service.py`): dışarıya açık tek arayüz; yetki denetimi burada; tutarlar `calc`'tan.
    Başka modülün tablosuna/iç koduna dokunma: onun `service`'ini çağır veya olayını dinle.
+4b. **API** (`api.py`): `router = APIRouter(prefix="/api/v1/<ad>")`, manifestte
+   `router="buildowl.modules.<ad>.api:router"`; kapalı modülde uçlar 404 döner. Listeler
+   `Page[T]` + `encode_cursor/decode_cursor` + `updated_after`; yazma uçları `IdempotencyDep` ile
+   `await idem.remember(status, yanıt)`; hatalar domain istisnası (kodlar `core/api/common.ERRORS`).
+   Onay/ret/iptal/yorum/geçmiş ortak `/api/v1/documents/{id}` uçlarındadır; modül yalnız
+   oluştur, taslağı düzenle, onaya gönder (onay tutarıyla) ve düzeltme uçlarını yazar.
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

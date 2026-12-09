@@ -104,6 +104,7 @@ class Manifest:
     assistant_tools: tuple[AssistantTool, ...] = ()
     publishes: tuple[str, ...] = ()
     subscriptions: tuple[Subscription, ...] = ()
+    router: str = ""  # "package.module:router" (FastAPI APIRouter), mounted when enabled
     package: str = field(default="", compare=False)
 
     def validate(self) -> None:
