@@ -88,6 +88,7 @@ MANIFEST = Manifest(
     ),
     provides=(
         Provider("finance.payment_targets", "buildowl.modules.contract.service:payment_targets"),
+        Provider("finance.claim_payables", "buildowl.modules.contract.service:claim_payables"),
     ),
     router="buildowl.modules.contract.api:router",
 )

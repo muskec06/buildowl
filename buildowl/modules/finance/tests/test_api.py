@@ -84,3 +84,14 @@ async def test_cheque_endpoints(api: AsyncClient, actors: dict[str, Any]) -> Non
     assert (await api.get("/api/v1/finance/cheques", params={"overdue": True})).json()[
         "items"
     ] == []
+
+
+async def test_cash_flow_endpoints(api: AsyncClient, actors: dict[str, Any]) -> None:
+    await login(api, "admin@example.com")
+    params = {"project_id": str(actors["project"].id)}
+    flow = (await api.get("/api/v1/finance/cash-flow", params=params)).json()
+    assert (flow["months"], flow["total"], flow["open_debt"]) == ([], "0.00", "0.00")
+    book = await api.get("/api/v1/finance/cash-flow.xlsx", params=params | {"lang": "en"})
+    assert book.status_code == 200 and book.content[:2] == b"PK"
+    await login(api, "pm@example.com")  # no finance permission
+    assert (await api.get("/api/v1/finance/cash-flow", params=params)).status_code == 403

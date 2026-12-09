@@ -185,3 +185,30 @@ class ChequeOut(BaseModel):
     overdue: bool
     next_statuses: list[ChequeStatus]
     changed_at: datetime
+
+
+# --- cash flow -------------------------------------------------------------------------
+
+
+class CashFlowQuery(BaseModel):
+    project_id: uuid.UUID
+    date_from: date | None = None
+    date_to: date | None = None
+
+
+class CashMonthOut(BaseModel):
+    month: date  # last day of the month
+    paid: AmountOut
+    scheduled: AmountOut
+    total: AmountOut
+    cumulative: AmountOut
+
+
+class CashFlowOut(BaseModel):
+    project_id: uuid.UUID
+    opening: AmountOut
+    months: list[CashMonthOut]
+    paid: AmountOut
+    scheduled: AmountOut
+    total: AmountOut
+    open_debt: AmountOut

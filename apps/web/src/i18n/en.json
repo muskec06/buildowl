@@ -315,5 +315,14 @@
   "widget.contract.report": "Tracking list (Excel)",
   "list.export": "Excel",
   "finance.title": "Finance",
-  "finance.doc.payment": "Payment"
+  "finance.doc.payment": "Payment",
+  "finance.cashflow.title": "Cash flow",
+  "finance.cashflow.month": "Month",
+  "finance.cashflow.paid": "Paid",
+  "finance.cashflow.scheduled": "Scheduled",
+  "finance.cashflow.total": "Total",
+  "finance.cashflow.cumulative": "Cumulative",
+  "finance.cashflow.opening": "Brought forward",
+  "finance.cashflow.open_debt": "Unpaid claim debt",
+  "widget.finance.cashflow": "Cash flow"
 }

@@ -628,3 +628,27 @@ async def payment_targets(
                 due=money(contract.advance), live=contract_status != documents.Status.CANCELLED,
             )  # fmt: skip
     return found
+
+
+async def claim_payables(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> dict[uuid.UUID, Decimal]:
+    """Provider `finance.claim_payables`: payable (VAT included) of every approved claim of
+    the project whose contract is not cancelled, by claim id."""
+    contract_doc = Document.__table__.alias("contract_doc")
+    rows = await session.execute(
+        select(Claim.id, Claim.payable)
+        .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+        .join(
+            contract_doc,
+            (contract_doc.c.entity_id == Claim.contract_id)
+            & (contract_doc.c.doc_type == CONTRACT_DOC),
+        )
+        .where(
+            Claim.org_id == ctx.org_id,
+            Claim.project_id == project_id,
+            Document.status == documents.Status.APPROVED,
+            contract_doc.c.status != documents.Status.CANCELLED,
+        )
+    )
+    return {claim_id: money(payable) for claim_id, payable in rows.all()}

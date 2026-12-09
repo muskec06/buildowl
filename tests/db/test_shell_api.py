@@ -55,6 +55,7 @@ async def test_shell_widgets_role_default(
         "contract.monthly",
         "contract.by_unit",
         "contract.warnings",
+        "finance.cashflow",
     ]
     assert all(w["default"] for w in widgets)
     assert widgets[0]["size"] == "full" and widgets[1]["size"] == "half"
@@ -65,6 +66,7 @@ async def test_shell_widgets_role_default(
     widgets = (await api.get("/api/v1/shell")).json()["widgets"]
     defaults = {w["key"]: w["default"] for w in widgets}
     assert defaults["contract.totals"] and not defaults["contract.warnings"]
+    assert not defaults["finance.cashflow"]  # finance/admin by default
 
     await create_user(session, project.org_id, email="site2@example.com", display_name="S",
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip

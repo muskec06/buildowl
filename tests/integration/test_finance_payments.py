@@ -14,62 +14,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.core import documents
 from buildowl.core.context import PermissionDenied, ServiceContext
 from buildowl.core.documents import DocumentLocked
-from buildowl.core.models import Party
-from buildowl.core.modules import load_modules, set_module_enabled
+from buildowl.core.modules import set_module_enabled
 from buildowl.core.providers import gather
-from buildowl.core.seed import seed
 from buildowl.modules.contract import service as contract
 from buildowl.modules.contract import summary
-from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate
 from buildowl.modules.finance import service
-from buildowl.modules.finance.schemas import PaymentCreate, PaymentUpdate
+from buildowl.modules.finance.schemas import PaymentUpdate
+from tests.integration.conftest import approve, payment_input
 
 pytestmark = pytest.mark.db
 D = Decimal
 TODAY = date(2026, 12, 9)
-ALL = frozenset({
-    "contract.read", "contract.write", "contract.approve", "contract.claim.write",
-    "contract.claim.approve", "core.amounts.read", "finance.read", "finance.payment.write",
-    "finance.payment.approve",
-})  # fmt: skip
-
-
-@pytest.fixture
-async def env(session: AsyncSession) -> dict[str, Any]:
-    """Approved contract (advance 100 000) with one approved claim (payable 103 552.00)."""
-    load_modules()
-    result = await seed(session)
-    org, project = result.org, result.project
-    party, other = Party(org_id=org.id, name="Örnek Taşeron 1"), Party(org_id=org.id, name="B")
-    session.add_all([party, other])
-    await session.flush()
-    ctx = ServiceContext(org_id=org.id, user_id=uuid.uuid4(), org_permissions=ALL)
-    k = await contract.create_contract(
-        session, ctx,
-        ContractCreate(project_id=project.id, number="1", party_id=party.id,
-                       amount=D("1000000.00"), advance=D("100000.00")),
-    )  # fmt: skip
-    claim = await contract.record_claim(
-        session, ctx, k.id, ClaimCreate(period_end=date(2026, 11, 30), gross=D("100000.00"))
-    )
-    for code, entity in (("contract.contract", k.id), ("contract.claim", claim.id)):
-        doc = await documents.get_document(session, ctx, code, entity)
-        await documents.import_approved(session, ctx, doc, "test")
-    return {"org": org, "project": project, "party": party, "other": other, "ctx": ctx,
-            "contract": k, "claim": claim}  # fmt: skip
-
-
-def _payment(env: dict[str, Any], amount: str, *allocations: tuple[str, Any, str]) -> PaymentCreate:
-    return PaymentCreate.model_validate({
-        "project_id": env["project"].id, "party_id": env["party"].id,
-        "payment_date": "2026-12-05", "amount": amount, "method": "transfer",
-        "allocations": [{"kind": k, "target_id": t, "amount": a} for k, t, a in allocations],
-    })  # fmt: skip
-
-
-async def _approve(session: AsyncSession, ctx: ServiceContext, payment_id: uuid.UUID) -> None:
-    doc = await documents.get_document(session, ctx, service.PAYMENT_DOC, payment_id)
-    await documents.import_approved(session, ctx, doc, "test")
 
 
 async def test_allocation_changes_contract_summary(
@@ -83,7 +38,7 @@ async def test_allocation_changes_contract_summary(
 
     payment = await service.create_payment(
         session, ctx,
-        _payment(env, "200000.00", ("claim", claim.id, "60000.00"),
+        payment_input(env, "200000.00", ("claim", claim.id, "60000.00"),
                  ("advance", k.id, "100000.00")),
     )  # fmt: skip
     live = await contract.contract_summary(session, ctx, k.id, TODAY)  # drafts count here
@@ -96,7 +51,7 @@ async def test_allocation_changes_contract_summary(
         return rows[0][2].remaining_debt
 
     assert await project_debt() == D("103552.00")  # approved basis: draft payment left out
-    await _approve(session, ctx, payment.id)
+    await approve(session, ctx, payment.id)
     assert await project_debt() == D("43552.00")
 
     _, _, allocations = await service.get_payment(session, ctx, payment.id)
@@ -111,22 +66,22 @@ async def test_allocation_rules(session: AsyncSession, env: dict[str, Any]) -> N
     ctx, k, claim = env["ctx"], env["contract"], env["claim"]
     with pytest.raises(service.AllocationExceedsPayment):
         await service.create_payment(
-            session, ctx, _payment(env, "10.00", ("claim", claim.id, "10.01"))
+            session, ctx, payment_input(env, "10.00", ("claim", claim.id, "10.01"))
         )
     for bad in (("claim", uuid.uuid4(), "1.00"), ("advance", claim.id, "1.00")):
         with pytest.raises(service.InvalidTarget):
-            await service.create_payment(session, ctx, _payment(env, "10.00", bad))
-    wrong_party = _payment(env, "10.00", ("claim", claim.id, "1.00"))
+            await service.create_payment(session, ctx, payment_input(env, "10.00", bad))
+    wrong_party = payment_input(env, "10.00", ("claim", claim.id, "1.00"))
     wrong_party.party_id = env["other"].id
     with pytest.raises(service.InvalidTarget):
         await service.create_payment(session, ctx, wrong_party)
 
     # over-allocation across payments is a warning, not a refusal
     first = await service.create_payment(
-        session, ctx, _payment(env, "100000.00", ("claim", claim.id, "100000.00"))
+        session, ctx, payment_input(env, "100000.00", ("claim", claim.id, "100000.00"))
     )
     second = await service.create_payment(
-        session, ctx, _payment(env, "20000.00", ("claim", claim.id, "20000.00"))
+        session, ctx, payment_input(env, "20000.00", ("claim", claim.id, "20000.00"))
     )
     _, _, allocations = await service.get_payment(session, ctx, second.id)
     [(_, due, open_, exceeds)] = await service.allocation_status(session, ctx, allocations)
@@ -142,19 +97,19 @@ async def test_allocation_rules(session: AsyncSession, env: dict[str, Any]) -> N
     )  # fmt: skip
     _, _, allocations = await service.get_payment(session, ctx, changed.id)
     assert [(a.kind, a.amount) for a in allocations] == [("advance", D("5.00"))]
-    await _approve(session, ctx, first.id)
+    await approve(session, ctx, first.id)
     with pytest.raises(DocumentLocked):
         await service.update_payment(session, ctx, first.id, PaymentUpdate(amount=D("6.00")))
 
     reader = ServiceContext(org_id=env["org"].id, org_permissions=frozenset({"finance.read"}))
     with pytest.raises(PermissionDenied):
-        await service.create_payment(session, reader, _payment(env, "1.00"))
+        await service.create_payment(session, reader, payment_input(env, "1.00"))
 
 
 async def test_paid_claim_cannot_be_cancelled(session: AsyncSession, env: dict[str, Any]) -> None:
     ctx, claim = env["ctx"], env["claim"]
     payment = await service.create_payment(
-        session, ctx, _payment(env, "1000.00", ("claim", claim.id, "1000.00"))
+        session, ctx, payment_input(env, "1000.00", ("claim", claim.id, "1000.00"))
     )
     claim_doc = await documents.get_document(session, ctx, "contract.claim", claim.id)
     with pytest.raises(service.TargetHasPayments):
@@ -167,7 +122,7 @@ async def test_paid_claim_cannot_be_cancelled(session: AsyncSession, env: dict[s
     assert claim_doc.status == documents.Status.CANCELLED
     with pytest.raises(service.InvalidTarget):  # a cancelled claim takes no payment
         await service.create_payment(
-            session, ctx, _payment(env, "1.00", ("claim", claim.id, "1.00"))
+            session, ctx, payment_input(env, "1.00", ("claim", claim.id, "1.00"))
         )
 
 
@@ -176,9 +131,9 @@ async def test_without_finance_contract_sees_no_payments(
 ) -> None:
     ctx, k = env["ctx"], env["contract"]
     payment = await service.create_payment(
-        session, ctx, _payment(env, "100.00", ("advance", k.id, "100.00"))
+        session, ctx, payment_input(env, "100.00", ("advance", k.id, "100.00"))
     )
-    await _approve(session, ctx, payment.id)
+    await approve(session, ctx, payment.id)
     assert (await contract.contract_summary(session, ctx, k.id, TODAY)).advance_paid == D("100.00")
     await set_module_enabled(session, env["org"].id, "finance", False)
     assert (

@@ -21,3 +21,10 @@ Devir notları: 01, 02, 03 STATUS.md'de (son 3); sonraki fazlarda buraya taşın
 - Çalıştır: uv run pytest -q tests/db/test_backup.py
 - Karar: D-101
 - Açık/sorun: pg_restore 17 → PostgreSQL 16 bozuk (denendi: `transaction_timeout`) → imaj PGDG'den `postgresql-client-16` kurar, kod daha yeni istemciyi reddeder (`check_client`); imajdaki apt adımı burada denenemedi (deb.debian.org engelli; CI `image` işi doğrular); uzak yedek hedefi kullanıcıya sorulacak
+
+### 03-yukseltme — tamam (f209f53)
+- Ne var: `deploy/upgrade.sh <sürüm>` (yedek → imaj → migrate → başlat → sağlık sürümü; başarısızsa boş veritabanına yedekten dönüş + eski imaj), `config.version()` → `/api/v1/health`; api servisinde `/backups`; docs/releases/TEMPLATE.md (+ duyuru metni); KURULUM yükseltme bölümü; Faz 5 adım dosyaları
+- Sonraki adımın kullanacağı: `uv run buildowl new-module finance`; calc `Payment`/`PaymentKind`; contract/summary.py ödemeler boş (finance bağlanacak)
+- Çalıştır: uv run pytest -q tests/test_upgrade.py
+- Karar: D-102
+- Açık/sorun: yerelde gerçek imajlarla denendi (1.0.0→1.1.0 tamam; bilinçli bozuk 1.2.0 → 0012 göçü geri alındı, 1.1.0'a dönüldü); imajdaki PGDG apt adımı burada derlenemedi (CI `image` işi doğrular)

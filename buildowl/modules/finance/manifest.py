@@ -1,6 +1,13 @@
 """finance module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission, Provider, Subscription
+from buildowl.core.registry import (
+    DashboardWidget,
+    DocumentType,
+    Manifest,
+    Permission,
+    Provider,
+    Subscription,
+)
 
 _SERVICE = "buildowl.modules.finance.service"
 
@@ -23,6 +30,9 @@ MANIFEST = Manifest(
             table="finance_payment",
             web_path="/finance/payments/{entity_id}",
         ),
+    ),
+    widgets=(
+        DashboardWidget("finance.cashflow", "finance.read", order=50, roles=("finance", "admin")),
     ),
     subscriptions=(
         # veto: a claim / contract that live payments settle cannot be cancelled (D-103)

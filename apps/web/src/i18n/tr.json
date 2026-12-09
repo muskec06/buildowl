@@ -315,5 +315,14 @@
   "widget.contract.report": "Takip listesi (Excel)",
   "list.export": "Excel",
   "finance.title": "Finans",
-  "finance.doc.payment": "Ödeme"
+  "finance.doc.payment": "Ödeme",
+  "finance.cashflow.title": "Nakit akışı",
+  "finance.cashflow.month": "Ay",
+  "finance.cashflow.paid": "Ödenen",
+  "finance.cashflow.scheduled": "Planlanan",
+  "finance.cashflow.total": "Toplam",
+  "finance.cashflow.cumulative": "Kümülatif",
+  "finance.cashflow.opening": "Devreden",
+  "finance.cashflow.open_debt": "Ödenmemiş hakediş borcu",
+  "widget.finance.cashflow": "Nakit akışı"
 }

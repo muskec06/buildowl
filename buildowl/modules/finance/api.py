@@ -7,9 +7,9 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,11 +27,15 @@ from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
 from buildowl.core.orgtime import local_today
-from buildowl.core.permissions import mask_amounts
-from buildowl.modules.finance import cheques, service
+from buildowl.core.permissions import AMOUNTS_READ, mask_amounts
+from buildowl.core.xlsx import XLSX_MEDIA_TYPE
+from buildowl.modules.finance import cashflow, cheques, service
 from buildowl.modules.finance.models import Cheque, Payment
 from buildowl.modules.finance.schemas import (
     AllocationOut,
+    CashFlowOut,
+    CashFlowQuery,
+    CashMonthOut,
     ChequeCreate,
     ChequeEventOut,
     ChequeFilter,
@@ -222,3 +226,45 @@ async def move_cheque(
 ) -> ChequeDetailOut:  # fmt: skip
     await cheques.move_cheque(session, ctx, cheque_id, data)
     return await idem.remember(200, await _cheque_detail(session, ctx, cheque_id))
+
+
+# --- cash flow -------------------------------------------------------------------------
+
+
+@router.get("/cash-flow")
+async def cash_flow(
+    session: SessionDep, ctx: ContextDep, query: Annotated[CashFlowQuery, Query()]
+) -> CashFlowOut:
+    flow = await cashflow.project_cash_flow(
+        session, ctx, query.project_id, query.date_from, query.date_to
+    )
+    out = CashFlowOut(
+        project_id=query.project_id, opening=flow.opening, paid=flow.paid,
+        scheduled=flow.scheduled, total=flow.total, open_debt=flow.open_debt,
+        months=[CashMonthOut(month=m.month, paid=m.paid, scheduled=m.scheduled, total=m.total,
+                             cumulative=m.cumulative) for m in flow.months],
+    )  # fmt: skip
+    if not ctx.can(AMOUNTS_READ, query.project_id):
+        out = mask_amounts(out, ctx, query.project_id).model_copy(
+            update={"months": [mask_amounts(m, ctx, query.project_id) for m in out.months]}
+        )
+    return out
+
+
+@router.get(
+    "/cash-flow.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "Cash flow workbook"}},
+)
+async def cash_flow_xlsx(
+    session: SessionDep, ctx: ContextDep, query: Annotated[CashFlowQuery, Query()],
+    lang: Literal["tr", "en"] = "tr",
+) -> Response:  # fmt: skip
+    flow = await cashflow.project_cash_flow(
+        session, ctx, query.project_id, query.date_from, query.date_to
+    )
+    data = cashflow.to_xlsx(flow, amounts=ctx.can(AMOUNTS_READ, query.project_id), locale=lang)
+    return Response(
+        data, media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="nakit-akisi.xlsx"'},
+    )  # fmt: skip

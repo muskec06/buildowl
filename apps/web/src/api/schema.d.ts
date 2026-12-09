@@ -633,6 +633,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cash Flow */
+        get: operations["cash_flow_api_v1_finance_cash_flow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/cash-flow.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cash Flow Xlsx */
+        get: operations["cash_flow_xlsx_api_v1_finance_cash_flow_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/cheques": {
         parameters: {
             query?: never;
@@ -995,6 +1029,42 @@ export interface components {
             file: string;
             /** Project Id */
             project_id?: string | null;
+        };
+        /** CashFlowOut */
+        CashFlowOut: {
+            /** Months */
+            months: components["schemas"]["CashMonthOut"][];
+            /** Open Debt */
+            open_debt: string | null;
+            /** Opening */
+            opening: string | null;
+            /** Paid */
+            paid: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Scheduled */
+            scheduled: string | null;
+            /** Total */
+            total: string | null;
+        };
+        /** CashMonthOut */
+        CashMonthOut: {
+            /** Cumulative */
+            cumulative: string | null;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Paid */
+            paid: string | null;
+            /** Scheduled */
+            scheduled: string | null;
+            /** Total */
+            total: string | null;
         };
         /**
          * ChequeCreate
@@ -3564,6 +3634,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cash_flow_api_v1_finance_cash_flow_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashFlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cash_flow_xlsx_api_v1_finance_cash_flow_xlsx_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                lang?: "tr" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cash flow workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */
