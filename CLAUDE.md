@@ -111,4 +111,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 2 — Contract API (Faz 1 tamam, 2026-12-09). Faz 2'nin son adımı (03-ozet) Faz 3 adım dosyalarını yazar.
+Faz 3 — Web temel (Faz 2 tamam, 2026-12-09). 01'de bileşen vitrini kullanıcı onayına sunulur; Faz 3'ün son adımı (07) Faz 4 adım dosyalarını yazar.

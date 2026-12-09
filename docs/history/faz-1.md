@@ -39,3 +39,10 @@
 - Çalıştır: uv run pytest -q tests/db/test_approvals.py
 - Karar: D-065..D-070 (D-059 kapandı; D-023/D-059 arşive taşındı)
 - Açık/sorun: onay hataları (SegregationOfDuties, NotEligible, AmountRequired) için HTTP eşlemesi Faz 2 API'de; GitHub Actions faturalandırma
+
+### 05-bildirim — tamam (69043b7)
+- Ne var: core/notifications.py (`notify`, `NotificationChannel`, `register_channel`, `list_for_user`, `mark_read`, `preferences`, `set_preference`), core/i18n (tr/en, `translate`), core/api/notifications.py, olay yolu `*.<sonek>`, approvals `eligible_users`, `STEP_READY`; göç 0008; Faz 2 adım dosyaları, Faz 1 raporu
+- Sonraki adımın kullanacağı: imleç kalıbı `notifications._encode/_decode` ortak API'ye taşınabilir; test senaryosu `tests/db/approval_fixtures.py` (`actors`, `submitted`)
+- Çalıştır: uv run pytest -q tests/db/test_notifications.py
+- Karar: D-071..D-074
+- Açık/sorun: e-posta kanalı (SMTP dış hizmet kararı); GitHub Actions faturalandırma
