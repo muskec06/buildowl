@@ -59,7 +59,7 @@ function renderAt(path: string) {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
         <ToastProvider>
-          <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje" }]}>
+          <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions: ["contract.read", "contract.write"] }]}>
             <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route path="/contract/*" element={<ContractRoutes />} />
@@ -127,8 +127,7 @@ describe("contract detail", () => {
     expect(screen.getByText("Hakedişler sözleşme bedelini aşıyor")).toBeTruthy();
     expect(screen.getByText("%25,00")).toBeTruthy();
     const toolbar = screen.getByRole("toolbar", { name: "Belge işlemleri" });
-    // edit arrives with the form (04b): only submit and cancel are offered for now
-    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Onaya gönder", "İptal et"]);
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et"]);
     expect(await screen.findByText("HAK-2026-0003")).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Bağlam" })).toBeTruthy();
   });

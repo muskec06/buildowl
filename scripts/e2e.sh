@@ -9,6 +9,7 @@ export BUILDOWL_DATABASE_URL="postgresql+asyncpg://buildowl:buildowl@localhost:5
 export BUILDOWL_COOKIE_SECURE=0
 export E2E_EMAIL=e2e@example.com
 export E2E_PASSWORD="e2e-uzun-ve-guclu-parola"
+export E2E_APPROVER=e2e-onay@example.com
 LOG="${TMPDIR:-/tmp}/buildowl-e2e"
 mkdir -p "$LOG"
 
@@ -18,6 +19,11 @@ uv run buildowl migrate >"$LOG/migrate.log" 2>&1
 uv run buildowl seed >"$LOG/seed.log" 2>&1
 BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_EMAIL" --name "E2E Kullanıcı" \
   >"$LOG/user.log" 2>&1
+BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_APPROVER" --name "E2E Onaycı" \
+  >>"$LOG/user.log" 2>&1
+# Fictional company card for the contract form (party management UI comes later).
+PGPASSWORD=buildowl psql -q -h localhost -U buildowl "$DB" -c \
+  "INSERT INTO core_party (id, org_id, name, roles) SELECT gen_random_uuid(), id, 'Örnek Taşeron E2E', '{subcontractor}' FROM core_org;"
 
 (cd apps/web && pnpm build >"$LOG/build.log" 2>&1)
 
@@ -33,4 +39,7 @@ for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/; do
   for _ in $(seq 60); do curl -fs -o /dev/null "$url" && break; sleep 0.5; done
 done
 
-E2E_URL=http://127.0.0.1:4173 node apps/web/e2e/shell.e2e.mjs
+for test in apps/web/e2e/*.e2e.mjs; do
+  echo "# $test"
+  E2E_URL=http://127.0.0.1:4173 node "$test"
+done

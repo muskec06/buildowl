@@ -26,6 +26,8 @@ export interface FormOptions {
   readOnly?: boolean;
   /** Domain error codes that belong to a field, e.g. `{ duplicate_number: "number" }`. */
   codeFields?: Record<string, string>;
+  /** Server field paths start with this (e.g. "changes." for a correction body); it is removed. */
+  serverPrefix?: string;
 }
 
 /**
@@ -76,7 +78,12 @@ export function useForm<S extends z.ZodObject>(schema: S, initial: z.input<S>, o
     if (error instanceof ApiError) {
       const fields = Object.entries(error.fields);
       if (fields.length > 0) {
-        setErrors(Object.fromEntries(fields.map(([f, type]) => [f, SERVER_TYPES[type] ?? "form.invalid"])));
+        const prefix = options.serverPrefix ?? "";
+        setErrors(
+          Object.fromEntries(
+            fields.map(([f, type]) => [f.startsWith(prefix) ? f.slice(prefix.length) : f, SERVER_TYPES[type] ?? "form.invalid"]),
+          ),
+        );
         return;
       }
       const field = options.codeFields?.[error.code];

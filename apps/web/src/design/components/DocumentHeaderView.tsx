@@ -64,7 +64,10 @@ export function DocumentHeaderView({
   busy,
   error,
   headingLevel = 1,
+  direct = [],
 }: {
+  /** Actions performed without the text dialog (e.g. correct opens the module's own page). */
+  direct?: DocumentAction[];
   headingLevel?: 1 | 2;
   title: string;
   document: HeaderDocument;
@@ -80,7 +83,7 @@ export function DocumentHeaderView({
   const available = ORDER.filter((a) => document.actions.includes(a));
 
   function start(action: DocumentAction) {
-    if (TEXT[action]) {
+    if (TEXT[action] && !direct.includes(action)) {
       setText("");
       setAsking(action);
     } else void onAction(action);

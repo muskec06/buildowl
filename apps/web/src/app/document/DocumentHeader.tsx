@@ -12,6 +12,8 @@ export interface ModuleActions {
   onEdit?: () => void;
   onSubmit?: (idempotencyKey: string) => Promise<DocumentOut>;
   onCorrect?: (reason: string, idempotencyKey: string) => Promise<unknown>;
+  /** Correction has its own page (reason + changes): the button navigates instead of asking. */
+  onCorrectPage?: () => void;
 }
 
 /**
@@ -62,7 +64,7 @@ export function DocumentHeader({
 
   const allowed = document.actions.filter(
     (a) =>
-      (a !== "edit" || module.onEdit) && (a !== "submit" || module.onSubmit) && (a !== "correct" || module.onCorrect),
+      (a !== "edit" || module.onEdit) && (a !== "submit" || module.onSubmit) && (a !== "correct" || module.onCorrect || module.onCorrectPage),
   );
   const error = run.error ? tx(`error.${run.error instanceof ApiError ? run.error.code : "network"}`) : null;
 
@@ -74,10 +76,12 @@ export function DocumentHeader({
         status: document.status as "draft" | "pending" | "approved" | "cancelled",
         actions: allowed,
       }}
+      direct={module.onCorrectPage ? ["correct"] : []}
       busy={run.isPending ? run.variables.action : null}
       error={error}
       onAction={(action, text) => {
         if (action === "edit") return module.onEdit?.();
+        if (action === "correct" && module.onCorrectPage) return module.onCorrectPage();
         run.reset();
         return run.mutateAsync({ action, text }).then(
           () => true,

@@ -76,7 +76,7 @@ function Authenticated() {
     );
   }
   return (
-    <ProjectProvider projects={shell.data.projects}>
+    <ProjectProvider projects={shell.data.projects} permissions={shell.data.permissions}>
       <RouterProvider router={routes(me.data, shell.data)} />
     </ProjectProvider>
   );

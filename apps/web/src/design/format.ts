@@ -144,3 +144,19 @@ export function dateInputText(isoDate: string, locale: Locale): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-");
   return [d, m, y].join(locale === "tr" ? "." : "/");
 }
+
+/** Move the decimal point: shiftDecimal("0.009480", 2) = "0.948", shiftDecimal("5", -2) = "0.05". */
+export function shiftDecimal(value: string, places: number): string {
+  const { negative, int, frac } = parts(value);
+  const digits = int + frac;
+  let point = int.length + places;
+  let padded = digits;
+  if (point <= 0) {
+    padded = "0".repeat(1 - point) + digits;
+    point = 1;
+  } else if (point > digits.length) padded = digits.padEnd(point, "0");
+  const head = padded.slice(0, point).replace(/^0+(?=\d)/, "");
+  const tail = padded.slice(point).replace(/0+$/, "");
+  const zero = /^0+$/.test(head + tail);
+  return `${negative && !zero ? "-" : ""}${head}${tail ? `.${tail}` : ""}`;
+}

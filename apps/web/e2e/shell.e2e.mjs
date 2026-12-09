@@ -32,7 +32,7 @@ try {
   check(true, "command palette navigates to /contract");
 
   await page.getByRole("button", { name: /^Bildirimler/ }).click();
-  await page.getByText("Bildirim yok").waitFor();
+  await page.getByRole("button", { name: "Tümünü okundu yap" }).or(page.getByText("Bildirim yok")).waitFor();
   check(true, "notification popover opens");
   await page.keyboard.press("Escape");
 

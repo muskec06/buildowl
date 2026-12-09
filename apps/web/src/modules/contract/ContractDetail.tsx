@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call, type Schemas } from "@/api/client";
 import { ContextPanel } from "@/app/ContextPanel";
@@ -141,6 +141,7 @@ export function ContractDetail() {
   const { id = "" } = useParams();
   const { t } = useI18n();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const parties = useParties();
   const units = useCostCodes();
   const detail = useQuery({
@@ -175,6 +176,8 @@ export function ContractDetail() {
           title={title}
           document={document}
           onChanged={() => void refresh()}
+          onEdit={() => navigate(`/contract/${id}/edit`)}
+          onCorrectPage={() => navigate(`/contract/${id}/correct`)}
           onSubmit={(key) =>
             call(
               api.POST("/api/v1/contract/contracts/{contract_id}/submit", {

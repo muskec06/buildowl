@@ -15,8 +15,9 @@ const ME = { id: "u1", email: "kullanici@example.com", display_name: "Örnek Kul
 const SHELL = {
   modules: ["contract"],
   menu: [{ module: "contract", key: "contract.menu", path: "/contract" }],
-  projects: [{ id: "p1", code: "P-01", name: "Örnek Proje" }],
+  projects: [{ id: "p1", code: "P-01", name: "Örnek Proje", permissions: ["contract.read"] }],
   document_types: [],
+  permissions: [],
 };
 
 function mockApi(routes: Routes) {

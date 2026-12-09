@@ -7,7 +7,9 @@ import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
-import { DataTable, DateText, MoneyText, Select, StatusBadge } from "@/design";
+import { Plus } from "lucide-react";
+
+import { Button, DataTable, DateText, MoneyText, Select, StatusBadge } from "@/design";
 import { useI18n } from "@/i18n";
 
 type Contract = Schemas["ContractOut"];
@@ -43,7 +45,7 @@ function FilterSelect({
 export function ContractList() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { current } = useProject();
+  const { current, can } = useProject();
   const parties = useParties();
   const units = useCostCodes();
   const saved = useSavedViews("contract.contracts");
@@ -115,7 +117,14 @@ export function ContractList() {
 
   return (
     <div className="space-y-4 p-6">
-      <h1 className="text-xl font-semibold text-fg">{t("contract.list.title")}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold text-fg">{t("contract.list.title")}</h1>
+        {current && can("contract.write") && (
+          <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/contract/new")}>
+            {t("contract.new")}
+          </Button>
+        )}
+      </div>
       <DataTable
         label={t("contract.list.title")}
         columns={columns}

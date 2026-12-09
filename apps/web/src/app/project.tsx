@@ -9,18 +9,36 @@ interface ProjectState {
   projects: Project[];
   current: Project | null;
   select: (id: string) => void;
+  /** UI hint only (the server checks every request): granted org-wide or in the current project. */
+  can: (permission: string) => boolean;
 }
 
 const ProjectContext = createContext<ProjectState | null>(null);
 
 /** Selected project (remembered on this device); screens filter by it. */
-export function ProjectProvider({ projects, children }: { projects: Project[]; children: ReactNode }) {
+export function ProjectProvider({
+  projects,
+  permissions = [],
+  children,
+}: {
+  projects: Project[];
+  permissions?: string[];
+  children: ReactNode;
+}) {
   const [id, setId] = useState<string | null>(() => localStorage.getItem(KEY));
   const current = projects.find((p) => p.id === id) ?? projects[0] ?? null;
   useEffect(() => {
     if (current) localStorage.setItem(KEY, current.id);
   }, [current]);
-  const value = useMemo(() => ({ projects, current, select: setId }), [projects, current]);
+  const value = useMemo(
+    () => ({
+      projects,
+      current,
+      select: setId,
+      can: (permission: string) => permissions.includes(permission) || (current?.permissions ?? []).includes(permission),
+    }),
+    [projects, current, permissions],
+  );
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }
 

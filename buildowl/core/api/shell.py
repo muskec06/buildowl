@@ -28,6 +28,7 @@ class ProjectOut(BaseModel):
     id: uuid.UUID
     code: str
     name: str
+    permissions: list[str]  # effective in this project (org-wide + project role), for UI hints
 
 
 class DocumentTypeOut(BaseModel):
@@ -40,6 +41,7 @@ class ShellOut(BaseModel):
     menu: list[MenuItemOut]
     projects: list[ProjectOut]
     document_types: list[DocumentTypeOut]
+    permissions: list[str]  # org-wide; the server still checks every request
 
 
 def _granted(ctx: ServiceContext, permission: str) -> bool:
@@ -64,7 +66,16 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
     )
     if not ctx.org_permissions:
         query = query.where(Project.id.in_(list(ctx.project_permissions)))
-    projects = [ProjectOut(id=p.id, code=p.code, name=p.name) for p in await session.scalars(query)]
+    org = set(ctx.org_permissions)
+    projects = [
+        ProjectOut(
+            id=p.id,
+            code=p.code,
+            name=p.name,
+            permissions=sorted(org | ctx.project_permissions.get(p.id, frozenset())),
+        )
+        for p in await session.scalars(query)
+    ]
     return ShellOut(
         modules=sorted(enabled),
         menu=[item for _, item in sorted(menu, key=lambda x: (x[0], x[1].key))],
@@ -73,4 +84,5 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
             DocumentTypeOut(code=t.code, label_key=t.label_key)
             for t in registry.document_types(enabled)
         ],
+        permissions=sorted(org),
     )

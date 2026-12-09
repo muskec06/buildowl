@@ -16,7 +16,7 @@ export function Th({ className, numeric, ...rest }: ThHTMLAttributes<HTMLTableCe
     <th
       scope="col"
       className={cn(
-        "sticky top-0 h-[var(--bo-row-h)] border-b border-border bg-muted px-3 text-xs font-semibold tracking-wide text-fg-muted uppercase",
+        "sticky top-0 h-[var(--bo-row-h)] border-b border-border bg-muted px-3 text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase",
         numeric ? "text-right" : "text-left",
         className,
       )}

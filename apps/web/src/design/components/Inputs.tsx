@@ -7,6 +7,13 @@ import { cn } from "../cn";
 import { dateInputText, decimalInputText, parseDateInput, parseDecimalInput } from "../format";
 import { Input } from "./Field";
 
+function trimPlaces(text: string, minPlaces: number, locale: string): string {
+  const sep = locale === "tr" ? "," : ".";
+  const [int, frac = ""] = text.split(sep);
+  const kept = frac.replace(/0+$/, "").padEnd(minPlaces, "0");
+  return kept ? `${int}${sep}${kept}` : int!;
+}
+
 type Base = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">;
 
 /**
@@ -18,18 +25,21 @@ export function MoneyInput({
   value,
   onValueChange,
   places = 2,
+  minPlaces = places,
   currency = "₺",
   className,
   ...rest
 }: Base & {
   value: string;
   onValueChange: (value: string, valid: boolean) => void;
+  /** Most decimals accepted; `minPlaces` is the least shown (trailing zeros trimmed down to it). */
   places?: number;
+  minPlaces?: number;
   currency?: string | null;
 }) {
   const { locale } = useI18n();
   const [text, setText] = useState<string | null>(null); // null = not editing
-  const shown = text ?? (value ? decimalInputText(value, locale, places) : "");
+  const shown = text ?? (value ? trimPlaces(decimalInputText(value, locale, places), minPlaces, locale) : "");
   return (
     <div className="relative">
       <Input

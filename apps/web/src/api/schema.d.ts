@@ -1570,6 +1570,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Permissions */
+            permissions: string[];
         };
         /** ProjectSummaryOut */
         ProjectSummaryOut: {
@@ -1612,6 +1614,8 @@ export interface components {
             menu: components["schemas"]["MenuItemOut"][];
             /** Modules */
             modules: string[];
+            /** Permissions */
+            permissions: string[];
             /** Projects */
             projects: components["schemas"]["ProjectOut"][];
         };

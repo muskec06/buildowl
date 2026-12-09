@@ -1,0 +1,73 @@
+// Contract flow: create → edit → submit (preparer) → approve (another user).
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const base = process.env.E2E_URL ?? "http://127.0.0.1:4173";
+const browser = await chromium.launch();
+const errors = [];
+
+function check(cond, message) {
+  if (!cond) throw new Error(`e2e: ${message}`);
+  console.log(`ok - ${message}`);
+}
+
+async function login(email) {
+  const context = await browser.newContext({ locale: "tr-TR" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${base}/contract`);
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("heading", { name: "Sözleşmeler" }).waitFor();
+  return page;
+}
+
+let page;
+try {
+  page = await login(process.env.E2E_EMAIL);
+  await page.getByRole("button", { name: "Yeni sözleşme" }).click();
+  await page.getByLabel("Sözleşme no").fill("E2E-1");
+  await page.getByLabel("Firma").click();
+  await page.getByRole("option", { name: "Örnek Taşeron E2E" }).click();
+  await page.getByLabel("Sözleşme bedeli").fill("1.250.000,50");
+  await page.getByLabel(/Damga vergisi/).fill("0,948");
+  await page.getByLabel(/Bitiş tarihi/).fill("31.03.2027");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.getByText("Sözleşme — E2E-1 — Örnek Taşeron E2E").waitFor();
+  check(await page.getByText("1.250.000,50 ₺").first().isVisible(), "created contract shows its amount");
+
+  await page.getByRole("toolbar").getByRole("button", { name: "Düzenle" }).click();
+  const amount = page.getByLabel("Sözleşme bedeli");
+  await amount.fill("1.300.000");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.getByText("1.300.000,00 ₺").first().waitFor();
+  check(true, "draft edit saved (PATCH)");
+
+  await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
+  await page.getByText("Onaya gönderildi").waitFor();
+  await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
+  check(!(await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).count()), "preparer cannot approve");
+  const url = page.url();
+  await page.context().close();
+
+  page = await login(process.env.E2E_APPROVER);
+  await page.goto(url);
+  await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("heading", { level: 1 }).getByText("Onaylı").waitFor();
+  const number = await page.getByRole("heading", { level: 1 }).textContent();
+  check(/SOZ-\d{4}-\d{4}/.test(number ?? ""), `approved by another user, numbered (${number})`);
+
+  await page.getByRole("link", { name: "Sözleşmeler" }).first().click();
+  await page.getByRole("cell", { name: "E2E-1" }).waitFor();
+  check(true, "list shows the approved contract");
+  check(errors.length === 0, `no page errors (${errors.join("; ")})`);
+} catch (error) {
+  await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/contract-failure.png` });
+  throw error;
+} finally {
+  await browser.close();
+}
