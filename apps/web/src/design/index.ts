@@ -19,6 +19,13 @@ export {
   type DataTableProps,
   type TableViewState,
 } from "./components/DataTable";
+export {
+  DocumentHeaderView,
+  type DocumentAction,
+  type HeaderDocument,
+  type HeaderStep,
+} from "./components/DocumentHeaderView";
+export { DateInput, MoneyInput } from "./components/Inputs";
 export { Table, Td, Th, Tr } from "./components/Table";
 export { ToastProvider, useToast } from "./components/Toast";
 export { DateText, MoneyText, PercentText } from "./components/Values";

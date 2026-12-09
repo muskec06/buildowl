@@ -41,6 +41,9 @@ describe("showcase", () => {
     renderShowcase();
     const gross = screen.getByLabelText("Brüt hakediş");
     expect(gross.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.getByLabelText("Sözleşme bedeli").getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(gross, { target: { value: "4.000.000,01" } });
+    fireEvent.submit(gross.closest("form")!);
+    expect(gross.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Brüt tutar sözleşmeden kalan tutarı aşıyor")).toBeTruthy();
   });
 });

@@ -310,6 +310,30 @@ async def correct(
     return new
 
 
+async def allowed_actions(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+) -> list[str]:
+    """What the caller may do with the document now (drives the web document header).
+
+    edit/submit/correct are served by the module's own endpoints; the rest by /documents."""
+    dtype = _type(doc.doc_type, reg)
+    write = ctx.can(dtype.write, doc.project_id)
+    approve = ctx.can(dtype.approve, doc.project_id)
+    actions: list[str] = []
+    if doc.status == Status.DRAFT and write:
+        actions += ["edit", "submit"]
+    if doc.status == Status.PENDING and approve and await approvals.can_decide(session, ctx, doc):
+        actions += ["approve", "return"]
+    if doc.status in TRANSITIONS["cancel"] and (
+        approve if doc.status == Status.APPROVED else write
+    ):
+        actions.append("cancel")
+    if write and (doc.status == Status.CANCELLED or (doc.status == Status.APPROVED and approve)):
+        actions.append("correct")
+    actions.append("comment")
+    return actions
+
+
 # --- comments, tags, links, history ----------------------------------------------------
 
 

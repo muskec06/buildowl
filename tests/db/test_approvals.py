@@ -131,3 +131,23 @@ async def test_import_approved(session: AsyncSession, actors: dict[str, Any]) ->
     )
     with pytest.raises(docs.InvalidTransition):
         await docs.import_approved(session, actors["gm"], doc, "again")
+
+
+async def test_allowed_actions_follow_status_role_and_segregation(
+    session: AsyncSession, actors: dict[str, Any]
+) -> None:
+    doc = await submitted(session, actors, "100000.01")  # pm then gm
+    editor, pm, gm = actors["editor"], actors["pm"], actors["gm"]
+    assert "approve" not in await docs.allowed_actions(session, editor, doc)  # preparer
+    assert {"approve", "return"} <= set(await docs.allowed_actions(session, pm, doc))
+    assert "approve" not in await docs.allowed_actions(session, gm, doc)  # not gm's step yet
+
+    await docs.approve(session, pm, doc)
+    assert "approve" not in await docs.allowed_actions(session, pm, doc)  # earlier approver
+    assert "approve" in await docs.allowed_actions(session, gm, doc)
+
+    await docs.approve(session, gm, doc)
+    assert doc.status == "approved"
+    gm_actions = await docs.allowed_actions(session, gm, doc)
+    assert "edit" not in gm_actions and "submit" not in gm_actions
+    assert gm_actions[-1] == "comment"

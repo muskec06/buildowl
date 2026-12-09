@@ -86,3 +86,61 @@ export function formatDateTime(isoTimestamp: string, locale: Locale): string {
     timeStyle: "short",
   }).format(new Date(isoTimestamp));
 }
+
+/**
+ * User-typed amount -> Decimal string with `places` decimals, or null when not a number.
+ * tr: "1.234.567,89"; a lone dot followed by 1-2 digits ("1234.5") is read as a decimal point
+ * (pasted from other systems). en: "1,234,567.89". Currency signs and spaces are ignored.
+ * More decimals than `places` is invalid (never rounded silently).
+ */
+export function parseDecimalInput(text: string, locale: Locale, places = 2): string | null {
+  let s = text.replace(/[\s₺]|TL|TRY/gi, "");
+  const negative = s.startsWith("-");
+  if (negative) s = s.slice(1);
+  if (!s) return null;
+  let int: string;
+  let frac: string;
+  const { group, decimal } = SEPARATORS[locale];
+  if (locale === "tr" && !s.includes(decimal) && /^\d+\.\d{1,2}$/.test(s)) {
+    [int, frac] = s.split(".") as [string, string];
+  } else {
+    const pieces = s.split(decimal);
+    if (pieces.length > 2) return null;
+    int = pieces[0]!;
+    frac = pieces[1] ?? "";
+    if (int.includes(group)) {
+      if (!new RegExp(`^\\d{1,3}(\\${group}\\d{3})+$`).test(int)) return null;
+      int = int.split(group).join("");
+    }
+  }
+  if (!/^\d+$/.test(int) || !/^\d*$/.test(frac) || frac.length > places) return null;
+  const head = int.replace(/^0+(?=\d)/, "");
+  const tail = places > 0 ? `.${frac.padEnd(places, "0")}` : "";
+  const zero = /^0+$/.test(head + frac);
+  return `${negative && !zero ? "-" : ""}${head}${tail}`;
+}
+
+/** Decimal string -> editable text ("1234567.5" -> "1.234.567,50" in tr). */
+export function decimalInputText(value: string, locale: Locale, places = 2): string {
+  return formatDecimal(value, locale, places);
+}
+
+/** Typed date ("30.11.2026", "30/11/2026", "2026-11-30") -> ISO "2026-11-30", or null. */
+export function parseDateInput(text: string): string | null {
+  const s = text.trim();
+  let y: number, m: number, d: number;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  const local = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
+  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (local) [d, m, y] = [Number(local[1]), Number(local[2]), Number(local[3])];
+  else return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** ISO date -> editable text: "30.11.2026" (tr) / "30/11/2026" (en). */
+export function dateInputText(isoDate: string, locale: Locale): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-");
+  return [d, m, y].join(locale === "tr" ? "." : "/");
+}

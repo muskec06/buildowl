@@ -4,9 +4,9 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/03b-form-belge-basligi (vitrin onayı bekleniyor, D-085)
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-09-faz-2-faz-sonu.md
+**Sıradaki adım:** faz-3/04-sozlesmeler (vitrin onayı bekleniyor, D-085)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-09-faz-3-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
 
 ## Fazlar
@@ -34,13 +34,20 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 01-tasarim-sistemi | steps/faz-3/01-tasarim-sistemi.md | tamam (onay bekliyor) |
 | 02-kabuk | steps/faz-3/02-kabuk.md | tamam |
 | 03a-liste-altyapisi | steps/faz-3/03a-liste-altyapisi.md | tamam |
-| 03b-form-belge-basligi | steps/faz-3/03b-form-belge-basligi.md | bekliyor |
+| 03b-form-belge-basligi | steps/faz-3/03b-form-belge-basligi.md | tamam |
 | 04-sozlesmeler | steps/faz-3/04-sozlesmeler.md | bekliyor |
 | 05-hakedis | steps/faz-3/05-hakedis.md | bekliyor |
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | bekliyor |
 | 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03b-form-belge-basligi — tamam (HASH)
+- Ne var: app/form `useForm(schema, initial, {readOnly, codeFields})` (`validate`, `applyError`, `writeKey`, `succeeded`); design `MoneyInput`, `DateInput`, `DocumentHeaderView`, format `parseDecimalInput`/`parseDateInput`; app/document `DocumentHeader` (+`ModuleActions`); `ApiError.fields`; çekirdek `documents.allowed_actions`, `approvals.can_decide`, `DocumentOut.actions`
+- Sonraki adımın kullanacağı: `<DocumentHeader document={doc} onEdit onSubmit={key => call(api.POST(.../submit, {headers:{"Idempotency-Key":key}}))} onCorrect/>`; form alanı `form.set(name, value, valid)`, hata `tx(form.errors[name])`
+- Çalıştır: cd apps/web && pnpm test
+- Karar: D-091, D-092
+- Açık/sorun: vitrin (form + belge başlığı eklendi) kullanıcı onayı bekliyor
 
 ### 03a-liste-altyapisi — tamam (0476c9e)
 - Ne var: design `DataTable` (+`TableViewState`, `emptyViewState`; meta `label/numeric/decimal`), format `compareDecimal`; app/list `useCursorList`, `useSavedViews`, `SavedViewPicker`; çekirdek `core/views.py` + `/api/v1/views` (göç 0010); vitrinde örnek veri tablosu; adım 03 → 03a/03b bölündü
@@ -55,13 +62,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: cd apps/web && pnpm test ; bash scripts/e2e.sh (Playwright, yerel)
 - Karar: D-086..D-088
 - Açık/sorun: e2e CI'da değil (PostgreSQL gerekir); vitrin kullanıcı onayı
-
-### 01-tasarim-sistemi — tamam, onay bekliyor (cd318a4)
-- Ne var: apps/web (Vite + React 19 + Tailwind 4), src/design (tokens.ts `palettes`/`cssVariables`/`contrastRatio`, format.ts `formatMoney`/`formatDecimal`/`formatPercent`/`formatDate`, components: Button, Field/Input/Textarea, Select/Dialog/Tabs/Tooltip, Badge/StatusBadge, Toast `useToast`, Table/Th/Td/Tr, Skeleton/EmptyState/Card, MoneyText/PercentText/DateText, `DesignProvider`), src/i18n (`I18nProvider`, `useI18n`, tr/en), showcase; ekran görüntüleri docs/design/
-- Sonraki adımın kullanacağı: yalnız `@/design` dışa aktarımları; metinler `t("...")`; tutarlar `MoneyText` (null = maskeli)
-- Çalıştır: cd apps/web && pnpm test && pnpm dev
-- Karar: D-084, D-085
-- Açık/sorun: tarih girişi tarayıcı yerelini kullanıyor (03'te tr-TR tarih alanı); vitrin kullanıcı onayı
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

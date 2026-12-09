@@ -1,18 +1,22 @@
-import { FileText, Info, Moon, Plus, Save, Send, Sun } from "lucide-react";
+import { FileText, Info, Moon, Plus, Save, Sun } from "lucide-react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
+import { z } from "zod";
 
 import {
   Badge,
   Button,
   Card,
   DataTable,
+  DateInput,
   DateText,
+  DocumentHeaderView,
   Dialog,
   DialogClose,
   EmptyState,
   Field,
   Input,
+  MoneyInput,
   MoneyText,
   PercentText,
   Select,
@@ -22,7 +26,10 @@ import {
   Tabs,
   Td,
   Textarea,
+  compareDecimal,
   emptyViewState,
+  type DocumentAction,
+  type HeaderDocument,
   Th,
   Tooltip,
   Tr,
@@ -30,6 +37,8 @@ import {
   useDesign,
   useToast,
 } from "@/design";
+import { ApiError } from "@/api/client";
+import { useForm } from "@/app/form/useForm";
 import { useI18n, type Locale, type MessageKey } from "@/i18n";
 
 type Status = "draft" | "pending" | "approved" | "cancelled";
@@ -188,19 +197,58 @@ function SampleDataTable() {
   );
 }
 
+const REMAINING = "4000000.00"; // fictional remaining contract amount
+
+const claimSchema = z
+  .object({
+    number: z.string(),
+    unit: z.string(),
+    period_end: z.string().min(1, "form.required"),
+    gross: z.string().min(1, "form.required"),
+    note: z.string().max(200, "form.too_long"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.gross && compareDecimal(v.gross, REMAINING) > 0) {
+      ctx.addIssue({ code: "custom", path: ["gross"], message: "field.gross.error" });
+    }
+  });
+
 function SampleForm() {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const notify = useToast();
-  const [unit, setUnit] = useState("ins");
+  const [locked, setLocked] = useState(false);
+  const form = useForm(
+    claimSchema,
+    { number: "SOZ-2026-0002", unit: "ins", period_end: "2026-11-30", gross: "1250000.00", note: "" },
+    { readOnly: locked, codeFields: { duplicate_number: "number" } },
+  );
+  const err = (name: string) => (form.errors[name] ? tx(form.errors[name]) : undefined);
   return (
-    <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
-      <Field label={t("field.contract_no")}>{(p) => <Input {...p} defaultValue="SOZ-2026-0002" disabled />}</Field>
+    <form
+      className="grid gap-4 sm:grid-cols-2"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (form.readOnly || !form.validate()) return;
+        form.succeeded();
+        notify({
+          title: t("showcase.toast.saved"),
+          tone: "success",
+          action: { label: t("showcase.toast.undo"), onClick: () => undefined },
+        });
+      }}
+    >
+      {form.readOnly && <p className="rounded-md bg-muted px-3 py-2 text-sm text-fg-muted sm:col-span-2">{t("form.readonly")}</p>}
+      <Field label={t("field.contract_no")} error={err("number")}>
+        {(p) => <Input {...p} value={form.values.number} disabled={form.readOnly} onChange={(e) => form.set("number", e.target.value)} />}
+      </Field>
       <Field label={t("field.unit")}>
         {(p) => (
           <Select
             {...p}
-            value={unit}
-            onValueChange={setUnit}
+            value={form.values.unit}
+            disabled={form.readOnly}
+            onValueChange={(v) => form.set("unit", v)}
             options={[
               { value: "ins", label: t("unit.ins") },
               { value: "mek", label: t("unit.mek") },
@@ -209,35 +257,74 @@ function SampleForm() {
           />
         )}
       </Field>
-      <Field label={t("field.period_end")}>{(p) => <Input {...p} type="date" defaultValue="2026-11-30" />}</Field>
-      <Field label={t("field.gross")} hint={t("field.amount.hint")}>
-        {(p) => <Input {...p} inputMode="decimal" defaultValue="1.250.000,00" />}
+      <Field label={t("field.period_end")} error={err("period_end")}>
+        {(p) => <DateInput {...p} value={form.values.period_end} disabled={form.readOnly} onValueChange={(v, ok) => form.set("period_end", v, ok)} />}
       </Field>
-      <Field label={t("field.amount")} error={t("field.gross.error")}>
-        {(p) => <Input {...p} inputMode="decimal" defaultValue="4.000.000,00" />}
+      <Field label={t("field.gross")} hint={t("field.amount.hint")} error={err("gross")}>
+        {(p) => <MoneyInput {...p} value={form.values.gross} disabled={form.readOnly} onValueChange={(v, ok) => form.set("gross", v, ok)} />}
       </Field>
-      <Field label={t("field.note")} optional={t("common.optional")}>
-        {(p) => <Textarea {...p} rows={2} />}
+      <Field label={t("field.amount")}>{(p) => <MoneyInput {...p} value={REMAINING} disabled onValueChange={() => undefined} />}</Field>
+      <Field label={t("field.note")} optional={t("common.optional")} error={err("note")}>
+        {(p) => <Textarea {...p} rows={2} value={form.values.note} disabled={form.readOnly} onChange={(e) => form.set("note", e.target.value)} />}
       </Field>
-      <div className="flex gap-2 sm:col-span-2">
-        <Button
-          icon={<Save className="size-4" aria-hidden />}
-          onClick={() =>
-            notify({
-              title: t("showcase.toast.saved"),
-              tone: "success",
-              action: { label: t("showcase.toast.undo"), onClick: () => undefined },
-            })
-          }
-        >
+      {form.formError && (
+        <p role="alert" className="text-sm text-danger sm:col-span-2">
+          {tx(form.formError)}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+        <Button type="submit" icon={<Save className="size-4" aria-hidden />} disabled={form.readOnly}>
           {t("common.save")}
         </Button>
-        <Button variant="secondary" icon={<Send className="size-4" aria-hidden />}>
-          {t("common.submit")}
+        <Button type="button" variant="secondary" onClick={() => form.applyError(new ApiError(409, "duplicate_number"))}>
+          {t("showcase.form.server_error")}
         </Button>
+        <label className="ml-auto flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.target.checked)} />
+          {t("showcase.form.locked")}
+        </label>
       </div>
     </form>
   );
+}
+
+const SAMPLE_DOC: HeaderDocument = {
+  number: null,
+  status: "draft",
+  amount: "1250000.00",
+  steps: [],
+  actions: ["edit", "submit", "cancel"],
+};
+
+/** Local state machine standing in for the server, to show every header state. */
+function SampleDocumentHeader() {
+  const { t } = useI18n();
+  const [doc, setDoc] = useState<HeaderDocument>(SAMPLE_DOC);
+  const now = "2026-12-09T09:30:00Z";
+  function act(action: DocumentAction, text?: string) {
+    setDoc((d) => {
+      switch (action) {
+        case "submit":
+          return { ...d, status: "pending", status_note: null, steps: [{ sequence: 1, status: "pending" }, { sequence: 2, status: "pending" }], actions: ["approve", "return"] };
+        case "approve": {
+          const steps = d.steps.map((s, i) => (i === d.steps.findIndex((x) => x.status === "pending") ? { ...s, status: "approved", decided_at: now } : s));
+          const done = steps.every((s) => s.status === "approved");
+          return done
+            ? { ...d, steps, status: "approved", number: "HAK-2026-0007", actions: ["correct", "cancel"] }
+            : { ...d, steps };
+        }
+        case "return":
+          return { ...d, status: "draft", status_note: text, steps: [], actions: SAMPLE_DOC.actions };
+        case "cancel":
+          return { ...d, status: "cancelled", status_note: text, actions: ["correct"] };
+        case "correct":
+          return SAMPLE_DOC;
+        default:
+          return d;
+      }
+    });
+  }
+  return <DocumentHeaderView title={t("showcase.doc.title")} document={doc} onAction={act} headingLevel={2} />;
 }
 
 export function Showcase() {
@@ -303,6 +390,12 @@ export function Showcase() {
 
       <Section title={t("showcase.datatable")}>
         <SampleDataTable />
+      </Section>
+
+      <Section title={t("showcase.doc")}>
+        <Card>
+          <SampleDocumentHeader />
+        </Card>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">

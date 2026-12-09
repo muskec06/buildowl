@@ -12,14 +12,29 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 });
 
-/** Error raised for non-2xx answers; `code` is the server's `detail.code` (i18n `error.<code>`). */
+/**
+ * Error raised for non-2xx answers; `code` is the server's `detail.code` (i18n `error.<code>`).
+ * For request validation (422 with a pydantic error list) `fields` maps each body field to the
+ * pydantic error type ("missing", "greater_than", ...), for the form to show under the field.
+ */
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
+    public readonly fields: Record<string, string> = {},
   ) {
     super(code);
   }
+}
+
+function fieldErrors(detail: unknown): Record<string, string> {
+  if (!Array.isArray(detail)) return {};
+  const out: Record<string, string> = {};
+  for (const item of detail as { loc?: unknown[]; type?: string }[]) {
+    const loc = (item.loc ?? []).filter((p) => p !== "body");
+    if (loc.length > 0) out[loc.map(String).join(".")] ??= item.type ?? "invalid";
+  }
+  return out;
 }
 
 /** Unwrap an openapi-fetch result: data, or an ApiError with the server code. */
@@ -35,7 +50,7 @@ export async function call<T>(
       : response.status === 422
         ? "validation"
         : "unexpected";
-  throw new ApiError(response.status, code);
+  throw new ApiError(response.status, code, fieldErrors(detail));
 }
 
 /** A fresh key for write requests (offline queue safe, D-077). */

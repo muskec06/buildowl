@@ -1213,6 +1213,11 @@ export interface components {
         };
         /** DocumentOut */
         DocumentOut: {
+            /**
+             * Actions
+             * @default []
+             */
+            actions: string[];
             /** Amount */
             amount: string | null;
             /** Approved At */

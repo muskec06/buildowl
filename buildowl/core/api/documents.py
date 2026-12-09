@@ -50,6 +50,7 @@ class DocumentOut(BaseModel):
     approved_at: datetime | None
     updated_at: datetime
     steps: list[StepOut] = []
+    actions: list[str] = []
 
     @classmethod
     def of(
@@ -67,7 +68,9 @@ class DocumentOut(BaseModel):
 
 
 async def document_out(session: SessionDep, ctx: ServiceContext, doc: Document) -> DocumentOut:
-    return DocumentOut.of(doc, ctx, await approvals.steps(session, doc))
+    out = DocumentOut.of(doc, ctx, await approvals.steps(session, doc))
+    out.actions = await docs.allowed_actions(session, ctx, doc)
+    return out
 
 
 class NoteIn(BaseModel):

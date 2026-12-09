@@ -23,9 +23,11 @@ export function Select({
   onValueChange,
   options,
   placeholder,
+  disabled,
   ...aria
 }: {
   id?: string;
+  disabled?: boolean;
   value?: string;
   onValueChange: (value: string) => void;
   options: Option[];
@@ -34,14 +36,14 @@ export function Select({
   "aria-invalid"?: boolean;
 }) {
   return (
-    <SelectPrimitive.Root value={value} onValueChange={onValueChange}>
+    <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger
         id={id}
         {...aria}
         className={cn(
           "inline-flex h-[var(--bo-control-h)] w-full items-center justify-between gap-2",
           "rounded-md border border-border bg-surface px-3 text-[length:var(--bo-text-size)] text-fg",
-          "data-[placeholder]:text-fg-muted",
+          "data-[placeholder]:text-fg-muted disabled:bg-muted disabled:text-fg-muted",
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />

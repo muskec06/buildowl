@@ -232,6 +232,18 @@ async def _eligible(
         raise NotEligible(f"step {step.sequence} needs another role")
 
 
+async def can_decide(session: AsyncSession, ctx: ServiceContext, doc: Document) -> bool:
+    """Whether the caller could approve or return the current step (no permission check)."""
+    step = await current_step(session, doc)
+    if step is None:
+        return ctx.user_id is not None and ctx.user_id not in await participants(session, doc)
+    try:
+        await _eligible(session, ctx, doc, step)
+    except (SegregationOfDuties, NotEligible):
+        return False
+    return True
+
+
 async def decide(
     session: AsyncSession, ctx: ServiceContext, doc: Document, approve: bool, note: str | None
 ) -> bool:
