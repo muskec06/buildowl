@@ -15,13 +15,6 @@ Devir notları: 01, 02, 03 STATUS.md'de (son 3); sonraki fazlarda buraya taşın
 - Karar: D-100
 - Açık/sorun: sunucu sağlayıcısı, alan adı, SMTP, pilot onay limitleri kullanıcıdan bekleniyor; bu ortamda imaj derlemesi proxy CA'sı gerektirdi (yalnız yerel deneme için sarmalayıcı, depoya girmedi)
 
-### 03-yukseltme — tamam (f209f53)
-- Ne var: `deploy/upgrade.sh <sürüm>` (yedek → imaj → migrate → başlat → sağlık sürümü; başarısızsa boş veritabanına yedekten dönüş + eski imaj), `config.version()` → `/api/v1/health`; api servisinde `/backups`; docs/releases/TEMPLATE.md (+ duyuru metni); KURULUM yükseltme bölümü; Faz 5 adım dosyaları
-- Sonraki adımın kullanacağı: `uv run buildowl new-module finance`; calc `Payment`/`PaymentKind`; contract/summary.py ödemeler boş (finance bağlanacak)
-- Çalıştır: uv run pytest -q tests/test_upgrade.py
-- Karar: D-102
-- Açık/sorun: yerelde gerçek imajlarla denendi (1.0.0→1.1.0 tamam; bilinçli bozuk 1.2.0 → 0012 göçü geri alındı, 1.1.0'a dönüldü); imajdaki PGDG apt adımı burada derlenemedi (CI `image` işi doğrular)
-
 ### 02-yedek-geri-yukleme — tamam (6608645)
 - Ne var: core `backup.py` (`create_backup`, `restore_backup`, `fingerprints`, `prune`, `read_manifest`, `BackupError`), CLI `backup --dir --keep --no-files`, `restore <klasör>`; api imajında postgresql-client; compose `backup` servisi (günlük); docs/KURULUM.md yedek bölümü
 - Sonraki adımın kullanacağı: `create_backup(root, url=, store=)` → klasör; `restore_backup(klasör, url=, store=)`; compose servis adları
