@@ -58,6 +58,13 @@ try {
   check(await page.getByRole("link", { name: /SOZ-/ }).count() >= 0, "warnings tile rendered");
   if (shots) await page.screenshot({ path: `${shots}/dashboard-light.png`, fullPage: true });
 
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Takip listesi (Excel)" }).click(),
+  ]);
+  const head = (await import("node:fs")).readFileSync(await download.path()).subarray(0, 2).toString();
+  check(head === "PK" && /^takip-listesi-.*\.xlsx$/.test(download.suggestedFilename()), `tracking list downloads (${download.suggestedFilename()})`);
+
   const wait = page.waitForRequest((r) => r.url().includes("/contract/summary?") && r.url().includes("basis=all"));
   await page.getByRole("combobox", { name: "Taban" }).click();
   await page.getByRole("option", { name: "Tümü (taslak dahil)" }).click();

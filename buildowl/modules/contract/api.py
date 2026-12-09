@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +27,7 @@ from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
-from buildowl.modules.contract import service, summary
+from buildowl.modules.contract import service, summary, xlsx_export
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
     ClaimCalcOut,
@@ -285,3 +285,23 @@ async def contract_warnings(
     session: SessionDep, ctx: ContextDep, query: Annotated[summary.WarningsQuery, Query()]
 ) -> summary.WarningsOut:
     return await summary.warnings(session, ctx, query)
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get(
+    "/report.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX: {}}, "description": "Tracking-list workbook"}},
+)
+async def tracking_report(
+    session: SessionDep, ctx: ContextDep, query: Annotated[summary.WarningsQuery, Query()]
+) -> Response:
+    """The project in the legacy "Sözleşme ve Hakediş Takip Listesi" layout (D-098)."""
+    name, data = await xlsx_export.build_report(
+        session, ctx, query.project_id, query.basis, query.today
+    )
+    return Response(
+        data, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )

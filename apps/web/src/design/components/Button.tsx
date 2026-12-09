@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 import { cn } from "../cn";
 
@@ -20,6 +20,29 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
 }
 
+const BASE = "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap";
+const SIZES: Record<Size, string> = {
+  md: "h-[var(--bo-control-h)] px-3.5 text-sm",
+  sm: "h-8 px-2.5 text-xs",
+};
+
+/** A file download that looks like a button (same-origin GET; the session cookie goes along). */
+export function DownloadLink({
+  variant = "secondary",
+  size = "md",
+  icon,
+  className,
+  children,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; variant?: Variant; size?: Size; icon?: ReactNode }) {
+  return (
+    <a download className={cn(BASE, "transition-colors", SIZES[size], VARIANTS[variant], className)} {...rest}>
+      {icon}
+      {children}
+    </a>
+  );
+}
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -37,9 +60,9 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap",
+        BASE,
         "transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "md" ? "h-[var(--bo-control-h)] px-3.5 text-sm" : "h-8 px-2.5 text-xs",
+        SIZES[size],
         VARIANTS[variant],
         className,
       )}

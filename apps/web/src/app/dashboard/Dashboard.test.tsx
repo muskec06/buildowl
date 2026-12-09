@@ -151,6 +151,11 @@ describe("dashboard", () => {
     expect(within(units).getByText(tr("7262270.40"))).toBeTruthy();
 
     expect(await screen.findByText("Sözleşme süresi doldu")).toBeTruthy();
+    const report = screen.getByRole("link", { name: "Takip listesi (Excel)" });
+    const url = new URL(report.getAttribute("href")!, "http://x");
+    expect(url.pathname).toBe("/api/v1/contract/report.xlsx");
+    expect(url.searchParams.get("basis")).toBe("approved");
+    expect(url.searchParams.get("project_id")).toBe("p1");
     const link = screen.getByRole("link", { name: "12" });
     expect(link.getAttribute("href")).toBe("/contract/c9");
 

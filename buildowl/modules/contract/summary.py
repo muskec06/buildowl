@@ -137,16 +137,17 @@ class WarningsOut(BaseModel):
 # --- data ------------------------------------------------------------------------------
 
 
-async def _today(session: AsyncSession, ctx: ServiceContext, given: date | None) -> date:
+async def resolve_today(session: AsyncSession, ctx: ServiceContext, given: date | None) -> date:
     if given is not None:
         return given
     org = await session.get(Org, ctx.org_id)
     return utcnow().astimezone(ZoneInfo(org.timezone if org else "Europe/Istanbul")).date()
 
 
-async def _contracts(
+async def load_project(
     session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, basis: Basis, today: date
-) -> list[tuple[Contract, ContractSummary]]:
+) -> list[tuple[Contract, list[Claim], ContractSummary]]:
+    """Contracts of the basis with their claims (by period) and calc summaries."""
     require(ctx, "contract.read", project_id)
     statuses = BASIS_STATUSES[basis]
     contracts = list(
@@ -168,14 +169,25 @@ async def _contracts(
         select(Claim)
         .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
         .where(Claim.project_id == project_id, Document.status.in_(statuses))
-        .order_by(Claim.period_end)
+        .order_by(Claim.period_end, Claim.claim_no)
     ):
         claims[claim.contract_id].append(claim)
     # Payments come from finance (Faz 5); until then none.
     return [
-        (c, summarize_contract(_terms(c), [_result(x) for x in claims[c.id]], (), today))
+        (
+            c,
+            claims[c.id],
+            summarize_contract(_terms(c), [_result(x) for x in claims[c.id]], (), today),
+        )
         for c in contracts
     ]
+
+
+async def _contracts(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, basis: Basis, today: date
+) -> list[tuple[Contract, ContractSummary]]:
+    rows = await load_project(session, ctx, project_id, basis, today)
+    return [(c, s) for c, _, s in rows]
 
 
 def _totals(ctx: ServiceContext, totals: SummaryTotals, project_id: uuid.UUID) -> TotalsOut:
@@ -183,7 +195,7 @@ def _totals(ctx: ServiceContext, totals: SummaryTotals, project_id: uuid.UUID) -
     return mask_amounts(out, ctx, project_id)
 
 
-async def _names(
+async def names(
     session: AsyncSession, model: type[Party] | type[CostCode], ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, str]:
     if not ids:
@@ -198,7 +210,7 @@ async def _names(
 async def project_summary(
     session: AsyncSession, ctx: ServiceContext, query: SummaryQuery
 ) -> ProjectSummaryOut:
-    today = await _today(session, ctx, query.today)
+    today = await resolve_today(session, ctx, query.today)
     rows = await _contracts(session, ctx, query.project_id, query.basis, today)
     groups: defaultdict[uuid.UUID | None, list[ContractSummary]] = defaultdict(list)
     labels: dict[uuid.UUID | None, str] = {}
@@ -211,9 +223,9 @@ async def project_summary(
             labels[key] = contract.number
     keys = {k for k in groups if k is not None}
     if query.group_by == "unit":
-        labels |= await _names(session, CostCode, keys)
+        labels |= await names(session, CostCode, keys)
     elif query.group_by == "party":
-        labels |= await _names(session, Party, keys)
+        labels |= await names(session, Party, keys)
     out_groups = [
         GroupOut(
             key=k,
@@ -271,9 +283,9 @@ async def monthly_flow(
 
 async def warnings(session: AsyncSession, ctx: ServiceContext, query: WarningsQuery) -> WarningsOut:
     """Contracts with at least one warning (calc codes, then `duration_overdue`)."""
-    today = await _today(session, ctx, query.today)
+    today = await resolve_today(session, ctx, query.today)
     rows = await _contracts(session, ctx, query.project_id, query.basis, today)
-    parties = await _names(session, Party, {c.party_id for c, _ in rows})
+    parties = await names(session, Party, {c.party_id for c, _ in rows})
     found: list[ContractWarningOut] = []
     for contract, summary in rows:
         codes = [str(w) for w in contract_warnings(_terms(contract), summary)]

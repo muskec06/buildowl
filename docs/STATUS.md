@@ -4,7 +4,7 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/07-excel-disa-aktarma (vitrin onayı bekleniyor, D-085)
+**Sıradaki adım:** faz-3/07a-takip-listesi-raporu (vitrin onayı bekleniyor, D-085)
 **Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-09-faz-3-ara-2.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2 (2026-12-09)
@@ -40,7 +40,8 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 05a-hakedis-formu | steps/faz-3/05a-hakedis-formu.md | tamam |
 | 05b-hakedis-listesi-onay-kutusu | steps/faz-3/05b-hakedis-listesi-onay-kutusu.md | tamam |
 | 06-ozet-panosu | steps/faz-3/06-ozet-panosu.md | tamam |
-| 07-excel-disa-aktarma | steps/faz-3/07-excel-disa-aktarma.md | bekliyor |
+| 07a-takip-listesi-raporu | steps/faz-3/07a-takip-listesi-raporu.md | bekliyor |
+| 07b-liste-disa-aktarma | steps/faz-3/07b-liste-disa-aktarma.md | bekliyor |
 
 ## Devir notları (son 3)
 

@@ -1,7 +1,7 @@
 /** The only UI building blocks screens may use (CLAUDE.md: no custom styles in modules). */
 export { cn } from "./cn";
 export { Badge, StatusBadge, type Tone } from "./components/Badge";
-export { Button, type ButtonProps } from "./components/Button";
+export { Button, DownloadLink, type ButtonProps } from "./components/Button";
 export { Chart, type ChartProps, type ChartSeries } from "./components/Chart";
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
 export { Checkbox, Field, Input, Textarea } from "./components/Field";
