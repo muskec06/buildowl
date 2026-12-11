@@ -39,7 +39,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04c-uctan-uca-kapanis — tamam (HASH)
+### 04c-uctan-uca-kapanis — tamam (ac89771)
 - Ne var: `apps/web/e2e/finance.e2e.mjs` (ödeme → dağıtım aşımı engeli → onaya gönder → başka kullanıcı onaylar → sözleşme ayrıntısında ödeme ve "Hakediş ödemeleri"; alınan çek → vadesi geçti → ödendi); Faz 5 raporu; Faz 6 adım dosyaları (`docs/steps/faz-6/`)
 - Sonraki adımın kullanacağı: MODULE_GUIDE + `new-module`; sağlayıcı kalıbı (D-103), web yuvası (D-107), `tests/integration/conftest.py`
 - Çalıştır: bash scripts/e2e.sh

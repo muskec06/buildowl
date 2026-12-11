@@ -10,7 +10,7 @@
 - 03-nakit-akisi (fe9e340): aylık ödenen/planlanan çıkış, ödenmemiş hakediş borcu, Excel
 - 04a-odeme-ekranlari (9a370c5): ödeme listesi, dağıtım tablolu form, ayrıntı, nakit akışı kutusu
 - 04b-cek-ekranlari (290187f): çek listesi/kaydı/durum değişikliği; sözleşme ayrıntısında ödemeler
-- 04c-uctan-uca-kapanis: ödeme → onay → sözleşme özeti ve çek akışı tarayıcıda doğrulandı; Faz 6 adımları
+- 04c-uctan-uca-kapanis (ac89771): ödeme → onay → sözleşme özeti ve çek akışı tarayıcıda doğrulandı; Faz 6 adımları
 
 ## Kalite
 - Testler: pytest 224/224 (slow hariç); altın test (v2 Excel toplamları): geçti
