@@ -22,7 +22,15 @@ MANIFEST = Manifest(
         Permission("finance.payment.approve", roles=("approver", "admin")),
         Permission("finance.cheque.write", roles=("finance", "admin")),
     ),
-    menu=(MenuItem(key="finance.menu", path="/finance", permission="finance.read", order=20),),
+    menu=(
+        MenuItem(key="finance.menu", path="/finance", permission="finance.read", order=20),
+        MenuItem(
+            key="finance.menu.cheques",
+            path="/finance/cheques",
+            permission="finance.read",
+            order=21,
+        ),
+    ),
     document_types=(
         DocumentType(
             code="finance.payment",

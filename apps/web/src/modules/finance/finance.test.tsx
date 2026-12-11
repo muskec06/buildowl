@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectProvider } from "@/app/project";
+import { Slot } from "@/app/slots";
 import { DesignProvider, ToastProvider } from "@/design";
 import { I18nProvider } from "@/i18n";
 
@@ -32,6 +33,15 @@ const TARGETS = [
   { kind: "claim", target_id: "k1", contract_id: "c1", contract_no: "12", period_end: "2026-11-30", claim_no: "3", due: "300.00", allocated: "0.00", open: "300.00" },
 ];
 
+const CHEQUE = {
+  id: "q1", direction: "received", project_id: "p1", bank: "Örnek Bankası", cheque_no: "A-100", drawer: "Örnek Keşideci",
+  party_id: "f1", due_date: "2026-12-01", amount: "250.00", status: "portfolio", payment_id: null, note: null,
+  overdue: true, next_statuses: ["endorsed", "paid", "returned", "bounced"], changed_at: "2026-12-09T09:00:00Z",
+};
+const HISTORY = [
+  { from_status: null, to_status: "portfolio", on: "2026-11-01", party_id: null, actor_id: null, note: null, recorded_at: "2026-11-01T09:00:00Z" },
+];
+
 function serve() {
   const calls: { method: string; path: string; search: string; body: unknown }[] = [];
   vi.stubGlobal(
@@ -44,6 +54,11 @@ function serve() {
       if (url.pathname === "/api/v1/finance/targets") return json(TARGETS);
       if (url.pathname === "/api/v1/finance/payments/o1") return json({ payment: PAYMENT, document: DOCUMENT, allocations: [ALLOCATION] });
       if (url.pathname === "/api/v1/finance/payments") return json({ items: [PAYMENT], next_cursor: null });
+      if (url.pathname === "/api/v1/finance/cheques" && request.method === "POST")
+        return json({ cheque: { ...CHEQUE, id: "q9" }, history: HISTORY }, 201);
+      if (url.pathname === "/api/v1/finance/cheques") return json({ items: [CHEQUE], next_cursor: null });
+      if (url.pathname === "/api/v1/finance/cheques/q1") return json({ cheque: CHEQUE, history: HISTORY });
+      if (url.pathname === "/api/v1/finance/cheques/q1/status") return json({ cheque: { ...CHEQUE, status: "endorsed", next_statuses: ["paid", "returned", "bounced"] }, history: HISTORY });
       if (url.pathname === "/api/v1/finance/cash-flow")
         return json({
           project_id: "p1", opening: "0.00", paid: "1000.00", scheduled: "250.00", total: "1250.00", open_debt: "3000.00",
@@ -55,12 +70,12 @@ function serve() {
   return calls;
 }
 
-function wrap(children: React.ReactNode, path = "/") {
+function wrap(children: React.ReactNode, path = "/", permissions = ["finance.read", "finance.payment.write", "finance.cheque.write"]) {
   return (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
         <ToastProvider>
-          <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions: ["finance.read", "finance.payment.write"] }]}>
+          <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions }]}>
             <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>
           </ProjectProvider>
         </ToastProvider>
@@ -150,5 +165,69 @@ describe("cash flow widget", () => {
     );
     expect(await screen.findByText("3.000,00 ₺")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Excel/ }).getAttribute("href")).toBe("/api/v1/finance/cash-flow.xlsx?project_id=p1");
+  });
+});
+
+describe("cheques", () => {
+  it("lists cheques with the overdue badge and filters overdue ones", async () => {
+    const calls = serve();
+    renderAt("/finance/cheques");
+    const table = await screen.findByRole("table", { name: "Çekler" });
+    await waitFor(() => expect(within(table).getByText("Vadesi geçti")).toBeTruthy());
+    expect(within(table).getByText("Portföyde")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Vadesi geçenler"));
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/finance/cheques" && c.search.includes("overdue=true"))).toBe(true));
+  });
+
+  it("records a new cheque", async () => {
+    const calls = serve();
+    renderAt("/finance/cheques/new");
+    fireEvent.change(await screen.findByLabelText("Banka"), { target: { value: "Örnek Bankası" } });
+    fireEvent.change(screen.getByLabelText("Çek no"), { target: { value: "B-7" } });
+    fireEvent.change(screen.getByLabelText("Keşideci"), { target: { value: "Örnek Firma" } });
+    fireEvent.change(screen.getByLabelText("Vade"), { target: { value: "31.01.2027" } });
+    fireEvent.change(screen.getByLabelText("Tutar"), { target: { value: "1.500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    expect(await screen.findByText("Bu alan zorunlu")).toBeTruthy(); // party not chosen
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("shows history and endorses to a receiving party", async () => {
+    const calls = serve();
+    renderAt("/finance/cheques/q1");
+    expect(await screen.findByText("Çek — A-100 — Örnek Taşeron 1")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Kayıt" })).toBeTruthy();
+    const group = screen.getByRole("group", { name: "Durum değiştir" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Ciro edildi", "Ödendi", "İade edildi", "Karşılıksız"]);
+    fireEvent.click(within(group).getByRole("button", { name: "Ödendi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/finance/cheques/q1/status")).toBe(true));
+    expect(calls.find((c) => c.path === "/api/v1/finance/cheques/q1/status")!.body).toEqual({
+      status: "paid", on: null, party_id: null, payment_id: null, note: null,
+    });
+  });
+
+  it("asks for the receiving party when endorsing", async () => {
+    const calls = serve();
+    renderAt("/finance/cheques/q1");
+    const group = await screen.findByRole("group", { name: "Durum değiştir" });
+    fireEvent.click(within(group).getByRole("button", { name: "Ciro edildi" }));
+    expect(screen.getByLabelText("Alan firma")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    expect(await screen.findByText("Bu alan zorunlu")).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith("/status"))).toBe(false);
+  });
+});
+
+describe("contract detail slot", () => {
+  it("shows the contract's payments to finance readers only", async () => {
+    const calls = serve();
+    const { unmount } = render(wrap(<Slot name="contract.detail" entityId="c1" projectId="p1" />));
+    expect(await screen.findByRole("heading", { name: "Ödemeler" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("1.000,00 ₺")).toBeTruthy());
+    expect(calls.find((c) => c.path === "/api/v1/finance/payments")!.search).toContain("contract_id=c1");
+    unmount();
+    render(wrap(<Slot name="contract.detail" entityId="c1" projectId="p1" />, "/", ["contract.read"]));
+    expect(screen.queryByRole("heading", { name: "Ödemeler" })).toBeNull();
   });
 });

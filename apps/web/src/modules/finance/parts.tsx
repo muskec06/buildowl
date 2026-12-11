@@ -1,5 +1,5 @@
-import { formatDate } from "@/design";
-import type { Locale, MessageKey } from "@/i18n";
+import { Badge, formatDate, type Tone } from "@/design";
+import { useI18n, type Locale, type MessageKey } from "@/i18n";
 
 type Translate = (key: MessageKey) => string;
 
@@ -20,4 +20,27 @@ export function targetLabel(
 export function negate(value: string): string {
   if (!value) return "0";
   return value.startsWith("-") ? value.slice(1) : `-${value}`;
+}
+
+export type ChequeStatus = "portfolio" | "issued" | "endorsed" | "paid" | "returned" | "bounced";
+export const CHEQUE_STATUSES: ChequeStatus[] = ["portfolio", "issued", "endorsed", "paid", "returned", "bounced"];
+
+const CHEQUE_TONE: Record<ChequeStatus, Tone> = {
+  portfolio: "brand",
+  issued: "brand",
+  endorsed: "neutral",
+  paid: "success",
+  returned: "neutral",
+  bounced: "danger",
+};
+
+/** Cheque status with its overdue mark (label + tone; never colour alone). */
+export function ChequeStatusBadge({ status, overdue = false }: { status: ChequeStatus; overdue?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <Badge tone={CHEQUE_TONE[status]}>{t(`cheque.status.${status}`)}</Badge>
+      {overdue && <Badge tone="warning">{t("cheque.overdue")}</Badge>}
+    </span>
+  );
 }

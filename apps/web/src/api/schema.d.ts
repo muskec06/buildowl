@@ -3915,6 +3915,7 @@ export interface operations {
             query?: {
                 project_id?: string | null;
                 party_id?: string | null;
+                contract_id?: string | null;
                 status?: ("draft" | "pending" | "approved" | "cancelled") | null;
                 date_from?: string | null;
                 date_to?: string | null;

@@ -23,7 +23,9 @@ async def test_shell_menu_and_projects(
 
     await login(api, "admin@example.com")
     shell = (await api.get("/api/v1/shell")).json()
-    assert [m["path"] for m in shell["menu"]] == ["/contract", "/contract/claims", "/finance"]
+    assert [m["path"] for m in shell["menu"]] == [
+        "/contract", "/contract/claims", "/finance", "/finance/cheques",
+    ]  # fmt: skip
     assert {p["code"] for p in shell["projects"]} == {project.code, "P999"}
     assert {"contract.claim", "contract.contract"} <= {t["code"] for t in shell["document_types"]}
     assert "core.users.manage" in shell["permissions"]

@@ -19,7 +19,7 @@ from buildowl.core.providers import gather
 from buildowl.modules.contract import service as contract
 from buildowl.modules.contract import summary
 from buildowl.modules.finance import service
-from buildowl.modules.finance.schemas import PaymentUpdate
+from buildowl.modules.finance.schemas import PaymentFilter, PaymentUpdate
 from tests.integration.conftest import approve, payment_input
 
 pytestmark = pytest.mark.db
@@ -61,6 +61,10 @@ async def test_allocation_changes_contract_summary(
     }
     assert status["claim"] == [D("103552.00"), D("43552.00"), False]
     assert status["advance"] == [D("100000.00"), D("0.00"), False]
+
+    by_contract = await service.list_payments(session, ctx, PaymentFilter(contract_id=k.id))
+    assert [p.id for p, *_ in by_contract] == [payment.id]
+    assert await service.list_payments(session, ctx, PaymentFilter(contract_id=uuid.uuid4())) == []
 
 
 async def test_allocation_rules(session: AsyncSession, env: dict[str, Any]) -> None:

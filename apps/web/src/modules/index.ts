@@ -1,6 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 
 import type { WidgetProps } from "@/app/dashboard/types";
+import type { SectionProps } from "@/app/slots";
 
 /**
  * Web screens per module name (the manifest's module); the shell mounts them under the
@@ -24,4 +25,22 @@ export const MODULE_WIDGETS: Record<string, LazyExoticComponent<ComponentType<Wi
   "contract.by_unit": contractWidget("ByUnit"),
   "contract.warnings": contractWidget("Warnings"),
   "finance.cashflow": lazy(() => import("./finance/widgets").then((m) => ({ default: m.CashFlow }))),
+};
+
+/**
+ * Sections a module adds to another module's screen, per slot name (e.g. "contract.detail").
+ * Shown only when the user holds `permission` (a disabled module grants none), so the host
+ * screen never imports the guest module.
+ */
+export const MODULE_SECTIONS: Record<
+  string,
+  { key: string; permission: string; component: LazyExoticComponent<ComponentType<SectionProps>> }[]
+> = {
+  "contract.detail": [
+    {
+      key: "finance.payments",
+      permission: "finance.read",
+      component: lazy(() => import("./finance/sections").then((m) => ({ default: m.ContractPayments }))),
+    },
+  ],
 };

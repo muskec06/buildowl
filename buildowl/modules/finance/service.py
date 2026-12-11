@@ -249,6 +249,15 @@ async def list_payments(
             query = query.where(Payment.project_id.in_(projects))
     if filters.party_id is not None:
         query = query.where(Payment.party_id == filters.party_id)
+    if filters.contract_id is not None:
+        query = query.where(
+            select(Allocation.id)
+            .where(
+                (Allocation.payment_id == Payment.id)
+                & (Allocation.contract_id == filters.contract_id)
+            )
+            .exists()
+        )
     if filters.status is not None:
         query = query.where(Document.status == filters.status)
     if filters.date_from is not None:

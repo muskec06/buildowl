@@ -83,6 +83,7 @@ class PaymentUpdate(_Input):
 class PaymentFilter(BaseModel):
     project_id: uuid.UUID | None = None
     party_id: uuid.UUID | None = None
+    contract_id: uuid.UUID | None = None  # payments with an allocation to this contract
     status: Literal["draft", "pending", "approved", "cancelled"] | None = None
     date_from: date | None = None
     date_to: date | None = None

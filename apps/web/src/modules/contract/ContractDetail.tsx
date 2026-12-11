@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call, type Schemas } from "@/api/client";
 import { ContextPanel } from "@/app/ContextPanel";
+import { Slot } from "@/app/slots";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useCursorList } from "@/app/list/views";
 import { useProject } from "@/app/project";
@@ -216,6 +217,7 @@ export function ContractDetail() {
           </div>
           <ClaimsTable contractId={id} />
         </section>
+        <Slot name="contract.detail" entityId={id} projectId={contract.project_id} />
       </div>
       <ContextPanel documentId={document.id} />
     </div>
