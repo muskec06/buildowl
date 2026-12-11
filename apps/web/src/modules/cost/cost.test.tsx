@@ -9,6 +9,7 @@ import { I18nProvider } from "@/i18n";
 
 import { treeOrder } from "./parts";
 import CostRoutes from "./routes";
+import { CostSummary } from "./widgets";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -122,6 +123,22 @@ describe("cost summary", () => {
     expect(within(sources).getByRole("link", { name: "SPR-2026-0001" }).getAttribute("href")).toBe("/procurement/orders/o1");
     await waitFor(() => expect(within(sources).getByText("Örnek Tedarikçi A")).toBeTruthy());
     expect(screen.getAllByText("Sapma")).toHaveLength(2); // stat and column
+    expect(screen.getByRole("link", { name: /Excel/ }).getAttribute("href")).toBe("/api/v1/cost/summary.xlsx?project_id=p1&lang=tr");
+  });
+
+  it("shows the totals on the dashboard tile", async () => {
+    serve();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <MemoryRouter>
+            <CostSummary projectId="p1" basis="approved" today="2026-12-11" />
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Bitiş tahmini")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Maliyet ayrıntısı" }).getAttribute("href")).toBe("/cost");
   });
 });
 

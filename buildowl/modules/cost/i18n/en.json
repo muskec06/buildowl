@@ -1,0 +1,15 @@
+{
+  "cost.export.title": "Project cost",
+  "cost.export.code": "Cost code",
+  "cost.export.name": "Name",
+  "cost.export.budget": "Budget",
+  "cost.export.commitment": "Committed",
+  "cost.export.actual": "Actual",
+  "cost.export.remaining": "Remaining commitment",
+  "cost.export.uncommitted": "Uncommitted budget",
+  "cost.export.forecast": "Forecast at completion",
+  "cost.export.variance": "Variance",
+  "cost.export.paid": "Paid (incl. VAT)",
+  "cost.export.unassigned": "No cost code",
+  "cost.export.total": "Total"
+}

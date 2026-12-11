@@ -619,5 +619,9 @@
   "expense.party_hint": "An expense with a company can be paid once approved; without one it is cost only.",
   "error.budget_in_progress": "This project has a budget still in approval; finish or cancel it first",
   "error.stale_revision": "The current budget changed; reload the page and try again",
-  "error.duplicate_cost_code": "A cost code appears once in a budget"
+  "error.duplicate_cost_code": "A cost code appears once in a budget",
+  "widget.cost.summary": "Project cost",
+  "widget.cost.summary.open": "Cost details",
+  "widget.cost.summary.no_budget": "No approved budget.",
+  "cost.summary.report": "Download Excel"
 }

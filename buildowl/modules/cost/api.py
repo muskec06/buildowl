@@ -8,9 +8,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +27,8 @@ from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import CostCode, Document
-from buildowl.modules.cost import service
+from buildowl.core.xlsx import XLSX_MEDIA_TYPE
+from buildowl.modules.cost import export, service
 from buildowl.modules.cost.models import Budget, Expense
 from buildowl.modules.cost.schemas import (
     BudgetCreate,
@@ -220,49 +221,54 @@ def _figures(f: CostFigures) -> CostFiguresOut:
     return CostFiguresOut.model_validate(f, from_attributes=True)
 
 
+async def _codes(session: AsyncSession, ids: list[uuid.UUID]) -> list[CostCode]:
+    if not ids:
+        return []
+    return list(await session.scalars(select(CostCode).where(CostCode.id.in_(ids))))
+
+
 @router.get("/summary")
 async def project_cost(
     project_id: uuid.UUID, session: SessionDep, ctx: ContextDep
 ) -> ProjectCostOut:
     cost = await service.project_cost(session, ctx, project_id)
-    codes = (
-        await session.scalars(
-            select(CostCode)
-            .where(CostCode.id.in_(list(cost.rolled)))
-            .order_by(CostCode.code, CostCode.sort_order)
-        )
-        if cost.rolled
-        else []
-    )
+    codes = [c for c, _ in export.tree_order(await _codes(session, list(cost.rolled)))]
     return ProjectCostOut(
         project_id=project_id,
         budget_id=cost.budget_id,
         rows=[
             CostRowOut(
-                cost_code_id=c.id,
-                parent_id=c.parent_id,
-                code=c.code,
-                name=c.name,
-                own=_figures(cost.own.get(c.id, CostFigures())),
-                total=_figures(cost.rolled[c.id]),
+                cost_code_id=c.id, parent_id=c.parent_id, code=c.code, name=c.name,
+                own=_figures(cost.own.get(c.id, CostFigures())), total=_figures(cost.rolled[c.id]),
             )
             for c in codes
         ],
         unassigned=_figures(cost.unassigned) if cost.unassigned else None,
         totals=_figures(cost.totals),
         sources=[
-            CostSourceOut.model_validate(
-                {
-                    "kind": st.source.kind,
-                    "id": st.source.id,
-                    "number": st.source.number,
-                    "party_id": st.source.party_id,
-                    "cost_code_ids": list(dict.fromkeys(c for c, _ in st.source.lines)),
-                    "commitment": st.commitment,
-                    "actual": st.actual,
-                    "paid": st.paid,
-                }
-            )
+            CostSourceOut.model_validate({
+                "kind": st.source.kind, "id": st.source.id, "number": st.source.number,
+                "party_id": st.source.party_id,
+                "cost_code_ids": list(dict.fromkeys(c for c, _ in st.source.lines)),
+                "commitment": st.commitment, "actual": st.actual, "paid": st.paid,
+            })
             for st in cost.sources
         ],
-    )
+    )  # fmt: skip
+
+
+@router.get(
+    "/summary.xlsx",
+    response_class=Response,
+    responses={200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "Project cost workbook"}},
+)
+async def project_cost_xlsx(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep,
+    lang: Literal["tr", "en"] = "tr",
+) -> Response:  # fmt: skip
+    cost = await service.project_cost(session, ctx, project_id)
+    data = export.to_xlsx(cost, await _codes(session, list(cost.rolled)), locale=lang)
+    return Response(
+        data, media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="proje-maliyeti.xlsx"'},
+    )  # fmt: skip

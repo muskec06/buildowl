@@ -61,6 +61,7 @@ async def test_shell_widgets_role_default(
         "contract.by_unit",
         "contract.warnings",
         "finance.cashflow",
+        "cost.summary",
         "procurement.open_orders",
     ]
     assert all(w["default"] for w in widgets)

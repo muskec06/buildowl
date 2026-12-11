@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-7/04b-maliyet-panosu-kapanis (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Sıradaki adım:** faz-8/01-fotograf (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-11-faz-7-ara.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11)
+**Son rapor:** docs/reports/2026-12-11-faz-7-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11)
 
 ## Fazlar
 
@@ -20,24 +20,30 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 4 | Pilot kurulum | 3 | tamam |
 | 5 | Finance | 6 | tamam |
 | 6 | Procurement + Supplier | 9 | tamam |
-| 7 | Cost | 5 | aktif |
-| 8 | Site + mobil | 5 | bekliyor |
+| 7 | Cost | 5 | tamam |
+| 8 | Site + mobil | 5 | aktif |
 | 9 | Schedule + Contract+ | 5 | bekliyor |
 | 10 | Ops+ | 3 | bekliyor |
 | 11 | Assistant | 4 | bekliyor |
 | 12 | Mobil paket | 3 | bekliyor |
 
-## Faz 7 — Cost
+## Faz 8 — Site + mobil
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-butce | steps/faz-7/01-butce.md | tamam |
-| 02-sozlesmesiz-gider | steps/faz-7/02-sozlesmesiz-gider.md | tamam |
-| 03-proje-maliyet-ozeti | steps/faz-7/03-proje-maliyet-ozeti.md | tamam |
-| 04a-maliyet-ekranlari | steps/faz-7/04a-maliyet-ekranlari.md | tamam |
-| 04b-maliyet-panosu-kapanis | steps/faz-7/04b-maliyet-panosu-kapanis.md | bekliyor |
+| 01-fotograf | steps/faz-8/01-fotograf.md | bekliyor |
+| 02-cevrimdisi-kuyruk | steps/faz-8/02-cevrimdisi-kuyruk.md | bekliyor |
+| 03-gunluk-rapor | steps/faz-8/03-gunluk-rapor.md | bekliyor |
+| 04-ilerleme-girisi | steps/faz-8/04-ilerleme-girisi.md | bekliyor |
+| 05-eksik-is-listesi | steps/faz-8/05-eksik-is-listesi.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 04b-maliyet-panosu-kapanis — tamam (HASH)
+- Ne var: pano bileşeni `cost.summary` (manifest order 55, roller editor/approver/admin; web `cost/widgets.CostSummary`); `GET /api/v1/cost/summary.xlsx` (`cost/export.py`: `to_xlsx`, `tree_order`; sunucu i18n `cost/i18n`); özet ekranında "Excel indir"; e2e `cost.e2e.mjs` (bütçe → onay → gider → onay → özet, Excel, pano); Faz 7 raporu; Faz 8 adım dosyaları docs/steps/faz-8/
+- Sonraki adımın kullanacağı: `new-module site`; core dosya/ek (`core/files.py`, `storage.py`, D-109); e2e kalıbı `submitAndApproveElsewhere` (hazırlayan ile onaylayan farklı oturum)
+- Çalıştır: bash scripts/e2e.sh
+- Açık/sorun: pilot kurulum bilgileri ve vitrin onayı (D-085) kullanıcıdan bekleniyor
 
 ### 04a-maliyet-ekranlari — tamam (076b5ac)
 - Ne var: menü "Maliyet" `/cost` (order 27), "Giderler" `/cost/expenses` (28); web `modules/cost`: `Summary` (`useProjectCost`; Stat kutuları, gider türü ağacı, gider türü yok/toplam satırı, taahhütler tablosu), `BudgetList`, `BudgetForm` (`NewBudget` güncel bütçeden revizyon, `BudgetEdit`, `useBudget`, `useCurrentBudget`; tüm gider türleri tutar tablosu), `BudgetDetail` (ağaç toplamları), `ExpenseList`, `ExpenseForm` (`NewExpense`, `ExpenseEdit`, `useExpense`), `ExpenseDetail`, `parts` (`treeOrder`, `useCodeTree`, `indent`, `VAT_RATES`); i18n `cost.*`, `budget.*`, `expense.*`; `cost.test.tsx`
@@ -51,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/integration/test_cost_summary.py tests/calc/test_cost.py
 - Karar: D-116
 - Açık/sorun: Excel dışa aktarma 04'e taşındı (adım dosyası güncellendi); nakit akışına sipariş/gider satırı yok
-
-### 02-sozlesmesiz-gider — tamam (73998fb)
-- Ne var: cost `cost_expense` (göç 0020), belge türü `cost.expense` GDR, izinler `cost.expense.write|approve`; servis `create/get/update/submit_expense`, `list_expenses`, `expense_total`; sağlayıcılar `finance.payment_targets|open_targets` (`PaymentKind.EXPENSE`, `PaymentTarget.expense_no`); calc `expense_amount`; finance `on_expense_cancelled` vetosu, `TargetKind` "expense", dağıtım kısıtı `contract_for_contract_kinds`; web `targetLabel` gider; `tests/integration/test_cost_expense_payments.py`
-- Sonraki adımın kullanacağı: `service.expense_total(e)`, onaylı giderler (gerçekleşen = taahhüt), `current_budget`; finance `Allocation.kind == "expense"` ödenenler
-- Çalıştır: uv run pytest -q buildowl/modules/cost tests/integration/test_cost_expense_payments.py
-- Karar: D-115
-- Açık/sorun: finance `Cheque` modelinde yanlışlıkla duran dağıtım kısıtı kaldırıldı (veritabanında yoktu); nakit akışı gider ödemelerini ayrı satırda göstermiyor
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

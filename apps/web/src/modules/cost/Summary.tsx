@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Receipt } from "lucide-react";
+import { FileSpreadsheet, FileText, Receipt } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Button, Card, EmptyState, MoneyText, Skeleton, Stat, Table, Td, Th, Tr } from "@/design";
+import { Button, Card, DownloadLink, EmptyState, MoneyText, Skeleton, Stat, Table, Td, Th, Tr } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { indent, treeOrder } from "./parts";
@@ -20,6 +20,9 @@ const SOURCE_PATH: Record<Source["kind"], string> = {
   purchase_order: "/procurement/orders/",
   expense: "/cost/expenses/",
 };
+
+export const summaryReport = (projectId: string, lang: string) =>
+  `/api/v1/cost/summary.xlsx?${new URLSearchParams({ project_id: projectId, lang })}`;
 
 function FigureCells({ f, strong }: { f: Figures; strong?: boolean }) {
   return (
@@ -45,7 +48,7 @@ export function useProjectCost(projectId: string | undefined) {
 
 /** /cost — budget against commitment, actual and forecast per cost code (VAT excluded). */
 export function Summary() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current } = useProject();
   const parties = useParties();
@@ -55,6 +58,11 @@ export function Summary() {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-xl font-semibold text-fg">{t("cost.summary.title")}</h1>
       <div className="flex gap-2">
+        {current && (
+          <DownloadLink href={summaryReport(current.id, locale)} icon={<FileSpreadsheet className="size-4" aria-hidden />}>
+            {t("cost.summary.report")}
+          </DownloadLink>
+        )}
         <Button variant="secondary" icon={<FileText className="size-4" aria-hidden />} onClick={() => navigate("/cost/budgets")}>
           {t("budget.list.title")}
         </Button>

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from decimal import Decimal
+from io import BytesIO
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from openpyxl import load_workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -148,3 +151,21 @@ async def test_summary_endpoint(
     )  # fmt: skip
     assert got["totals"]["forecast"] == "150.50" and got["totals"]["variance"] == "0.00"
     assert got["unassigned"] is None and got["sources"] == []
+
+
+async def test_summary_xlsx(
+    api: AsyncClient, actors: dict[str, Any], session: AsyncSession
+) -> None:
+    refs = await _codes(session, actors)
+    await login(api, "editor@example.com")
+    bid = (await api.post(f"{URL}/budgets", json=_budget(refs, "100", "50.5"))).json()
+    await _approve(api, bid["budget"]["id"])
+    got = await api.get(f"{URL}/summary.xlsx", params={"project_id": refs["project"], "lang": "tr"})
+    assert got.status_code == 200, got.text
+    ws = load_workbook(BytesIO(got.content)).active
+    assert ws is not None
+    values = [[c.value for c in row] for row in ws.iter_rows()]
+    names = [r[1] for r in values]
+    assert "Örnek kaba inşaat" in names and "  Örnek 1" in names and "Toplam" in names
+    total = next(r for r in values if r[1] == "Toplam")
+    assert Decimal(str(total[2])) == Decimal("150.5")

@@ -1,0 +1,15 @@
+{
+  "cost.export.title": "Proje maliyeti",
+  "cost.export.code": "Gider türü",
+  "cost.export.name": "Ad",
+  "cost.export.budget": "Bütçe",
+  "cost.export.commitment": "Taahhüt",
+  "cost.export.actual": "Gerçekleşen",
+  "cost.export.remaining": "Kalan taahhüt",
+  "cost.export.uncommitted": "Taahhüde bağlanmamış bütçe",
+  "cost.export.forecast": "Bitiş tahmini",
+  "cost.export.variance": "Sapma",
+  "cost.export.paid": "Ödenen (KDV dahil)",
+  "cost.export.unassigned": "Gider türü yok",
+  "cost.export.total": "Toplam"
+}

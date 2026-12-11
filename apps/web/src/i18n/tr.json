@@ -619,5 +619,9 @@
   "expense.party_hint": "Firma seçilen gider onaylanınca ödemeye bağlanabilir; firmasız gider yalnız maliyete yazılır.",
   "error.budget_in_progress": "Bu projede onayı bitmemiş bir bütçe var; önce onu tamamlayın veya iptal edin",
   "error.stale_revision": "Güncel bütçe değişti; sayfayı yenileyip yeniden deneyin",
-  "error.duplicate_cost_code": "Bir gider türü bütçede bir kez yer alır"
+  "error.duplicate_cost_code": "Bir gider türü bütçede bir kez yer alır",
+  "widget.cost.summary": "Proje maliyeti",
+  "widget.cost.summary.open": "Maliyet ayrıntısı",
+  "widget.cost.summary.no_budget": "Onaylı bütçe yok.",
+  "cost.summary.report": "Excel indir"
 }
