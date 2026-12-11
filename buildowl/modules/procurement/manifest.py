@@ -76,6 +76,7 @@ MANIFEST = Manifest(
         Provider("finance.payment_targets", f"{_SERVICE}:payment_targets"),
         Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
         Provider("supplier.order_deliveries", f"{_SERVICE}:order_deliveries"),
+        Provider("cost.sources", f"{_SERVICE}:cost_sources"),
     ),
     router="buildowl.modules.procurement.api:router",
 )

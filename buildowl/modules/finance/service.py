@@ -393,3 +393,28 @@ async def on_expense_cancelled(event: Event, session: AsyncSession) -> None:
     await _veto(
         session, event, Allocation.kind == PaymentKind.EXPENSE, Allocation.target_id == expense_id
     )
+
+
+async def cost_paid(
+    session: AsyncSession, ctx: ServiceContext, *, keys: Sequence[tuple[str, uuid.UUID]]
+) -> dict[tuple[str, uuid.UUID], Decimal]:
+    """Provider `cost.paid`: what approved payments allocated to each target (kind, id)."""
+    found: dict[tuple[str, uuid.UUID], Decimal] = {}
+    wanted = set(keys)
+    if not wanted:
+        return found
+    rows = await session.scalars(
+        select(Allocation)
+        .join(Payment, Payment.id == Allocation.payment_id)
+        .join(Document, (Document.entity_id == Payment.id) & (Document.doc_type == PAYMENT_DOC))
+        .where(
+            Allocation.org_id == ctx.org_id,
+            Allocation.target_id.in_({i for _, i in wanted}),
+            Document.status == documents.Status.APPROVED,
+        )
+    )
+    for a in rows:
+        key = (a.kind, a.target_id)
+        if key in wanted:
+            found[key] = allocated_total([found.get(key, Decimal(0)), a.amount])
+    return found

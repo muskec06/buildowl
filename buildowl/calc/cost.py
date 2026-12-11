@@ -1,12 +1,22 @@
-"""Project cost: budget amounts and roll-up along the cost code tree.
+"""Project cost: budget amounts, roll-up along the cost code tree and the cost summary.
 
 Budget amounts are VAT excluded, 2 places (money). A cost code's rolled-up amount is its own
 amount plus every descendant's; codes without amounts still appear when a descendant has one.
+
+Cost summary (PROJECT.md section 6; VAT excluded, `paid` VAT included):
+    commitment = Σ current contract amount + Σ approved order (net) + Σ approved expense
+    actual     = Σ approved claim gross + Σ delivered order value (net) + Σ approved expense
+    remaining  = Σ per source line max(0, commitment − actual)
+    uncommitted = max(0, budget − commitment)          (per cost code, own amounts)
+    forecast   = actual + remaining + uncommitted ;  variance = budget − forecast
+A parent cost code adds up its children's figures (never re-derived from sums).
 """
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Iterable, Mapping
+import uuid
+from collections.abc import Hashable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, fields
 from decimal import Decimal
 
 from buildowl.calc.money import ZERO, money, to_decimal
@@ -27,6 +37,18 @@ def budget_total(amounts: Iterable[Decimal]) -> Decimal:
     return money(sum(amounts, ZERO))
 
 
+def _chain[K: Hashable](code: K, parents: Mapping[K, K | None]) -> list[K]:
+    """`code` and its ancestors up to the root (a cycle raises ValueError)."""
+    chain: list[K] = []
+    node: K | None = code
+    while node is not None:
+        if node in chain:
+            raise ValueError(f"cost code cycle at {node!r}")
+        chain.append(node)
+        node = parents[node]
+    return chain
+
+
 def rollup[K: Hashable](
     amounts: Mapping[K, Decimal], parents: Mapping[K, K | None]
 ) -> dict[K, Decimal]:
@@ -34,14 +56,8 @@ def rollup[K: Hashable](
     `parents`; ancestors are followed to the root (a cycle raises ValueError)."""
     result: dict[K, Decimal] = {}
     for code, amount in amounts.items():
-        seen: set[K] = set()
-        node: K | None = code
-        while node is not None:
-            if node in seen:
-                raise ValueError(f"cost code cycle at {node!r}")
-            seen.add(node)
+        for node in _chain(code, parents):
             result[node] = money(result.get(node, ZERO) + amount)
-            node = parents[node]
     return result
 
 
@@ -49,3 +65,92 @@ def expense_amount(net: Decimal | int | str, vat_rate: Decimal | int | str) -> L
     """An expense entered with its VAT-excluded amount: VAT = round(net × rate), gross = net +
     VAT (same rounding as a priced line, calc.procurement.line_amount)."""
     return line_amount(Decimal(1), budget_amount(net), to_decimal(vat_rate))
+
+
+def remaining_commitment(commitment: Decimal, actual: Decimal) -> Decimal:
+    """What a commitment still costs: never negative (a claim beyond the contract is actual)."""
+    return max(ZERO, money(commitment) - money(actual))
+
+
+@dataclass(frozen=True, slots=True)
+class CostFigures:
+    budget: Decimal = ZERO
+    commitment: Decimal = ZERO
+    actual: Decimal = ZERO
+    remaining: Decimal = ZERO
+    uncommitted: Decimal = ZERO
+    forecast: Decimal = ZERO
+    variance: Decimal = ZERO
+    paid: Decimal = ZERO  # VAT included
+
+    def __add__(self, other: CostFigures) -> CostFigures:
+        return CostFigures(
+            **{f.name: getattr(self, f.name) + getattr(other, f.name) for f in fields(self)}
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SourceLine:
+    """One cost code's part of a commitment (contract, order, expense)."""
+
+    commitment: Decimal
+    actual: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class CostSource:
+    """A commitment as its owner module reports it (provider `cost.sources`): a contract,
+    purchase order or expense with its lines per cost code (None: no cost code) and the
+    payment targets (kind, id) whose payments count as its `paid`. Paid is shared over the
+    lines in proportion to their commitment (`split`)."""
+
+    kind: str  # contract | purchase_order | expense
+    id: uuid.UUID
+    number: str | None
+    party_id: uuid.UUID | None
+    lines: tuple[tuple[uuid.UUID | None, SourceLine], ...]
+    payment_keys: tuple[tuple[str, uuid.UUID], ...]
+
+
+def cost_figures(budget: Decimal, lines: Iterable[SourceLine], paid: Decimal) -> CostFigures:
+    """One cost code's own figures from its budget and the source lines booked on it."""
+    budget = money(budget)
+    commitment = actual = remaining = ZERO
+    for line in lines:
+        commitment += money(line.commitment)
+        actual += money(line.actual)
+        remaining += remaining_commitment(line.commitment, line.actual)
+    uncommitted = max(ZERO, budget - commitment)
+    forecast = actual + remaining + uncommitted
+    return CostFigures(budget, commitment, actual, remaining, uncommitted, forecast,
+                       budget - forecast, money(paid))  # fmt: skip
+
+
+def rollup_figures[K: Hashable](
+    own: Mapping[K, CostFigures], parents: Mapping[K, K | None]
+) -> dict[K, CostFigures]:
+    """Each code's own figures plus its descendants' (see `rollup`)."""
+    result: dict[K, CostFigures] = {}
+    for code, figures in own.items():
+        for node in _chain(code, parents):
+            result[node] = result.get(node, CostFigures()) + figures
+    return result
+
+
+def split(amount: Decimal, weights: Sequence[Decimal]) -> list[Decimal]:
+    """`amount` shared in proportion to `weights`, in cents, adding up exactly (the largest
+    remainders get the leftover cents; ties go to the earlier weight). All-zero weights:
+    equal shares."""
+    amount = money(amount)
+    if not weights:
+        return []
+    total = sum(weights, ZERO)
+    shares = [w / total for w in weights] if total else [Decimal(1) / len(weights)] * len(weights)
+    cents = int(amount * 100)
+    exact = [Decimal(cents) * s for s in shares]
+    floors = [int(x) for x in exact]  # amount ≥ 0: truncation is floor
+    left = cents - sum(floors)
+    order = sorted(range(len(exact)), key=lambda i: (-(exact[i] - floors[i]), i))
+    for i in order[:left]:
+        floors[i] += 1
+    return [Decimal(c) / 100 for c in floors]

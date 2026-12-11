@@ -7,7 +7,11 @@ approved one; a project has at most one budget in draft or pending at a time.
 
 Expenses are approval documents (cost.expense, GDR; amount = VAT-included total) for costs
 without contract or order. An approved expense naming a firm is a payment target for finance
-(PaymentKind.EXPENSE); finance vetoes cancelling one that live payments settle."""
+(PaymentKind.EXPENSE); finance vetoes cancelling one that live payments settle.
+
+The project cost summary (calc.cost) gathers commitments from every module (`cost.sources`:
+contracts, orders, and this module's approved expenses) and paid amounts from finance
+(`cost.paid`), then compares them with the current budget per cost code."""
 
 from __future__ import annotations
 
@@ -21,10 +25,22 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import LineAmount, PaymentKind, PaymentTarget
-from buildowl.calc.cost import budget_total, expense_amount, rollup
+from buildowl.calc.cost import (
+    CostFigures,
+    CostSource,
+    SourceLine,
+    budget_total,
+    cost_figures,
+    expense_amount,
+    rollup,
+    rollup_figures,
+    split,
+)
+from buildowl.calc.money import ZERO
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.models import CostCode, Document, Party, Project
+from buildowl.core.providers import gather
 from buildowl.modules.cost.models import Budget, BudgetLine, Expense
 from buildowl.modules.cost.schemas import (
     BudgetCreate,
@@ -194,11 +210,15 @@ class BudgetState:
 async def _rollup(
     session: AsyncSession, org_id: uuid.UUID, lines: Sequence[BudgetLine]
 ) -> dict[uuid.UUID, Decimal]:
+    parents = await _parents(session, org_id)
+    return rollup({line.cost_code_id: line.amount for line in lines}, parents)
+
+
+async def _parents(session: AsyncSession, org_id: uuid.UUID) -> dict[uuid.UUID, uuid.UUID | None]:
     rows = await session.execute(
         select(CostCode.id, CostCode.parent_id).where(CostCode.org_id == org_id)
     )
-    parents: dict[uuid.UUID, uuid.UUID | None] = {i: p for i, p in rows.all()}
-    return rollup({line.cost_code_id: line.amount for line in lines}, parents)
+    return {i: p for i, p in rows.all()}
 
 
 async def _state(session: AsyncSession, ctx: ServiceContext, budget: Budget) -> BudgetState:
@@ -444,3 +464,98 @@ async def open_targets(
         session, ctx, Expense.project_id == project_id, Expense.party_id == party_id,
         Document.status == documents.Status.APPROVED,
     )  # fmt: skip
+
+
+# --- project cost summary ----------------------------------------------------------------
+
+
+async def _expense_sources(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID
+) -> list[CostSource]:
+    """Approved expenses: commitment = actual = net; payable only when they name a firm."""
+    rows = await session.execute(
+        select(Expense, Document)
+        .join(Document, (Document.entity_id == Expense.id) & (Document.doc_type == EXPENSE_DOC))
+        .where(
+            Expense.org_id == ctx.org_id,
+            Expense.project_id == project_id,
+            Document.status == documents.Status.APPROVED,
+        )
+        .order_by(Expense.expense_date, Expense.id)
+    )
+    return [
+        CostSource(
+            kind=str(PaymentKind.EXPENSE), id=e.id, number=d.number, party_id=e.party_id,
+            lines=((e.cost_code_id, SourceLine(money_net, money_net)),),
+            payment_keys=((str(PaymentKind.EXPENSE), e.id),) if e.party_id else (),
+        )
+        for e, d in rows.all()
+        for money_net in (expense_total(e).net,)
+    ]  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class SourceTotals:
+    source: CostSource
+    commitment: Decimal
+    actual: Decimal
+    paid: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectCost:
+    project_id: uuid.UUID
+    budget_id: uuid.UUID | None
+    own: dict[uuid.UUID, CostFigures]  # per cost code, its own amounts only
+    rolled: dict[uuid.UUID, CostFigures]  # per cost code with descendants
+    unassigned: CostFigures | None  # commitments without cost code
+    totals: CostFigures
+    sources: list[SourceTotals]
+
+
+async def project_cost(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID
+) -> ProjectCost:
+    """Budget / commitment / actual / forecast / variance per cost code (VAT excluded) and
+    paid (VAT included) of the project; formulas in calc.cost."""
+    require(ctx, READ, project_id)
+    await _same_org(session, ctx, Project, project_id)
+    budget_id = await _current_id(session, ctx.org_id, project_id)
+    budget = (
+        {x.cost_code_id: x.amount for x in await budget_lines(session, budget_id)}
+        if budget_id
+        else {}
+    )
+    sources: list[CostSource] = await _expense_sources(session, ctx, project_id)
+    for answer in await gather(session, ctx, "cost.sources", project_id=project_id):
+        sources.extend(answer)
+    keys = [k for src in sources for k in src.payment_keys]
+    paid: dict[tuple[str, uuid.UUID], Decimal] = {}
+    for answer in await gather(session, ctx, "cost.paid", keys=keys):
+        paid.update(answer)
+
+    lines: dict[uuid.UUID | None, list[SourceLine]] = {}
+    code_paid: dict[uuid.UUID | None, Decimal] = {}
+    totals: list[SourceTotals] = []
+    for src in sources:
+        src_paid = sum((paid.get(k, ZERO) for k in src.payment_keys), ZERO)
+        shares = split(src_paid, [line.commitment for _, line in src.lines])
+        for (code, line), share in zip(src.lines, shares, strict=True):
+            lines.setdefault(code, []).append(line)
+            code_paid[code] = code_paid.get(code, ZERO) + share
+        totals.append(SourceTotals(
+            src, budget_total(x.commitment for _, x in src.lines),
+            budget_total(x.actual for _, x in src.lines), budget_total([src_paid]),
+        ))  # fmt: skip
+
+    codes = set(budget) | {c for c in lines if c is not None}
+    own = {
+        c: cost_figures(budget.get(c, ZERO), lines.get(c, []), code_paid.get(c, ZERO))
+        for c in codes
+    }
+    unassigned = (
+        cost_figures(ZERO, lines[None], code_paid.get(None, ZERO)) if None in lines else None
+    )
+    rolled = rollup_figures(own, await _parents(session, ctx.org_id))
+    total = sum(own.values(), unassigned or CostFigures())
+    return ProjectCost(project_id, budget_id, own, rolled, unassigned, total, totals)

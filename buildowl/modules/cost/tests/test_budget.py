@@ -130,3 +130,21 @@ async def test_endpoints_off_with_module(
     await set_module_enabled(session, actors["project"].org_id, "cost", False)
     await login(api, "admin@example.com")
     assert (await api.get(f"{URL}/budgets")).status_code == 404
+
+
+async def test_summary_endpoint(
+    api: AsyncClient, actors: dict[str, Any], session: AsyncSession
+) -> None:
+    refs = await _codes(session, actors)
+    await login(api, "editor@example.com")
+    bid = (await api.post(f"{URL}/budgets", json=_budget(refs, "100", "50.5"))).json()
+    await _approve(api, bid["budget"]["id"])
+    await login(api, "editor@example.com")
+    got = (await api.get(f"{URL}/summary", params={"project_id": refs["project"]})).json()
+    assert [r["code"] for r in got["rows"]] == ["K", "K.1", "K.2"]
+    root = got["rows"][0]
+    assert (root["parent_id"], root["own"]["budget"], root["total"]["budget"]) == (
+        None, "0.00", "150.50"
+    )  # fmt: skip
+    assert got["totals"]["forecast"] == "150.50" and got["totals"]["variance"] == "0.00"
+    assert got["unassigned"] is None and got["sources"] == []

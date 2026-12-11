@@ -7,7 +7,8 @@
 **Yapılacaklar**
 - Menü "Maliyet" `/cost`: bütçe (gider türü tablosu, revizyon, onay), giderler (liste, form,
   belge başlığı), maliyet özeti (ağaç tablo; bütçe/taahhüt/gerçekleşen/bitiş tahmini/sapma,
-  sapma eksi ise uyarı rengi; Excel indir).
+  sapma eksi ise uyarı rengi; Excel indir — sunucuda `GET /cost/summary.xlsx`, finance `to_xlsx`
+  kalıbı; 03'ten taşındı).
 - Pano bileşeni `cost.summary` (bütçe, bitiş tahmini, sapma; `@/design` `Stat`).
 - i18n tr + en; vitest; e2e `cost.e2e.mjs` (bütçe → onay → gider → özet).
 - Faz 7 raporu; Faz 8 adım dosyaları (PROJECT.md bölüm 12); STATUS/CLAUDE.md faz güncellemesi.

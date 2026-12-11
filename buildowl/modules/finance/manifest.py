@@ -51,6 +51,9 @@ MANIFEST = Manifest(
         Subscription("procurement.order.cancelled", f"{_SERVICE}:on_order_cancelled"),
         Subscription("cost.expense.cancelled", f"{_SERVICE}:on_expense_cancelled"),
     ),
-    provides=(Provider("contract.payments", f"{_SERVICE}:contract_payments"),),
+    provides=(
+        Provider("contract.payments", f"{_SERVICE}:contract_payments"),
+        Provider("cost.paid", f"{_SERVICE}:cost_paid"),
+    ),
     router="buildowl.modules.finance.api:router",
 )

@@ -28,6 +28,7 @@ from buildowl.calc import (
     quantity_total,
     quote_total,
 )
+from buildowl.calc.cost import CostSource, SourceLine
 from buildowl.calc.supplier import OrderDelivery
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
@@ -919,3 +920,37 @@ async def order_deliveries(
         )
         for st in states
     ]
+
+
+async def cost_sources(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> list[CostSource]:
+    """Provider `cost.sources`: every approved order of the project, line by line on its cost
+    code: commitment = ordered net, actual = delivered quantity × unit price (net, rounded
+    per line like the order); the order itself is the payment target."""
+    rows = (
+        await session.execute(
+            select(Order, Document)
+            .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+            .where(
+                Order.org_id == ctx.org_id,
+                Order.project_id == project_id,
+                Document.status == documents.Status.APPROVED,
+            )
+            .order_by(Order.order_date, Order.id)
+        )
+    ).all()
+    return [
+        CostSource(
+            kind=str(PaymentKind.PURCHASE_ORDER), id=st.order.id, number=st.document.number,
+            party_id=st.order.party_id,
+            lines=tuple(
+                (x.line.cost_code_id, SourceLine(
+                    x.amount.net, line_amount(x.delivered, x.line.unit_price, x.line.vat_rate).net
+                ))
+                for x in st.lines
+            ),
+            payment_keys=((str(PaymentKind.PURCHASE_ORDER), st.order.id),),
+        )
+        for st in await _states(session, rows)
+    ]  # fmt: skip

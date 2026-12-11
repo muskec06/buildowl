@@ -154,3 +154,51 @@ class ExpenseFilter(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     updated_after: datetime | None = None
+
+
+# --- project cost summary ----------------------------------------------------------------
+
+
+class CostFiguresOut(BaseModel):
+    """VAT excluded, except `paid` (VAT included)."""
+
+    budget: Decimal
+    commitment: Decimal
+    actual: Decimal
+    remaining: Decimal
+    uncommitted: Decimal
+    forecast: Decimal
+    variance: Decimal
+    paid: Decimal
+
+
+class CostRowOut(BaseModel):
+    cost_code_id: uuid.UUID
+    parent_id: uuid.UUID | None
+    code: str
+    name: str
+    own: CostFiguresOut
+    total: CostFiguresOut  # with descendants
+
+
+class CostSourceOut(BaseModel):
+    kind: Literal["contract", "purchase_order", "expense"]
+    id: uuid.UUID
+    number: str | None
+    party_id: uuid.UUID | None
+    cost_code_ids: list[uuid.UUID | None]
+    commitment: Decimal
+    actual: Decimal
+    paid: Decimal
+
+
+class ProjectCostOut(BaseModel):
+    """Rows in cost code order (tree: `parent_id`); `unassigned`: commitments without a cost
+    code (contract without unit)."""
+
+    project_id: uuid.UUID
+    budget_id: uuid.UUID | None
+    rows: list[CostRowOut]
+    unassigned: CostFiguresOut | None
+    totals: CostFiguresOut
+    sources: list[CostSourceOut]

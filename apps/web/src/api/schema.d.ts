@@ -587,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Cost */
+        get: operations["project_cost_api_v1_cost_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -2441,6 +2458,69 @@ export interface components {
             /** Parent Id */
             parent_id: string | null;
         };
+        /**
+         * CostFiguresOut
+         * @description VAT excluded, except `paid` (VAT included).
+         */
+        CostFiguresOut: {
+            /** Actual */
+            actual: string;
+            /** Budget */
+            budget: string;
+            /** Commitment */
+            commitment: string;
+            /** Forecast */
+            forecast: string;
+            /** Paid */
+            paid: string;
+            /** Remaining */
+            remaining: string;
+            /** Uncommitted */
+            uncommitted: string;
+            /** Variance */
+            variance: string;
+        };
+        /** CostRowOut */
+        CostRowOut: {
+            /** Code */
+            code: string;
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Name */
+            name: string;
+            own: components["schemas"]["CostFiguresOut"];
+            /** Parent Id */
+            parent_id: string | null;
+            total: components["schemas"]["CostFiguresOut"];
+        };
+        /** CostSourceOut */
+        CostSourceOut: {
+            /** Actual */
+            actual: string;
+            /** Commitment */
+            commitment: string;
+            /** Cost Code Ids */
+            cost_code_ids: (string | null)[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contract" | "purchase_order" | "expense";
+            /** Number */
+            number: string | null;
+            /** Paid */
+            paid: string;
+            /** Party Id */
+            party_id: string | null;
+        };
         /** DeliveryCreate */
         DeliveryCreate: {
             /**
@@ -3461,6 +3541,26 @@ export interface components {
             payment_terms: string | null;
             /** Tax Office */
             tax_office: string | null;
+        };
+        /**
+         * ProjectCostOut
+         * @description Rows in cost code order (tree: `parent_id`); `unassigned`: commitments without a cost
+         *     code (contract without unit).
+         */
+        ProjectCostOut: {
+            /** Budget Id */
+            budget_id: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Rows */
+            rows: components["schemas"]["CostRowOut"][];
+            /** Sources */
+            sources: components["schemas"]["CostSourceOut"][];
+            totals: components["schemas"]["CostFiguresOut"];
+            unassigned: components["schemas"]["CostFiguresOut"] | null;
         };
         /** ProjectOut */
         ProjectOut: {
@@ -5370,6 +5470,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_cost_api_v1_cost_summary_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCostOut"];
                 };
             };
             /** @description Validation Error */

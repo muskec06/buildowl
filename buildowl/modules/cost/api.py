@@ -11,8 +11,10 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.calc.cost import CostFigures
 from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
@@ -24,7 +26,7 @@ from buildowl.core.api.common import (
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
-from buildowl.core.models import Document
+from buildowl.core.models import CostCode, Document
 from buildowl.modules.cost import service
 from buildowl.modules.cost.models import Budget, Expense
 from buildowl.modules.cost.schemas import (
@@ -34,11 +36,15 @@ from buildowl.modules.cost.schemas import (
     BudgetLineOut,
     BudgetOut,
     BudgetUpdate,
+    CostFiguresOut,
+    CostRowOut,
+    CostSourceOut,
     ExpenseCreate,
     ExpenseDetailOut,
     ExpenseFilter,
     ExpenseOut,
     ExpenseUpdate,
+    ProjectCostOut,
     RolledUpOut,
 )
 
@@ -205,3 +211,58 @@ async def submit_expense(
 ) -> DocumentOut:
     doc = await service.submit_expense(session, ctx, expense_id)
     return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+# --- project cost summary ----------------------------------------------------------------
+
+
+def _figures(f: CostFigures) -> CostFiguresOut:
+    return CostFiguresOut.model_validate(f, from_attributes=True)
+
+
+@router.get("/summary")
+async def project_cost(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> ProjectCostOut:
+    cost = await service.project_cost(session, ctx, project_id)
+    codes = (
+        await session.scalars(
+            select(CostCode)
+            .where(CostCode.id.in_(list(cost.rolled)))
+            .order_by(CostCode.code, CostCode.sort_order)
+        )
+        if cost.rolled
+        else []
+    )
+    return ProjectCostOut(
+        project_id=project_id,
+        budget_id=cost.budget_id,
+        rows=[
+            CostRowOut(
+                cost_code_id=c.id,
+                parent_id=c.parent_id,
+                code=c.code,
+                name=c.name,
+                own=_figures(cost.own.get(c.id, CostFigures())),
+                total=_figures(cost.rolled[c.id]),
+            )
+            for c in codes
+        ],
+        unassigned=_figures(cost.unassigned) if cost.unassigned else None,
+        totals=_figures(cost.totals),
+        sources=[
+            CostSourceOut.model_validate(
+                {
+                    "kind": st.source.kind,
+                    "id": st.source.id,
+                    "number": st.source.number,
+                    "party_id": st.source.party_id,
+                    "cost_code_ids": list(dict.fromkeys(c for c, _ in st.source.lines)),
+                    "commitment": st.commitment,
+                    "actual": st.actual,
+                    "paid": st.paid,
+                }
+            )
+            for st in cost.sources
+        ],
+    )

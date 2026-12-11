@@ -27,6 +27,8 @@ from buildowl.calc import (
     money,
     summarize_contract,
 )
+from buildowl.calc.cost import CostSource, SourceLine
+from buildowl.calc.money import ZERO
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
@@ -692,3 +694,51 @@ async def open_targets(
         found.values(),
         key=lambda t: (t.contract_no, t.kind != PaymentKind.ADVANCE, t.period_end or date.min),
     )
+
+
+async def cost_sources(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> list[CostSource]:
+    """Provider `cost.sources`: every approved contract of the project as a commitment
+    (current amount = amount + extra work, on its unit cost code) with the gross of its
+    approved claims as actual; its advance and claims are its payment targets."""
+    contracts = list(
+        await session.scalars(
+            select(Contract)
+            .join(
+                Document, (Document.entity_id == Contract.id) & (Document.doc_type == CONTRACT_DOC)
+            )
+            .where(
+                Contract.org_id == ctx.org_id,
+                Contract.project_id == project_id,
+                Document.status == documents.Status.APPROVED,
+            )
+            .order_by(Contract.number)
+        )
+    )
+    ids = [c.id for c in contracts]
+    claims: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal, str]]] = {i: [] for i in ids}
+    if ids:
+        rows = await session.execute(
+            select(Claim.contract_id, Claim.id, Claim.gross, Document.status)
+            .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
+            .where(Claim.contract_id.in_(ids))
+        )
+        for contract_id, claim_id, gross, status in rows.all():
+            claims[contract_id].append((claim_id, gross, status))
+    sources: list[CostSource] = []
+    for contract in contracts:
+        own = claims[contract.id]
+        actual = sum((money(g) for _, g, st in own if st == documents.Status.APPROVED), ZERO)
+        current = money(contract.amount) + money(contract.extra_work)
+        keys = [(str(PaymentKind.ADVANCE), contract.id)]
+        keys += [(str(PaymentKind.CLAIM), cid) for cid, _, _ in own]
+        sources.append(
+            CostSource(
+                kind="contract", id=contract.id, number=contract.number,
+                party_id=contract.party_id,
+                lines=((contract.unit_id, SourceLine(current, actual)),),
+                payment_keys=tuple(keys),
+            )
+        )  # fmt: skip
+    return sources
