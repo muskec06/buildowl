@@ -43,7 +43,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05a-tedarikci-degerlendirme — tamam (HASH)
+### 05a-tedarikci-degerlendirme — tamam (3c5aef4)
 - Ne var: calc `supplier.py` (`score`, `average`, `overall_average`, `criterion_averages`, `OrderDelivery`, `days_late`, `delivery_record`); supplier `supplier_evaluation` (göç 0018; puanlar JSONB, isteğe bağlı core belge, değerlendiren), izin `supplier.evaluate`, ölçütler kuruluş parametresi `supplier.criteria` (yoksa quality,time,price,communication; etiket i18n `supplier.criterion.<kod>`), uçlar `GET|POST /supplier/suppliers/{id}/evaluations`, `DELETE /supplier/evaluations/{id}`; procurement sağlayıcısı `supplier.order_deliveries` (teslim performansı); web `supplier/Evaluations` (puan özeti, teslim performansı, geçmiş, değerlendirme formu); e2e değerlendirme
 - Sonraki adımın kullanacağı: faz kapanışı için tüm devir notları; Faz 7 girdileri: `procurement.delivery.recorded`, `service.order_total`, finance `contract.payments`
 - Çalıştır: uv run pytest -q buildowl/modules/supplier tests/integration/test_supplier_delivery_record.py
