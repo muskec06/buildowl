@@ -3,7 +3,7 @@
 Budget and expense documents publish cost.{budget,expense}.{submitted,approved,returned,
 cancelled} (core). Finance vetoes cancelling an expense that live payments settle."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission, Provider
+from buildowl.core.registry import DocumentType, Manifest, MenuItem, Permission, Provider
 
 _SERVICE = "buildowl.modules.cost.service"
 
@@ -20,6 +20,10 @@ MANIFEST = Manifest(
         Permission("cost.budget.approve", roles=("approver", "admin")),
         Permission("cost.expense.write", roles=("editor", "finance", "purchasing", "admin")),
         Permission("cost.expense.approve", roles=("approver", "admin")),
+    ),
+    menu=(
+        MenuItem(key="cost.menu", path="/cost", permission="cost.read", order=27),
+        MenuItem(key="cost.menu.expenses", path="/cost/expenses", permission="cost.read", order=28),
     ),
     document_types=(
         DocumentType(
