@@ -13,3 +13,21 @@
 - Çalıştır: uv run pytest -q buildowl/modules/finance tests/calc/test_cheque.py
 - Karar: D-104
 - Açık/sorun: ödeme iptal edilince bağlı çek kendiliğinden değişmez (elle iade/durum); çek bilgisi düzenleme ucu yok (yanlış kayıt → iade)
+
+### 03-nakit-akisi — tamam (fe9e340)
+- Ne var: calc `cashflow.py` (`CashItem`, `CashKind`, `cash_flow`, `month_end`); finance `cashflow.py` (`cash_items`, `open_debt`, `project_cash_flow`, `to_xlsx`), uçlar `/api/v1/finance/cash-flow`, `/cash-flow.xlsx` (`project_id`, `date_from`, `date_to`, `lang`); contract sağlayıcısı `claim_payables`; pano bileşeni `finance.cashflow` (manifest; web bileşeni 04'te); finance i18n kataloğu
+- Sonraki adımın kullanacağı: `CashFlowOut` (aylar: paid/scheduled/total/cumulative, open_debt), i18n `finance.cashflow.*`, `widget.finance.cashflow`; `tests/integration/conftest.py` (`env`, `payment_input`, `approve`)
+- Çalıştır: uv run pytest -q tests/integration tests/calc/test_cashflow.py
+- Karar: D-105
+- Açık/sorun: gelir tarafı yok (kapsam dışı); çek ödeme günü vade sayılır (gerçek tahsil günü değil)
+
+## Faz 5 — Finance
+
+| Adım | Dosya | Durum |
+| --- | --- | --- |
+| 01-odeme-dagitim | steps/faz-5/01-odeme-dagitim.md | tamam |
+| 02-cek | steps/faz-5/02-cek.md | tamam |
+| 03-nakit-akisi | steps/faz-5/03-nakit-akisi.md | tamam |
+| 04a-odeme-ekranlari | steps/faz-5/04a-odeme-ekranlari.md | tamam |
+| 04b-cek-ekranlari | steps/faz-5/04b-cek-ekranlari.md | tamam |
+| 04c-uctan-uca-kapanis | steps/faz-5/04c-uctan-uca-kapanis.md | tamam |
