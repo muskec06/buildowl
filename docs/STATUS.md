@@ -40,7 +40,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04b-cek-ekranlari — tamam (HASH)
+### 04b-cek-ekranlari — tamam (290187f)
 - Ne var: web finance `ChequeList` (yön/durum/vade/vadesi geçen süzgeci), `ChequeForm.NewCheque` (+ `useChequePayments`), `ChequeDetail` (durum geçmişi, sonraki durum düğmeleri, ciroda alan firma + ödeme), `parts.ChequeStatusBadge`, `sections.ContractPayments`; `app/slots.tsx` (`Slot`, `SectionProps`) + `MODULE_SECTIONS`; sözleşme ayrıntısında `<Slot name="contract.detail">`; API ödeme listesine `contract_id` süzgeci; menü "Çekler"
 - Sonraki adımın kullanacağı: rotalar `/finance`, `/finance/payments/:id`, `/finance/cheques[/new|/:id]`; `finance.test.tsx` fetch kalıbı
 - Çalıştır: cd apps/web && pnpm test -- finance
