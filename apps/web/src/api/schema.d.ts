@@ -461,6 +461,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Budget
+         * @description The project's current (last approved) budget; null when none is approved yet.
+         */
+        get: operations["current_budget_api_v1_cost_budget_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Budgets */
+        get: operations["list_budgets_api_v1_cost_budgets_get"];
+        put?: never;
+        /** Create Budget */
+        post: operations["create_budget_api_v1_cost_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Budget */
+        get: operations["get_budget_api_v1_cost_budgets__budget_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Budget */
+        patch: operations["update_budget_api_v1_cost_budgets__budget_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/cost/budgets/{budget_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Budget */
+        post: operations["submit_budget_api_v1_cost_budgets__budget_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -1479,6 +1552,104 @@ export interface components {
             file: string;
             /** Project Id */
             project_id?: string | null;
+        };
+        /**
+         * BudgetCreate
+         * @description A new budget; `revision_of` names the current approved budget it replaces.
+         */
+        BudgetCreate: {
+            /** Description */
+            description?: string | null;
+            /** Lines */
+            lines: components["schemas"]["BudgetLineIn"][];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Revision Of */
+            revision_of?: string | null;
+        };
+        /** BudgetDetailOut */
+        BudgetDetailOut: {
+            budget: components["schemas"]["BudgetOut"];
+            document: components["schemas"]["DocumentOut"];
+            /** Lines */
+            lines: components["schemas"]["BudgetLineOut"][];
+            /** Rollup */
+            rollup: components["schemas"]["RolledUpOut"][];
+        };
+        /** BudgetLineIn */
+        BudgetLineIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** BudgetLineOut */
+        BudgetLineOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+        };
+        /** BudgetOut */
+        BudgetOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Revision Of */
+            revision_of: string | null;
+            /** Status */
+            status: string;
+            /** Total */
+            total: string;
+        };
+        /**
+         * BudgetUpdate
+         * @description PATCH a draft; `lines` replaces every line.
+         */
+        BudgetUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["BudgetLineIn"][] | null;
         };
         /** CashFlowOut */
         CashFlowOut: {
@@ -3419,6 +3590,21 @@ export interface components {
             /** Request Date */
             request_date?: string | null;
         };
+        /**
+         * RolledUpOut
+         * @description A cost code with its own budget and the sum including its descendants.
+         */
+        RolledUpOut: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Own */
+            own: string;
+            /** Total */
+            total: string;
+        };
         /** ShellOut */
         ShellOut: {
             /** Document Types */
@@ -4651,6 +4837,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostCodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_budget_api_v1_cost_budget_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_budgets_api_v1_cost_budgets_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_api_v1_cost_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_api_v1_cost_budgets__budget_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_budget_api_v1_cost_budgets__budget_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_budget_api_v1_cost_budgets__budget_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */

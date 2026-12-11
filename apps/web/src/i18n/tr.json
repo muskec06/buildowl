@@ -465,6 +465,8 @@
   "supplier.validity.expiring": "Bitiyor",
   "supplier.validity.expired": "Süresi geçmiş",
   "error.document_has_files": "Önce belgenin dosyalarını silin",
+  "cost.title": "Maliyet",
+  "cost.doc.budget": "Bütçe",
   "procurement.title": "Satın alma",
   "procurement.doc.request": "Satın alma talebi",
   "error.request_not_approved": "Teklif yalnız onaylı talebe girilir",

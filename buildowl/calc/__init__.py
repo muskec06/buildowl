@@ -33,6 +33,7 @@ from buildowl.calc.contract import (
     summarize_contract,
     total_summaries,
 )
+from buildowl.calc.cost import budget_amount, budget_total, rollup
 from buildowl.calc.money import money, percent_of, ratio, round_money
 from buildowl.calc.payment import (
     ALLOCATABLE,
@@ -83,6 +84,8 @@ __all__ = [
     "advance_rate",
     "allocated_total",
     "allocation_exceeds_debt",
+    "budget_amount",
+    "budget_total",
     "calculate_claim",
     "can_move",
     "cash_flow",
@@ -102,6 +105,7 @@ __all__ = [
     "quantity_total",
     "quote_total",
     "ratio",
+    "rollup",
     "round_money",
     "summarize_contract",
     "target_open",

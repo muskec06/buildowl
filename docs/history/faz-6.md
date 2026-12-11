@@ -13,6 +13,12 @@
 - Çalıştır: cd apps/web && pnpm test -- procurement
 - Açık/sorun: teklif düzenleme ekranı yok (sil + yeniden gir); 04 ikiye bölündü, sipariş listesi/teslim/yuva/pano/e2e 04b
 
+### 04b-siparis-ekranlari — tamam (c3bf8b5)
+- Ne var: menü "Siparişler" `/procurement/orders`; web `OrderList`, `OrderForm` (`NewOrder` doğrudan sipariş, `OrderEdit`: tekliften gelende yalnız miktar/tarih), `Deliveries` (teslim girişi: açık miktar, aşım engeli; teslimler tablosu), `sections.SupplierOrders` (yuva `supplier.detail`, firma ayrıntısında proje siparişleri), `widgets.OpenOrders` (pano: teslim bekleyen/gecikmiş, `GET /procurement/open-orders`); `DocumentHeader amountless` (tutarsız belge türü); e2e `procurement.e2e.mjs` (talep → onay → iki teklif → karşılaştır → sipariş → onay → kısmi teslim → ödeme → firma sayfası)
+- Sonraki adımın kullanacağı: `service.list_orders(party_id)`, `list_deliveries`, `OrderState.fully_delivered`, `open_orders`; yuva `supplier.detail`
+- Çalıştır: bash scripts/e2e.sh
+- Açık/sorun: finance e2e'deki çek bildirimi bir kez çift göründü (`.first()` ile sağlamlaştırıldı)
+
 ## Faz 6 — Procurement + Supplier
 
 | Adım | Dosya | Durum |

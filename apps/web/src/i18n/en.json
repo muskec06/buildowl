@@ -465,6 +465,8 @@
   "supplier.validity.expiring": "Expiring",
   "supplier.validity.expired": "Expired",
   "error.document_has_files": "Remove the document's files first",
+  "cost.title": "Cost",
+  "cost.doc.budget": "Budget",
   "procurement.title": "Procurement",
   "procurement.doc.request": "Purchase request",
   "error.request_not_approved": "Quotes can be entered for approved requests only",
