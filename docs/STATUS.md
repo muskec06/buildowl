@@ -39,7 +39,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04b-maliyet-panosu-kapanis — tamam (HASH)
+### 04b-maliyet-panosu-kapanis — tamam (1e26d66)
 - Ne var: pano bileşeni `cost.summary` (manifest order 55, roller editor/approver/admin; web `cost/widgets.CostSummary`); `GET /api/v1/cost/summary.xlsx` (`cost/export.py`: `to_xlsx`, `tree_order`; sunucu i18n `cost/i18n`); özet ekranında "Excel indir"; e2e `cost.e2e.mjs` (bütçe → onay → gider → onay → özet, Excel, pano); Faz 7 raporu; Faz 8 adım dosyaları docs/steps/faz-8/
 - Sonraki adımın kullanacağı: `new-module site`; core dosya/ek (`core/files.py`, `storage.py`, D-109); e2e kalıbı `submitAndApproveElsewhere` (hazırlayan ile onaylayan farklı oturum)
 - Çalıştır: bash scripts/e2e.sh

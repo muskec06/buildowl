@@ -10,7 +10,7 @@
 - 02-sozlesmesiz-gider (73998fb): küçük alım/harç/fatura girişi, onay, ödemeye bağlanma
 - 03-proje-maliyet-ozeti (323d0a1): bütçe / taahhüt / gerçekleşen / bitiş tahmini / sapma / ödenen
 - 04a-maliyet-ekranlari (076b5ac): maliyet özeti, bütçe ve gider ekranları
-- 04b-maliyet-panosu-kapanis (HASH): pano kutusu, Excel raporu, uçtan uca test, Faz 8 adımları
+- 04b-maliyet-panosu-kapanis (1e26d66): pano kutusu, Excel raporu, uçtan uca test, Faz 8 adımları
 
 ## Kalite
 - Testler: pytest 269/269 (slow hariç); altın test (v2 Excel toplamları): geçti
