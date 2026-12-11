@@ -928,6 +928,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/open-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open Orders */
+        get: operations["open_orders_api_v1_procurement_open_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/orders": {
         parameters: {
             query?: never;
@@ -2500,6 +2517,26 @@ export interface components {
             quote_id: string;
             /** Unit Price */
             unit_price: string | null;
+        };
+        /** OpenOrderOut */
+        OpenOrderOut: {
+            order: components["schemas"]["OrderOut"];
+            /** Overdue */
+            overdue: boolean;
+        };
+        /**
+         * OpenOrdersOut
+         * @description Approved orders waiting for goods: `gross` is their VAT-included total.
+         */
+        OpenOrdersOut: {
+            /** Count */
+            count: number;
+            /** Gross */
+            gross: string | null;
+            /** Items */
+            items: components["schemas"]["OpenOrderOut"][];
+            /** Overdue */
+            overdue: number;
         };
         /**
          * OrderCreate
@@ -5620,6 +5657,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_orders_api_v1_procurement_open_orders_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenOrdersOut"];
                 };
             };
             /** @description Validation Error */

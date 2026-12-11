@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call } from "@/api/client";
 import { ContextPanel } from "@/app/ContextPanel";
@@ -9,6 +9,7 @@ import { useParties } from "@/app/reference";
 import { Badge, Card, DateText, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { Deliveries } from "./Deliveries";
 import { PriceText, QuantityText, vatLabel } from "./parts";
 
 export function useOrder(id: string) {
@@ -22,6 +23,7 @@ export function useOrder(id: string) {
 export function OrderDetail() {
   const { id = "" } = useParams();
   const { t, locale } = useI18n();
+  const navigate = useNavigate();
   const client = useQueryClient();
   const parties = useParties();
   const detail = useOrder(id);
@@ -53,16 +55,17 @@ export function OrderDetail() {
     <div className="flex min-h-full">
       <div className="min-w-0 flex-1 space-y-4 p-6">
         <Link
-          to={order.request_id ? `/procurement/requests/${order.request_id}` : "/procurement"}
+          to={order.request_id ? `/procurement/requests/${order.request_id}` : "/procurement/orders"}
           className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
         >
           <ArrowLeft className="size-4" aria-hidden />
-          {order.request_id ? t("procurement.doc.request") : t("request.list.title")}
+          {order.request_id ? t("procurement.doc.request") : t("order.list.title")}
         </Link>
         <DocumentHeader
           title={title}
           document={document}
           onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
+          onEdit={() => navigate(`/procurement/orders/${id}/edit`)}
           onSubmit={(key) =>
             call(
               api.POST("/api/v1/procurement/orders/{order_id}/submit", {
@@ -127,6 +130,7 @@ export function OrderDetail() {
             </tbody>
           </Table>
         </Card>
+        <Deliveries orderId={order.id} approved={document.status === "approved"} lines={lines} />
       </div>
       <ContextPanel documentId={document.id} />
     </div>

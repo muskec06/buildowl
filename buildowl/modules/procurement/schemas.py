@@ -311,6 +311,20 @@ class OrderOut(BaseModel):
     changed_at: datetime
 
 
+class OpenOrderOut(BaseModel):
+    order: OrderOut
+    overdue: bool  # delivery due before today and goods still open
+
+
+class OpenOrdersOut(BaseModel):
+    """Approved orders waiting for goods: `gross` is their VAT-included total."""
+
+    count: int
+    overdue: int
+    gross: AmountOut
+    items: list[OpenOrderOut]
+
+
 class OrderDetailOut(BaseModel):
     order: OrderOut
     document: DocumentOut

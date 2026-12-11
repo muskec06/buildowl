@@ -12,6 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.calc import quote_total
 from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
@@ -24,6 +25,7 @@ from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
+from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import mask_amounts
 from buildowl.modules.procurement import service
 from buildowl.modules.procurement.models import Delivery, DeliveryLine, Request, RequestLine
@@ -35,6 +37,8 @@ from buildowl.modules.procurement.schemas import (
     DeliveryLineOut,
     DeliveryOut,
     Offer,
+    OpenOrderOut,
+    OpenOrdersOut,
     OrderCreate,
     OrderDetailOut,
     OrderFilter,
@@ -348,6 +352,28 @@ async def create_order(
 ) -> OrderDetailOut:
     order = await service.create_order(session, ctx, data)
     return await idem.remember(201, await _order_detail(session, ctx, order.id))
+
+
+@router.get("/open-orders")
+async def open_orders(
+    session: SessionDep,
+    ctx: ContextDep,
+    project_id: uuid.UUID,
+    limit: int = Query(default=10, ge=1, le=100),
+) -> OpenOrdersOut:
+    states = await service.open_orders(session, ctx, project_id)
+    today = await local_today(session, ctx.org_id)
+    overdue = [st.order.delivery_due is not None and st.order.delivery_due < today for st in states]
+    out = OpenOrdersOut(
+        count=len(states),
+        overdue=sum(overdue),
+        gross=quote_total(st.total for st in states).gross,
+        items=[
+            OpenOrderOut(order=_order_out(ctx, st), overdue=o)
+            for st, o in zip(states, overdue, strict=True)
+        ][:limit],
+    )
+    return mask_amounts(out, ctx, project_id)
 
 
 @router.get("/orders/{order_id}")

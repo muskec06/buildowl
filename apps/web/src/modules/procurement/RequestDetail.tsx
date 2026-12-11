@@ -52,6 +52,7 @@ export function RequestDetail() {
         <DocumentHeader
           title={title}
           document={document}
+          amountless
           onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
           onEdit={() => navigate(`/procurement/requests/${id}/edit`)}
           onSubmit={(key) =>

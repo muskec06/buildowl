@@ -27,6 +27,7 @@ export const MODULE_WIDGETS: Record<string, LazyExoticComponent<ComponentType<Wi
   "contract.by_unit": contractWidget("ByUnit"),
   "contract.warnings": contractWidget("Warnings"),
   "finance.cashflow": lazy(() => import("./finance/widgets").then((m) => ({ default: m.CashFlow }))),
+  "procurement.open_orders": lazy(() => import("./procurement/widgets").then((m) => ({ default: m.OpenOrders }))),
 };
 
 /**
@@ -43,6 +44,13 @@ export const MODULE_SECTIONS: Record<
       key: "finance.payments",
       permission: "finance.read",
       component: lazy(() => import("./finance/sections").then((m) => ({ default: m.ContractPayments }))),
+    },
+  ],
+  "supplier.detail": [
+    {
+      key: "procurement.orders",
+      permission: "procurement.read",
+      component: lazy(() => import("./procurement/sections").then((m) => ({ default: m.SupplierOrders }))),
     },
   ],
 };

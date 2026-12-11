@@ -8,6 +8,7 @@ import { ApiError, api, call, type Schemas } from "@/api/client";
 import { Attachments } from "@/app/files/Attachments";
 import { useForm } from "@/app/form/useForm";
 import { useProject } from "@/app/project";
+import { Slot } from "@/app/slots";
 import { Badge, Button, Card, DateInput, DateText, EmptyState, Field, Input, Select, Skeleton, Table, Td, Textarea, Th, Tr } from "@/design";
 import { useI18n } from "@/i18n";
 
@@ -358,7 +359,7 @@ export function SupplierDetail() {
   const { id = "" } = useParams();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { can } = useProject();
+  const { can, current } = useProject();
   const client = useQueryClient();
   const detail = useSupplier(id);
   const refresh = () => void client.invalidateQueries({ queryKey: ["supplier"] });
@@ -416,6 +417,7 @@ export function SupplierDetail() {
       {s.note && <p className="text-sm text-fg">{s.note}</p>}
       <Contacts partyId={s.party_id} contacts={s.contacts} canWrite={canWrite} refresh={refresh} />
       <Documents partyId={s.party_id} documents={s.documents} canWrite={canWrite} refresh={refresh} />
+      {current && <Slot name="supplier.detail" entityId={s.party_id} projectId={current.id} />}
     </div>
   );
 }

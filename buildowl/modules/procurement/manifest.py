@@ -4,6 +4,7 @@ Request and order documents publish procurement.{request,order}.{submitted,appro
 cancelled} (core); deliveries publish procurement.delivery.recorded."""
 
 from buildowl.core.registry import (
+    DashboardWidget,
     DocumentType,
     Manifest,
     MenuItem,
@@ -34,6 +35,20 @@ MANIFEST = Manifest(
     menu=(
         MenuItem(
             key="procurement.menu", path="/procurement", permission="procurement.read", order=25
+        ),
+        MenuItem(
+            key="procurement.menu.orders",
+            path="/procurement/orders",
+            permission="procurement.read",
+            order=26,
+        ),
+    ),
+    widgets=(
+        DashboardWidget(
+            "procurement.open_orders",
+            "procurement.read",
+            order=60,
+            roles=("purchasing", "site", "admin"),
         ),
     ),
     document_types=(

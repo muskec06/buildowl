@@ -107,6 +107,9 @@ async def test_order_from_quote_and_deliveries(
     assert got["order"]["gross"] is None  # site staff do not see amounts
     listed = (await api.get(f"{URL}/orders/{order['id']}/deliveries")).json()
     assert [d["waybill_no"] for d in listed] == ["IRS-1", "IRS-2"]
+    widget = (await api.get(f"{URL}/open-orders", params={"project_id": refs["project"]})).json()
+    assert (widget["count"], widget["overdue"], widget["gross"]) == (1, 0, None)
+    assert widget["items"][0]["order"]["id"] == order["id"]
     again = {"quote_id": quote["id"], "order_date": "2026-12-13"}
     assert (await api.post(f"{URL}/orders", json=again)).status_code == 403
 

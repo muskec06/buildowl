@@ -94,7 +94,7 @@ try {
 
   await page.getByRole("group", { name: "Durum değiştir" }).getByRole("button", { name: "Ödendi" }).click();
   await page.getByRole("button", { name: "Kaydet" }).click();
-  await page.getByText("Çek durumu güncellendi").waitFor();
+  await page.getByText("Çek durumu güncellendi").first().waitFor();
   await page.getByText("Bu çek kapandı; durumu değişmez").waitFor();
   const history = page.getByRole("table");
   check((await history.getByRole("row").count()) === 3, "history shows creation and the paid move");

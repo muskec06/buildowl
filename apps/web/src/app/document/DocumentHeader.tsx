@@ -25,8 +25,15 @@ export function DocumentHeader({
   title,
   document,
   onChanged,
+  amountless = false,
   ...module
-}: { title: string; document: DocumentOut; onChanged?: (doc: DocumentOut) => void } & ModuleActions) {
+}: {
+  title: string;
+  document: DocumentOut;
+  onChanged?: (doc: DocumentOut) => void;
+  /** The document type carries no amount (e.g. purchase request): no amount line. */
+  amountless?: boolean;
+} & ModuleActions) {
   const { t, tx } = useI18n();
   const toast = useToast();
   const client = useQueryClient();
@@ -73,6 +80,7 @@ export function DocumentHeader({
       title={title}
       document={{
         ...document,
+        amount: amountless ? undefined : document.amount,
         status: document.status as "draft" | "pending" | "approved" | "cancelled",
         actions: allowed,
       }}

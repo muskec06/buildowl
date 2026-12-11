@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import ColumnElement, delete, func, select
@@ -854,3 +854,26 @@ async def open_targets(
         session, ctx, Order.project_id == project_id, Order.party_id == party_id,
         Document.status == documents.Status.APPROVED,
     )  # fmt: skip
+
+
+async def open_orders(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID
+) -> list[OrderState]:
+    """Approved orders of the project still waiting for goods, earliest due first (widget)."""
+    require(ctx, READ, project_id)
+    rows = (
+        await session.execute(
+            select(Order, Document)
+            .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+            .where(
+                Order.org_id == ctx.org_id,
+                Order.project_id == project_id,
+                Document.status == documents.Status.APPROVED,
+            )
+        )
+    ).all()
+    states = [st for st in await _states(session, rows) if not st.fully_delivered]
+    return sorted(
+        states,
+        key=lambda st: (st.order.delivery_due or date.max, st.order.order_date, st.order.id),
+    )

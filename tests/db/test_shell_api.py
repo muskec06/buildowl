@@ -25,7 +25,7 @@ async def test_shell_menu_and_projects(
     shell = (await api.get("/api/v1/shell")).json()
     assert [m["path"] for m in shell["menu"]] == [
         "/contract", "/contract/claims", "/finance", "/finance/cheques", "/procurement",
-        "/supplier",
+        "/procurement/orders", "/supplier",
     ]  # fmt: skip
     assert {p["code"] for p in shell["projects"]} == {project.code, "P999"}
     assert {"contract.claim", "contract.contract"} <= {t["code"] for t in shell["document_types"]}
@@ -45,7 +45,8 @@ async def test_shell_menu_and_projects(
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site@example.com")
     menu = (await api.get("/api/v1/shell")).json()["menu"]
-    assert [m["path"] for m in menu] == ["/procurement"]  # site staff ask for material
+    # site staff ask for material and receive goods
+    assert [m["path"] for m in menu] == ["/procurement", "/procurement/orders"]
 
 
 async def test_shell_widgets_role_default(
@@ -60,6 +61,7 @@ async def test_shell_widgets_role_default(
         "contract.by_unit",
         "contract.warnings",
         "finance.cashflow",
+        "procurement.open_orders",
     ]
     assert all(w["default"] for w in widgets)
     assert widgets[0]["size"] == "full" and widgets[1]["size"] == "half"
@@ -75,4 +77,5 @@ async def test_shell_widgets_role_default(
     await create_user(session, project.org_id, email="site2@example.com", display_name="S",
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site2@example.com")
-    assert (await api.get("/api/v1/shell")).json()["widgets"] == []
+    site_widgets = (await api.get("/api/v1/shell")).json()["widgets"]
+    assert [w["key"] for w in site_widgets] == ["procurement.open_orders"]
