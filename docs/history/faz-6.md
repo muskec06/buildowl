@@ -6,3 +6,23 @@
 - Çalıştır: uv run pytest -q tests/integration/test_procurement_payments.py
 - Karar: D-112
 - Açık/sorun: nakit akışı (cashflow) sipariş ödemelerini ayrı satırda göstermiyor (yalnız hakediş/avans kuralı); Faz 7 maliyet ile birlikte ele alınır
+
+### 04a-talep-teklif-ekranlari — tamam (500467c)
+- Ne var: menü "Satın alma" `/procurement` (order 25; saha rolü de görür); web `modules/procurement`: `RequestList`, `RequestForm` (`NewRequest`, `RequestEdit`, `useRequest`; kalem tablosu, gider türü seçici), `RequestDetail` (belge başlığı; onaylıysa `Quotes`), `Quotes` (teklif formu: firma, tarih, KDV, satır birim fiyatı 4 hane; karşılaştırma tablosu: satırda en düşük, en uygun/eksik teklif, "Siparişe dönüştür", sil), `OrderDetail` (temel: satırlar, teslim alınan/kalan), `parts` (`QuantityText`, `PriceText`, `VAT_RATES`); `useCostCodes().codes`
+- Sonraki adımın kullanacağı: `useOrder(id)`, `OrderDetail` (teslim girişi buraya), `QuantityText`, `DOC_STATUSES`
+- Çalıştır: cd apps/web && pnpm test -- procurement
+- Açık/sorun: teklif düzenleme ekranı yok (sil + yeniden gir); 04 ikiye bölündü, sipariş listesi/teslim/yuva/pano/e2e 04b
+
+## Faz 6 — Procurement + Supplier
+
+| Adım | Dosya | Durum |
+| --- | --- | --- |
+| 01a-firma-karti-api | steps/faz-6/01a-firma-karti-api.md | tamam |
+| 01b-firma-ekranlari | steps/faz-6/01b-firma-ekranlari.md | tamam |
+| 02-talep-teklif | steps/faz-6/02-talep-teklif.md | tamam |
+| 03a-siparis-teslim | steps/faz-6/03a-siparis-teslim.md | tamam |
+| 03b-siparis-odeme | steps/faz-6/03b-siparis-odeme.md | tamam |
+| 04a-talep-teklif-ekranlari | steps/faz-6/04a-talep-teklif-ekranlari.md | tamam |
+| 04b-siparis-ekranlari | steps/faz-6/04b-siparis-ekranlari.md | tamam |
+| 05a-tedarikci-degerlendirme | steps/faz-6/05a-tedarikci-degerlendirme.md | tamam |
+| 05b-faz-kapanisi | steps/faz-6/05b-faz-kapanisi.md | tamam |

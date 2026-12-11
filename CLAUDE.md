@@ -115,4 +115,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 6 — Procurement + Supplier (Faz 5 tamam, 2026-12-11; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri ve uzak yedek hedefi kullanıcıya sorulur; Faz 6'nın son adımı (05) Faz 7 adım dosyalarını yazar.
+Faz 7 — Cost (Faz 6 tamam, 2026-12-11; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri ve uzak yedek hedefi kullanıcıya sorulur; Faz 7'nin son adımı (04) Faz 8 adım dosyalarını yazar.
