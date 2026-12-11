@@ -3,7 +3,14 @@
 Request and order documents publish procurement.{request,order}.{submitted,approved,returned,
 cancelled} (core); deliveries publish procurement.delivery.recorded."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission, Provider, Subscription
+from buildowl.core.registry import (
+    DocumentType,
+    Manifest,
+    MenuItem,
+    Permission,
+    Provider,
+    Subscription,
+)
 from buildowl.modules.procurement import events
 
 _SERVICE = "buildowl.modules.procurement.service"
@@ -24,7 +31,11 @@ MANIFEST = Manifest(
         Permission("procurement.order.approve", roles=("approver", "admin")),
         Permission("procurement.delivery.write", roles=("purchasing", "site", "admin")),
     ),
-    # Menu entry comes with the screens (step 04).
+    menu=(
+        MenuItem(
+            key="procurement.menu", path="/procurement", permission="procurement.read", order=25
+        ),
+    ),
     document_types=(
         DocumentType(
             code="procurement.request",

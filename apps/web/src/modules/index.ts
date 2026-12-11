@@ -10,6 +10,7 @@ import type { SectionProps } from "@/app/slots";
 export const MODULE_SCREENS: Record<string, LazyExoticComponent<ComponentType>> = {
   contract: lazy(() => import("./contract/routes")),
   finance: lazy(() => import("./finance/routes")),
+  procurement: lazy(() => import("./procurement/routes")),
   supplier: lazy(() => import("./supplier/routes")),
 };
 

@@ -23,6 +23,7 @@ export function useCostCodes() {
   });
   const byId = useMemo(() => new Map((query.data ?? []).map((c) => [c.id, c])), [query.data]);
   return {
+    codes: query.data ?? [],
     units: (query.data ?? []).filter((c) => c.parent_id === null),
     name: (id: string | null | undefined) => (id ? byId.get(id)?.name : undefined),
   };

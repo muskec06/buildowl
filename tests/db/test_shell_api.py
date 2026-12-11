@@ -24,7 +24,8 @@ async def test_shell_menu_and_projects(
     await login(api, "admin@example.com")
     shell = (await api.get("/api/v1/shell")).json()
     assert [m["path"] for m in shell["menu"]] == [
-        "/contract", "/contract/claims", "/finance", "/finance/cheques", "/supplier",
+        "/contract", "/contract/claims", "/finance", "/finance/cheques", "/procurement",
+        "/supplier",
     ]  # fmt: skip
     assert {p["code"] for p in shell["projects"]} == {project.code, "P999"}
     assert {"contract.claim", "contract.contract"} <= {t["code"] for t in shell["document_types"]}
@@ -43,7 +44,8 @@ async def test_shell_menu_and_projects(
     await create_user(session, project.org_id, email="site@example.com", display_name="S",
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site@example.com")
-    assert (await api.get("/api/v1/shell")).json()["menu"] == []
+    menu = (await api.get("/api/v1/shell")).json()["menu"]
+    assert [m["path"] for m in menu] == ["/procurement"]  # site staff ask for material
 
 
 async def test_shell_widgets_role_default(
