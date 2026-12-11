@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from buildowl.calc.cost import budget_amount, budget_total, rollup
+from buildowl.calc.cost import budget_amount, budget_total, expense_amount, rollup
 
 
 def test_budget_amount() -> None:
@@ -26,3 +26,10 @@ def test_rollup() -> None:
                    "root": Decimal("17.50")}  # fmt: skip
     with pytest.raises(ValueError):
         rollup({"x": Decimal(1)}, {"x": "y", "y": "x"})
+
+
+def test_expense_amount() -> None:
+    got = expense_amount("1000.05", "0.20")
+    assert (got.net, got.vat, got.gross) == (Decimal("1000.05"), Decimal("200.01"),
+                                             Decimal("1200.06"))  # fmt: skip
+    assert expense_amount("10", "0").gross == Decimal("10.00")

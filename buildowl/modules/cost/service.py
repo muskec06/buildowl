@@ -3,33 +3,49 @@
 Budgets are approval documents (cost.budget, BTC; amount = budget total, VAT excluded) with
 one line per cost code. An approved budget never changes: a revision is a new budget that
 names the current one in `revision_of`. The current budget of a project is its last
-approved one; a project has at most one budget in draft or pending at a time."""
+approved one; a project has at most one budget in draft or pending at a time.
+
+Expenses are approval documents (cost.expense, GDR; amount = VAT-included total) for costs
+without contract or order. An approved expense naming a firm is a payment target for finance
+(PaymentKind.EXPENSE); finance vetoes cancelling one that live payments settle."""
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.calc.cost import budget_total, rollup
+from buildowl.calc import LineAmount, PaymentKind, PaymentTarget
+from buildowl.calc.cost import budget_total, expense_amount, rollup
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
-from buildowl.core.models import CostCode, Document, Project
-from buildowl.modules.cost.models import Budget, BudgetLine
-from buildowl.modules.cost.schemas import BudgetCreate, BudgetFilter, BudgetLineIn, BudgetUpdate
+from buildowl.core.models import CostCode, Document, Party, Project
+from buildowl.modules.cost.models import Budget, BudgetLine, Expense
+from buildowl.modules.cost.schemas import (
+    BudgetCreate,
+    BudgetFilter,
+    BudgetLineIn,
+    BudgetUpdate,
+    ExpenseCreate,
+    ExpenseFilter,
+    ExpenseUpdate,
+)
 
 BUDGET_DOC = "cost.budget"
 READ = "cost.read"
 BUDGET_WRITE = "cost.budget.write"
+EXPENSE_DOC = "cost.expense"
+EXPENSE_WRITE = "cost.expense.write"
 OPEN = ("draft", "pending")
 
 
 class InvalidReference(Conflict):
-    """A project / cost code is missing or belongs to another organization."""
+    """A project / cost code / firm is missing or belongs to another organization."""
 
     code = "invalid_reference"
 
@@ -53,6 +69,21 @@ class StaleRevision(Conflict):
 
 
 # --- helpers -----------------------------------------------------------------------------
+
+
+def _readable_projects(ctx: ServiceContext) -> list[uuid.UUID] | None:
+    if ctx.can(READ):
+        return None
+    return [pid for pid, perms in ctx.project_permissions.items() if READ in perms]
+
+
+async def _same_org(
+    session: AsyncSession, ctx: ServiceContext,
+    model: type[Project] | type[Party] | type[CostCode], ref: uuid.UUID,
+) -> None:  # fmt: skip
+    record = await session.get(model, ref)
+    if record is None or record.org_id != ctx.org_id:
+        raise InvalidReference(f"{model.__tablename__} {ref}")
 
 
 async def _check_lines(
@@ -242,10 +273,174 @@ async def list_budgets(
     if filters.project_id is not None:
         require(ctx, READ, filters.project_id)
         query = query.where(Budget.project_id == filters.project_id)
-    elif not ctx.can(READ):
-        projects = [pid for pid, perms in ctx.project_permissions.items() if READ in perms]
-        query = query.where(Budget.project_id.in_(projects))
+    else:
+        projects = _readable_projects(ctx)
+        if projects is not None:
+            query = query.where(Budget.project_id.in_(projects))
     if filters.status is not None:
         query = query.where(Document.status == filters.status)
     query = query.order_by(Budget.created_at.desc(), Budget.id.desc()).limit(500)
     return [(b, d, budget_total([Decimal(t)])) for b, d, t in (await session.execute(query)).all()]
+
+
+# --- expenses ----------------------------------------------------------------------------
+
+
+def expense_total(expense: Expense) -> LineAmount:
+    return expense_amount(expense.net, expense.vat_rate)
+
+
+async def _get_expense(
+    session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID, permission: str
+) -> Expense:
+    expense = await session.get(Expense, expense_id)
+    if expense is None:
+        raise NotFound("expense not found")
+    check_org(ctx, expense.org_id)
+    require(ctx, permission, expense.project_id)
+    return expense
+
+
+async def create_expense(
+    session: AsyncSession, ctx: ServiceContext, data: ExpenseCreate
+) -> Expense:
+    require(ctx, EXPENSE_WRITE, data.project_id)
+    await _same_org(session, ctx, Project, data.project_id)
+    await _same_org(session, ctx, CostCode, data.cost_code_id)
+    if data.party_id is not None:
+        await _same_org(session, ctx, Party, data.party_id)
+    expense = Expense(org_id=ctx.org_id, **data.model_dump())
+    with ctx.acting():
+        session.add(expense)
+        await session.flush()
+        await documents.create_document(session, ctx, EXPENSE_DOC, expense.id, expense.project_id)
+        await session.flush()
+    return expense
+
+
+async def get_expense(
+    session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID
+) -> tuple[Expense, Document]:
+    expense = await _get_expense(session, ctx, expense_id, READ)
+    return expense, await documents.get_document(session, ctx, EXPENSE_DOC, expense.id)
+
+
+_REQUIRED = ("expense_date", "cost_code_id", "description", "net", "vat_rate")
+
+
+async def update_expense(
+    session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID, data: ExpenseUpdate
+) -> Expense:
+    expense = await _get_expense(session, ctx, expense_id, EXPENSE_WRITE)
+    documents.ensure_editable(await documents.get_document(session, ctx, EXPENSE_DOC, expense.id))
+    changes = data.model_dump(exclude_unset=True)
+    for name in _REQUIRED:
+        if name in changes and changes[name] is None:
+            changes.pop(name)  # required field: null keeps it
+    if changes.get("cost_code_id") is not None:
+        await _same_org(session, ctx, CostCode, changes["cost_code_id"])
+    if changes.get("party_id") is not None:
+        await _same_org(session, ctx, Party, changes["party_id"])
+    with ctx.acting():
+        for name, value in changes.items():
+            setattr(expense, name, value)
+        await session.flush()
+    session.expire(expense)
+    await session.refresh(expense)
+    return expense
+
+
+async def submit_expense(
+    session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID
+) -> Document:
+    """Send for approval with the VAT-included amount (amount-limited rules apply)."""
+    expense = await _get_expense(session, ctx, expense_id, EXPENSE_WRITE)
+    doc = await documents.get_document(session, ctx, EXPENSE_DOC, expense.id)
+    return await documents.submit(session, ctx, doc, amount=expense_total(expense).gross)
+
+
+async def list_expenses(
+    session: AsyncSession, ctx: ServiceContext, filters: ExpenseFilter, *,
+    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+) -> list[tuple[Expense, Document, datetime]]:  # fmt: skip
+    """Expenses with document and change time; newest change first."""
+    changed = func.greatest(Expense.updated_at, Document.updated_at).label("changed_at")
+    query = (
+        select(Expense, Document, changed)
+        .join(Document, (Document.entity_id == Expense.id) & (Document.doc_type == EXPENSE_DOC))
+        .where(Expense.org_id == ctx.org_id)
+    )
+    if filters.project_id is not None:
+        require(ctx, READ, filters.project_id)
+        query = query.where(Expense.project_id == filters.project_id)
+    else:
+        projects = _readable_projects(ctx)
+        if projects is not None:
+            query = query.where(Expense.project_id.in_(projects))
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    if filters.cost_code_id is not None:
+        query = query.where(Expense.cost_code_id == filters.cost_code_id)
+    if filters.party_id is not None:
+        query = query.where(Expense.party_id == filters.party_id)
+    if filters.date_from is not None:
+        query = query.where(Expense.expense_date >= filters.date_from)
+    if filters.date_to is not None:
+        query = query.where(Expense.expense_date <= filters.date_to)
+    if filters.updated_after is not None:
+        query = query.where(changed > filters.updated_after)
+    if after is not None:
+        query = query.where(
+            (changed < after[0]) | ((changed == after[0]) & (Expense.id < after[1]))
+        )
+    query = query.order_by(changed.desc(), Expense.id.desc()).limit(limit)
+    return [(e, d, at) for e, d, at in (await session.execute(query)).all()]
+
+
+# --- finance providers -------------------------------------------------------------------
+
+
+async def _expense_targets(
+    session: AsyncSession, ctx: ServiceContext, *conditions: ColumnElement[bool]
+) -> list[PaymentTarget]:
+    rows = await session.execute(
+        select(Expense, Document)
+        .join(Document, (Document.entity_id == Expense.id) & (Document.doc_type == EXPENSE_DOC))
+        .where(Expense.org_id == ctx.org_id, Expense.party_id.is_not(None), *conditions)
+        .order_by(Expense.expense_date, Expense.id)
+    )
+    return [
+        PaymentTarget(
+            kind=PaymentKind.EXPENSE,
+            id=e.id,
+            contract_id=None,
+            project_id=e.project_id,
+            party_id=e.party_id,
+            due=expense_total(e).gross,
+            live=d.status == documents.Status.APPROVED,
+            expense_no=d.number,
+        )
+        for e, d in rows.all()
+        if e.party_id is not None
+    ]
+
+
+async def payment_targets(
+    session: AsyncSession, ctx: ServiceContext, *, keys: Sequence[tuple[str, uuid.UUID]]
+) -> dict[tuple[str, uuid.UUID], PaymentTarget]:
+    """Provider `finance.payment_targets`: expenses naming a firm (due = VAT-included amount;
+    payable once approved). Unknown, firm-less or other-org ids are left out."""
+    ids = [i for k, i in keys if k == PaymentKind.EXPENSE]
+    if not ids:
+        return {}
+    return {(t.kind, t.id): t for t in await _expense_targets(session, ctx, Expense.id.in_(ids))}
+
+
+async def open_targets(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID, party_id: uuid.UUID
+) -> list[PaymentTarget]:
+    """Provider `finance.open_targets`: approved expenses of the firm in the project."""
+    return await _expense_targets(
+        session, ctx, Expense.project_id == project_id, Expense.party_id == party_id,
+        Document.status == documents.Status.APPROVED,
+    )  # fmt: skip

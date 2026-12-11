@@ -385,3 +385,11 @@ async def on_order_cancelled(event: Event, session: AsyncSession) -> None:
         session, event,
         Allocation.kind == PaymentKind.PURCHASE_ORDER, Allocation.target_id == order_id,
     )  # fmt: skip
+
+
+async def on_expense_cancelled(event: Event, session: AsyncSession) -> None:
+    """Veto: an expense that live payments settle stays (cancel the payment first)."""
+    expense_id = uuid.UUID(str(event.payload["entity_id"]))
+    await _veto(
+        session, event, Allocation.kind == PaymentKind.EXPENSE, Allocation.target_id == expense_id
+    )

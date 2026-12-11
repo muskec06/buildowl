@@ -6,19 +6,27 @@ endpoints."""
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.core.api.common import IdempotencyDep
+from buildowl.core.api.common import (
+    MAX_PAGE,
+    IdempotencyDep,
+    Page,
+    decode_cursor,
+    encode_cursor,
+    require_aware,
+)
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
 from buildowl.modules.cost import service
-from buildowl.modules.cost.models import Budget
+from buildowl.modules.cost.models import Budget, Expense
 from buildowl.modules.cost.schemas import (
     BudgetCreate,
     BudgetDetailOut,
@@ -26,6 +34,11 @@ from buildowl.modules.cost.schemas import (
     BudgetLineOut,
     BudgetOut,
     BudgetUpdate,
+    ExpenseCreate,
+    ExpenseDetailOut,
+    ExpenseFilter,
+    ExpenseOut,
+    ExpenseUpdate,
     RolledUpOut,
 )
 
@@ -106,4 +119,89 @@ async def submit_budget(
     budget_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
 ) -> DocumentOut:
     doc = await service.submit_budget(session, ctx, budget_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+# --- expenses ----------------------------------------------------------------------------
+
+
+def _expense_out(e: Expense, doc: Document, changed_at: datetime) -> ExpenseOut:
+    amount = service.expense_total(e)
+    return ExpenseOut(
+        id=e.id,
+        project_id=e.project_id,
+        expense_date=e.expense_date,
+        cost_code_id=e.cost_code_id,
+        party_id=e.party_id,
+        description=e.description,
+        net=amount.net,
+        vat_rate=e.vat_rate,
+        vat=amount.vat,
+        gross=amount.gross,
+        reference=e.reference,
+        document_id=doc.id,
+        number_series=doc.number,
+        status=doc.status,
+        changed_at=changed_at,
+    )
+
+
+async def _expense_detail(
+    session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID
+) -> ExpenseDetailOut:
+    expense, doc = await service.get_expense(session, ctx, expense_id)
+    return ExpenseDetailOut(
+        expense=_expense_out(expense, doc, max(expense.updated_at, doc.updated_at)),
+        document=await document_out(session, ctx, doc),
+    )
+
+
+@router.get("/expenses")
+async def list_expenses(
+    session: SessionDep,
+    ctx: ContextDep,
+    filters: Annotated[ExpenseFilter, Query()],
+    cursor: str | None = None,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[ExpenseOut]:
+    require_aware(filters.updated_after)
+    after = decode_cursor(cursor) if cursor else None
+    rows = await service.list_expenses(session, ctx, filters, after=after, limit=limit + 1)
+    items = [_expense_out(e, d, at) for e, d, at in rows[:limit]]
+    more = len(rows) > limit
+    return Page(
+        items=items,
+        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
+    )
+
+
+@router.post("/expenses", status_code=status.HTTP_201_CREATED)
+async def create_expense(
+    data: ExpenseCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> ExpenseDetailOut:
+    expense = await service.create_expense(session, ctx, data)
+    return await idem.remember(201, await _expense_detail(session, ctx, expense.id))
+
+
+@router.get("/expenses/{expense_id}")
+async def get_expense(
+    expense_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> ExpenseDetailOut:
+    return await _expense_detail(session, ctx, expense_id)
+
+
+@router.patch("/expenses/{expense_id}")
+async def update_expense(
+    expense_id: uuid.UUID, data: ExpenseUpdate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> ExpenseDetailOut:  # fmt: skip
+    await service.update_expense(session, ctx, expense_id, data)
+    return await idem.remember(200, await _expense_detail(session, ctx, expense_id))
+
+
+@router.post("/expenses/{expense_id}/submit")
+async def submit_expense(
+    expense_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await service.submit_expense(session, ctx, expense_id)
     return await idem.remember(200, await document_out(session, ctx, doc))

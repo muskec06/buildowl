@@ -10,6 +10,7 @@ from collections.abc import Hashable, Iterable, Mapping
 from decimal import Decimal
 
 from buildowl.calc.money import ZERO, money, to_decimal
+from buildowl.calc.procurement import LineAmount, line_amount
 
 
 def budget_amount(value: Decimal | int | str) -> Decimal:
@@ -42,3 +43,9 @@ def rollup[K: Hashable](
             result[node] = money(result.get(node, ZERO) + amount)
             node = parents[node]
     return result
+
+
+def expense_amount(net: Decimal | int | str, vat_rate: Decimal | int | str) -> LineAmount:
+    """An expense entered with its VAT-excluded amount: VAT = round(net × rate), gross = net +
+    VAT (same rounding as a priced line, calc.procurement.line_amount)."""
+    return line_amount(Decimal(1), budget_amount(net), to_decimal(vat_rate))

@@ -18,6 +18,7 @@ class PaymentKind(StrEnum):
     BARTER = "barter"
     OTHER = "other"
     PURCHASE_ORDER = "purchase_order"  # an approved purchase order (procurement)
+    EXPENSE = "expense"  # an approved expense without contract or order (cost)
 
 
 class DurationStatus(StrEnum):

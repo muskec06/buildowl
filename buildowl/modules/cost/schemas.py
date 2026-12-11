@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -20,6 +20,10 @@ def _no_float(value: object) -> object:
 
 
 Amount = Annotated[Decimal, BeforeValidator(_no_float), AfterValidator(budget_amount)]
+Rate = Annotated[
+    Decimal, BeforeValidator(_no_float), Field(max_digits=9, decimal_places=6, ge=0, le=1)
+]
+Positive = Annotated[Amount, Field(gt=0)]
 Status = Literal["draft", "pending", "approved", "cancelled"]
 
 
@@ -89,3 +93,64 @@ class BudgetDetailOut(BaseModel):
 class BudgetFilter(BaseModel):
     project_id: uuid.UUID | None = None
     status: Status | None = None
+
+
+# --- expenses ----------------------------------------------------------------------------
+
+
+class ExpenseCreate(_Input):
+    """`net` VAT excluded. Without `party_id` the expense is cost only (not payable here)."""
+
+    project_id: uuid.UUID
+    expense_date: date
+    cost_code_id: uuid.UUID
+    party_id: uuid.UUID | None = None
+    description: Annotated[str, Field(min_length=1, max_length=300)]
+    net: Positive
+    vat_rate: Rate
+    reference: Annotated[str, Field(max_length=64)] | None = None
+
+
+class ExpenseUpdate(_Input):
+    """PATCH a draft; null keeps a required field."""
+
+    expense_date: date | None = None
+    cost_code_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    description: Annotated[str, Field(min_length=1, max_length=300)] | None = None
+    net: Positive | None = None
+    vat_rate: Rate | None = None
+    reference: Annotated[str, Field(max_length=64)] | None = None
+
+
+class ExpenseOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    expense_date: date
+    cost_code_id: uuid.UUID
+    party_id: uuid.UUID | None
+    description: str
+    net: Decimal
+    vat_rate: Decimal
+    vat: Decimal
+    gross: Decimal
+    reference: str | None
+    document_id: uuid.UUID
+    number_series: str | None
+    status: str
+    changed_at: datetime
+
+
+class ExpenseDetailOut(BaseModel):
+    expense: ExpenseOut
+    document: DocumentOut
+
+
+class ExpenseFilter(BaseModel):
+    project_id: uuid.UUID | None = None
+    status: Status | None = None
+    cost_code_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    updated_after: datetime | None = None

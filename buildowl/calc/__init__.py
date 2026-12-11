@@ -33,7 +33,7 @@ from buildowl.calc.contract import (
     summarize_contract,
     total_summaries,
 )
-from buildowl.calc.cost import budget_amount, budget_total, rollup
+from buildowl.calc.cost import budget_amount, budget_total, expense_amount, rollup
 from buildowl.calc.money import money, percent_of, ratio, round_money
 from buildowl.calc.payment import (
     ALLOCATABLE,
@@ -95,6 +95,7 @@ __all__ = [
     "delivery_fits",
     "duration_status",
     "exceeds_request",
+    "expense_amount",
     "initial_status",
     "is_overdue",
     "line_amount",

@@ -23,7 +23,7 @@ Positive = Annotated[
     Decimal, BeforeValidator(_no_float), Field(max_digits=18, decimal_places=2, gt=0)
 ]
 AmountOut = Annotated[Decimal | None, AMOUNT]
-TargetKind = Literal["claim", "advance", "purchase_order"]
+TargetKind = Literal["claim", "advance", "purchase_order", "expense"]
 
 
 class _Input(BaseModel):
@@ -32,7 +32,7 @@ class _Input(BaseModel):
 
 class AllocationIn(_Input):
     """`target_id`: a claim id (kind claim), a contract id (kind advance) or a purchase order
-    id (kind purchase_order)."""
+    id (kind purchase_order) or an expense id (kind expense)."""
 
     kind: TargetKind
     target_id: uuid.UUID
@@ -106,6 +106,7 @@ class AllocationOut(BaseModel):
     period_end: date | None = None
     claim_no: str | None = None
     order_no: str | None = None
+    expense_no: str | None = None
 
 
 class TargetOut(BaseModel):
@@ -119,6 +120,7 @@ class TargetOut(BaseModel):
     period_end: date | None
     claim_no: str | None
     order_no: str | None = None
+    expense_no: str | None = None
     due: AmountOut
     allocated: AmountOut
     open: AmountOut

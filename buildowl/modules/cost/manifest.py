@@ -1,8 +1,11 @@
 """cost module manifest: everything core needs to know about this module.
 
-Budget documents publish cost.budget.{submitted,approved,returned,cancelled} (core)."""
+Budget and expense documents publish cost.{budget,expense}.{submitted,approved,returned,
+cancelled} (core). Finance vetoes cancelling an expense that live payments settle."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission
+from buildowl.core.registry import DocumentType, Manifest, Permission, Provider
+
+_SERVICE = "buildowl.modules.cost.service"
 
 MANIFEST = Manifest(
     name="cost",
@@ -15,6 +18,8 @@ MANIFEST = Manifest(
         ),
         Permission("cost.budget.write", roles=("editor", "admin")),
         Permission("cost.budget.approve", roles=("approver", "admin")),
+        Permission("cost.expense.write", roles=("editor", "finance", "purchasing", "admin")),
+        Permission("cost.expense.approve", roles=("approver", "admin")),
     ),
     document_types=(
         DocumentType(
@@ -24,6 +29,17 @@ MANIFEST = Manifest(
             table="cost_budget",
             web_path="/cost/budgets/{entity_id}",
         ),
+        DocumentType(
+            code="cost.expense",
+            prefix="GDR",
+            label_key="cost.doc.expense",
+            table="cost_expense",
+            web_path="/cost/expenses/{entity_id}",
+        ),
+    ),
+    provides=(
+        Provider("finance.payment_targets", f"{_SERVICE}:payment_targets"),
+        Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
     ),
     router="buildowl.modules.cost.api:router",
 )

@@ -238,4 +238,8 @@ describe("target label", () => {
     const t = (key: string) => ({ "payment.alloc.order": "Sipariş" })[key] ?? key;
     expect(targetLabel(t, "tr", { kind: "purchase_order", order_no: "SPR-2026-0001" })).toBe("Sipariş SPR-2026-0001");
   });
+  it("names expenses by their number", () => {
+    const t = (key: string) => ({ "payment.alloc.expense": "Gider" })[key] ?? key;
+    expect(targetLabel(t, "tr", { kind: "expense", expense_no: "GDR-2026-0001" })).toBe("Gider GDR-2026-0001");
+  });
 });

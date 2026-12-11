@@ -534,6 +534,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Expenses */
+        get: operations["list_expenses_api_v1_cost_expenses_get"];
+        put?: never;
+        /** Create Expense */
+        post: operations["create_expense_api_v1_cost_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Expense */
+        get: operations["get_expense_api_v1_cost_expenses__expense_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Expense */
+        patch: operations["update_expense_api_v1_cost_expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/cost/expenses/{expense_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Expense */
+        post: operations["submit_expense_api_v1_cost_expenses__expense_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -1443,7 +1496,7 @@ export interface components {
         /**
          * AllocationIn
          * @description `target_id`: a claim id (kind claim), a contract id (kind advance) or a purchase order
-         *     id (kind purchase_order).
+         *     id (kind purchase_order) or an expense id (kind expense).
          */
         AllocationIn: {
             /** Amount */
@@ -1452,7 +1505,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order";
+            kind: "claim" | "advance" | "purchase_order" | "expense";
             /**
              * Target Id
              * Format: uuid
@@ -1477,11 +1530,13 @@ export interface components {
             due: string | null;
             /** Exceeds Debt */
             exceeds_debt: boolean;
+            /** Expense No */
+            expense_no?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order";
+            kind: "claim" | "advance" | "purchase_order" | "expense";
             /** Open */
             open: string | null;
             /** Order No */
@@ -2620,6 +2675,113 @@ export interface components {
             /** Items */
             items: components["schemas"]["EvaluationOut"][];
         };
+        /**
+         * ExpenseCreate
+         * @description `net` VAT excluded. Without `party_id` the expense is cost only (not payable here).
+         */
+        ExpenseCreate: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /** Net */
+            net: number | string;
+            /** Party Id */
+            party_id?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reference */
+            reference?: string | null;
+            /** Vat Rate */
+            vat_rate: number | string;
+        };
+        /** ExpenseDetailOut */
+        ExpenseDetailOut: {
+            document: components["schemas"]["DocumentOut"];
+            expense: components["schemas"]["ExpenseOut"];
+        };
+        /** ExpenseOut */
+        ExpenseOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /** Gross */
+            gross: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Net */
+            net: string;
+            /** Number Series */
+            number_series: string | null;
+            /** Party Id */
+            party_id: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reference */
+            reference: string | null;
+            /** Status */
+            status: string;
+            /** Vat */
+            vat: string;
+            /** Vat Rate */
+            vat_rate: string;
+        };
+        /**
+         * ExpenseUpdate
+         * @description PATCH a draft; null keeps a required field.
+         */
+        ExpenseUpdate: {
+            /** Cost Code Id */
+            cost_code_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Net */
+            net?: (number | string) | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Vat Rate */
+            vat_rate?: (number | string) | null;
+        };
         /** GroupOut */
         GroupOut: {
             /** Advance Offset */
@@ -3045,6 +3207,13 @@ export interface components {
         Page_ContractOut_: {
             /** Items */
             items: components["schemas"]["ContractOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ExpenseOut] */
+        Page_ExpenseOut_: {
+            /** Items */
+            items: components["schemas"]["ExpenseOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -3747,11 +3916,13 @@ export interface components {
             contract_no: string;
             /** Due */
             due: string | null;
+            /** Expense No */
+            expense_no?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order";
+            kind: "claim" | "advance" | "purchase_order" | "expense";
             /** Open */
             open: string | null;
             /** Order No */
@@ -5018,6 +5189,175 @@ export interface operations {
             header?: never;
             path: {
                 budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_expenses_api_v1_cost_expenses_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                cost_code_id?: string | null;
+                party_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExpenseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_expense_api_v1_cost_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_expense_api_v1_cost_expenses__expense_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_expense_api_v1_cost_expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_expense_api_v1_cost_expenses__expense_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
             };
             cookie?: never;
         };

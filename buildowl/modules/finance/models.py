@@ -34,7 +34,7 @@ class Payment(OrgScoped, Base):
 
 
 class Allocation(OrgScoped, Base):
-    """Part of a payment settling a target of another module (claim, contract advance).
+    """Part of a payment settling a target of another module (claim, advance, order, expense).
 
     `target_id` / `contract_id` point into the owner module: no foreign key across modules;
     finance vetoes cancelling a target that live allocations still settle (D-103)."""
@@ -44,7 +44,8 @@ class Allocation(OrgScoped, Base):
         UniqueConstraint("payment_id", "kind", "target_id"),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint(
-            "kind = 'purchase_order' OR contract_id IS NOT NULL", name="contract_unless_order"
+            "kind NOT IN ('claim', 'advance') OR contract_id IS NOT NULL",
+            name="contract_for_contract_kinds",
         ),
     )
 
@@ -53,7 +54,7 @@ class Allocation(OrgScoped, Base):
     )
     kind: Mapped[str] = mapped_column(String(16))
     target_id: Mapped[uuid.UUID] = mapped_column(index=True)
-    contract_id: Mapped[uuid.UUID | None] = mapped_column(index=True)  # None: purchase order
+    contract_id: Mapped[uuid.UUID | None] = mapped_column(index=True)  # None: order, expense
     amount: Mapped[Decimal] = mapped_column(MONEY)
 
 
@@ -67,9 +68,6 @@ class Cheque(OrgScoped, Base):
     __table_args__ = (
         UniqueConstraint("payment_id"),
         CheckConstraint("amount > 0", name="amount_positive"),
-        CheckConstraint(
-            "kind = 'purchase_order' OR contract_id IS NOT NULL", name="contract_unless_order"
-        ),
     )
 
     project_id: Mapped[uuid.UUID | None] = mapped_column(
