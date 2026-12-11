@@ -14,7 +14,7 @@
 - 04a-talep-teklif-ekranlari (500467c): talep/teklif ekranları, karşılaştırma tablosu
 - 04b-siparis-ekranlari (c3bf8b5): sipariş, teslim girişi, firma sayfasında siparişler, pano
 - 05a-tedarikci-degerlendirme (3c5aef4): ölçüt puanları, teslim performansı (gecikme günü)
-- 05b-faz-kapanisi: bu rapor, Faz 7 adım dosyaları
+- 05b-faz-kapanisi (2ab80a6): bu rapor, Faz 7 adım dosyaları
 
 ## Kalite
 - Testler: pytest 250/250 (slow hariç); altın test (v2 Excel toplamları): geçti
