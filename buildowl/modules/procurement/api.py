@@ -26,12 +26,21 @@ from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
 from buildowl.core.permissions import mask_amounts
 from buildowl.modules.procurement import service
-from buildowl.modules.procurement.models import Request, RequestLine
+from buildowl.modules.procurement.models import Delivery, DeliveryLine, Request, RequestLine
 from buildowl.modules.procurement.schemas import (
     ComparedLine,
     ComparedQuote,
     ComparisonOut,
+    DeliveryCreate,
+    DeliveryLineOut,
+    DeliveryOut,
     Offer,
+    OrderCreate,
+    OrderDetailOut,
+    OrderFilter,
+    OrderLineOut,
+    OrderOut,
+    OrderUpdate,
     QuoteCreate,
     QuoteDetailOut,
     QuoteLineOut,
@@ -266,3 +275,129 @@ async def comparison(request_id: uuid.UUID, session: SessionDep, ctx: ContextDep
             )
         )
     return ComparisonOut(request_id=request_id, quotes=quotes, lines=lines)
+
+
+# --- orders ------------------------------------------------------------------------------
+
+
+def _order_out(ctx: ServiceContext, st: service.OrderState) -> OrderOut:
+    o, doc = st.order, st.document
+    out = OrderOut(
+        id=o.id, project_id=o.project_id, party_id=o.party_id, request_id=o.request_id,
+        quote_id=o.quote_id, order_date=o.order_date, delivery_due=o.delivery_due, note=o.note,
+        net=st.total.net, vat=st.total.vat, gross=st.total.gross, document_id=doc.id,
+        number_series=doc.number, status=doc.status, fully_delivered=st.fully_delivered,
+        changed_at=st.changed_at,
+    )  # fmt: skip
+    return mask_amounts(out, ctx, o.project_id)
+
+
+async def _order_detail(
+    session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID
+) -> OrderDetailOut:
+    st = await service.get_order(session, ctx, order_id)
+    lines = [
+        OrderLineOut(
+            id=x.line.id,
+            position=x.line.position,
+            request_line_id=x.line.request_line_id,
+            description=x.line.description,
+            quantity=x.line.quantity,
+            unit=x.line.unit,
+            unit_price=x.line.unit_price,
+            vat_rate=x.line.vat_rate,
+            cost_code_id=x.line.cost_code_id,
+            work_item_id=x.line.work_item_id,
+            net=x.amount.net,
+            gross=x.amount.gross,
+            delivered=x.delivered,
+            open=x.open,
+            exceeds_request=x.exceeds_request,
+        )
+        for x in st.lines
+    ]
+    return OrderDetailOut(
+        order=_order_out(ctx, st),
+        document=await document_out(session, ctx, st.document),
+        lines=[mask_amounts(line, ctx, st.order.project_id) for line in lines],
+    )
+
+
+@router.get("/orders")
+async def list_orders(
+    session: SessionDep,
+    ctx: ContextDep,
+    filters: Annotated[OrderFilter, Query()],
+    cursor: str | None = None,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[OrderOut]:
+    require_aware(filters.updated_after)
+    after = decode_cursor(cursor) if cursor else None
+    rows = await service.list_orders(session, ctx, filters, after=after, limit=limit + 1)
+    items = [_order_out(ctx, st) for st in rows[:limit]]
+    more = len(rows) > limit
+    return Page(
+        items=items,
+        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
+    )
+
+
+@router.post("/orders", status_code=status.HTTP_201_CREATED)
+async def create_order(
+    data: OrderCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> OrderDetailOut:
+    order = await service.create_order(session, ctx, data)
+    return await idem.remember(201, await _order_detail(session, ctx, order.id))
+
+
+@router.get("/orders/{order_id}")
+async def get_order(order_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> OrderDetailOut:
+    return await _order_detail(session, ctx, order_id)
+
+
+@router.patch("/orders/{order_id}")
+async def update_order(
+    order_id: uuid.UUID, data: OrderUpdate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> OrderDetailOut:  # fmt: skip
+    await service.update_order(session, ctx, order_id, data)
+    return await idem.remember(200, await _order_detail(session, ctx, order_id))
+
+
+@router.post("/orders/{order_id}/submit")
+async def submit_order(
+    order_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await service.submit_order(session, ctx, order_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+# --- deliveries --------------------------------------------------------------------------
+
+
+def _delivery_out(d: Delivery, lines: list[DeliveryLine]) -> DeliveryOut:
+    return DeliveryOut(
+        id=d.id, order_id=d.order_id, project_id=d.project_id, delivered_on=d.delivered_on,
+        waybill_no=d.waybill_no, note=d.note, created_at=d.created_at,
+        lines=[DeliveryLineOut(order_line_id=x.order_line_id, quantity=x.quantity) for x in lines],
+    )  # fmt: skip
+
+
+@router.get("/orders/{order_id}/deliveries")
+async def list_deliveries(
+    order_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> list[DeliveryOut]:
+    return [
+        _delivery_out(d, lines)
+        for d, lines in await service.list_deliveries(session, ctx, order_id)
+    ]
+
+
+@router.post("/deliveries", status_code=status.HTTP_201_CREATED)
+async def record_delivery(
+    data: DeliveryCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DeliveryOut:
+    delivery = await service.record_delivery(session, ctx, data)
+    rows = await service.list_deliveries(session, ctx, delivery.order_id)
+    [(d, lines)] = [(d, x) for d, x in rows if d.id == delivery.id]
+    return await idem.remember(201, _delivery_out(d, lines))

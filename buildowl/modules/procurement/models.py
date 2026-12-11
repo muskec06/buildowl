@@ -87,3 +87,88 @@ class QuoteLine(OrgScoped, Base):
     )
     unit_price: Mapped[Decimal] = mapped_column(PRICE)
     vat_rate: Mapped[Decimal] = mapped_column(RATE)
+
+
+class Order(OrgScoped, Base):
+    """A purchase order to a supplier; its document (SPR) carries number and approval.
+
+    Made from a quote (lines and prices copied) or entered directly (no request)."""
+
+    __tablename__ = "procurement_order"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT"), index=True
+    )
+    party_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_party.id", ondelete="RESTRICT"), index=True
+    )
+    request_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("procurement_request.id", ondelete="RESTRICT"), index=True
+    )
+    quote_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("procurement_quote.id", ondelete="RESTRICT"), index=True
+    )
+    order_date: Mapped[date]
+    delivery_due: Mapped[date | None]
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class OrderLine(OrgScoped, Base):
+    __tablename__ = "procurement_order_line"
+    __table_args__ = (
+        UniqueConstraint("order_id", "position"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("unit_price >= 0", name="price_not_negative"),
+        CheckConstraint("vat_rate >= 0 AND vat_rate <= 1", name="vat_rate_range"),
+    )
+
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("procurement_order.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]
+    request_line_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("procurement_request_line.id", ondelete="RESTRICT"), index=True
+    )
+    description: Mapped[str] = mapped_column(String(300))
+    quantity: Mapped[Decimal] = mapped_column(QUANTITY)
+    unit: Mapped[str] = mapped_column(String(16))
+    unit_price: Mapped[Decimal] = mapped_column(PRICE)
+    vat_rate: Mapped[Decimal] = mapped_column(RATE)
+    cost_code_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_cost_code.id", ondelete="RESTRICT")
+    )
+    work_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_work_item.id", ondelete="RESTRICT")
+    )
+
+
+class Delivery(OrgScoped, Base):
+    """Goods received against an approved order (a record): date, waybill, line quantities."""
+
+    __tablename__ = "procurement_delivery"
+
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("procurement_order.id", ondelete="RESTRICT"), index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT"), index=True
+    )
+    delivered_on: Mapped[date]
+    waybill_no: Mapped[str | None] = mapped_column(String(64))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class DeliveryLine(OrgScoped, Base):
+    __tablename__ = "procurement_delivery_line"
+    __table_args__ = (
+        UniqueConstraint("delivery_id", "order_line_id"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+    )
+
+    delivery_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("procurement_delivery.id", ondelete="CASCADE"), index=True
+    )
+    order_line_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("procurement_order_line.id", ondelete="RESTRICT"), index=True
+    )
+    quantity: Mapped[Decimal] = mapped_column(QUANTITY)

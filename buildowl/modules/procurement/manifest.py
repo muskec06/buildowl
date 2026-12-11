@@ -1,8 +1,12 @@
 """procurement module manifest: everything core needs to know about this module.
 
-Request documents publish procurement.request.{submitted,approved,returned,cancelled} (core)."""
+Request and order documents publish procurement.{request,order}.{submitted,approved,returned,
+cancelled} (core); deliveries publish procurement.delivery.recorded."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission
+from buildowl.core.registry import DocumentType, Manifest, Permission, Subscription
+from buildowl.modules.procurement import events
+
+_SERVICE = "buildowl.modules.procurement.service"
 
 _READ = ("viewer", "editor", "approver", "finance", "purchasing", "site", "admin")
 
@@ -16,6 +20,9 @@ MANIFEST = Manifest(
         Permission("procurement.request.write", roles=("editor", "purchasing", "site", "admin")),
         Permission("procurement.request.approve", roles=("approver", "admin")),
         Permission("procurement.quote.write", roles=("purchasing", "admin")),
+        Permission("procurement.order.write", roles=("purchasing", "admin")),
+        Permission("procurement.order.approve", roles=("approver", "admin")),
+        Permission("procurement.delivery.write", roles=("purchasing", "site", "admin")),
     ),
     # Menu entry comes with the screens (step 04).
     document_types=(
@@ -26,6 +33,18 @@ MANIFEST = Manifest(
             table="procurement_request",
             web_path="/procurement/requests/{entity_id}",
         ),
+        DocumentType(
+            code="procurement.order",
+            prefix="SPR",
+            label_key="procurement.doc.order",
+            table="procurement_order",
+            web_path="/procurement/orders/{entity_id}",
+        ),
+    ),
+    publishes=(events.DELIVERY_RECORDED,),
+    subscriptions=(
+        # veto: an order with deliveries cannot be cancelled
+        Subscription("procurement.order.cancelled", f"{_SERVICE}:on_order_cancelled"),
     ),
     router="buildowl.modules.procurement.api:router",
 )

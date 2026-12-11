@@ -70,3 +70,26 @@ def cheapest[K: Hashable](values: Mapping[K, Decimal | None]) -> frozenset[K]:
         return frozenset()
     low = min(offered.values())
     return frozenset(k for k, v in offered.items() if v == low)
+
+
+def quantity_total(quantities: Iterable[Decimal]) -> Decimal:
+    """Sum of quantities (3 places each, so no rounding)."""
+    total = Decimal(0)
+    for value in quantities:
+        total += value
+    return total
+
+
+def open_quantity(ordered: Decimal, delivered: Iterable[Decimal]) -> Decimal:
+    """What is still to be delivered for an order line; never below zero by the rules."""
+    return ordered - quantity_total(delivered)
+
+
+def delivery_fits(ordered: Decimal, delivered: Iterable[Decimal], new: Decimal) -> bool:
+    """A delivery is refused when the line would receive more than was ordered."""
+    return new <= open_quantity(ordered, delivered)
+
+
+def exceeds_request(requested: Decimal, ordered: Iterable[Decimal]) -> bool:
+    """Warning (not refusal): live orders of a request line add up to more than requested."""
+    return quantity_total(ordered) > requested

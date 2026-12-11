@@ -8,7 +8,14 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 from buildowl.calc.procurement import quantity, unit_price
 from buildowl.core.api.documents import DocumentOut
@@ -207,3 +214,144 @@ class ComparisonOut(BaseModel):
     request_id: uuid.UUID
     quotes: list[ComparedQuote]
     lines: list[ComparedLine]
+
+
+# --- orders ------------------------------------------------------------------------------
+
+
+class OrderLineIn(_Input):
+    """A directly entered order line (orders made from a quote copy the quote's lines)."""
+
+    description: Annotated[str, Field(min_length=1, max_length=300)]
+    quantity: Quantity
+    unit: Annotated[str, Field(min_length=1, max_length=16)]
+    unit_price: UnitPrice
+    vat_rate: Rate = Decimal("0.20")
+    cost_code_id: uuid.UUID
+    work_item_id: uuid.UUID | None = None
+
+
+OrderLines = Annotated[list[OrderLineIn], Field(min_length=1, max_length=200)]
+
+
+class OrderCreate(_Input):
+    """Either `quote_id` (project, firm, request and lines come from the quote) or
+    `project_id` + `party_id` + `lines` (a direct order)."""
+
+    quote_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    order_date: date
+    delivery_due: date | None = None
+    note: Annotated[str, Field(max_length=2000)] | None = None
+    lines: OrderLines | None = None
+
+    @model_validator(mode="after")
+    def _one_source(self) -> OrderCreate:
+        direct = (self.project_id, self.party_id, self.lines)
+        if self.quote_id is not None and any(v is not None for v in direct):
+            raise ValueError("an order from a quote takes project, firm and lines from it")
+        if self.quote_id is None and any(v is None for v in direct):
+            raise ValueError("a direct order needs project_id, party_id and lines")
+        return self
+
+
+class OrderLineQuantity(_Input):
+    id: uuid.UUID
+    quantity: Quantity
+
+
+class OrderUpdate(_Input):
+    """PATCH a draft. Quantities of existing lines may change (`quantities`); a direct order
+    may also replace all its lines (`lines`)."""
+
+    order_date: date | None = None
+    delivery_due: date | None = None
+    note: Annotated[str, Field(max_length=2000)] | None = None
+    quantities: Annotated[list[OrderLineQuantity], Field(max_length=200)] | None = None
+    lines: OrderLines | None = None
+
+
+class OrderLineOut(BaseModel):
+    """`exceeds_request`: live orders of this request line ask for more than was requested."""
+
+    id: uuid.UUID
+    position: int
+    request_line_id: uuid.UUID | None
+    description: str
+    quantity: Decimal
+    unit: str
+    unit_price: AmountOut
+    vat_rate: Decimal
+    cost_code_id: uuid.UUID
+    work_item_id: uuid.UUID | None
+    net: AmountOut
+    gross: AmountOut
+    delivered: Decimal
+    open: Decimal
+    exceeds_request: bool
+
+
+class OrderOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    party_id: uuid.UUID
+    request_id: uuid.UUID | None
+    quote_id: uuid.UUID | None
+    order_date: date
+    delivery_due: date | None
+    note: str | None
+    net: AmountOut
+    vat: AmountOut
+    gross: AmountOut
+    document_id: uuid.UUID
+    number_series: str | None
+    status: str
+    fully_delivered: bool
+    changed_at: datetime
+
+
+class OrderDetailOut(BaseModel):
+    order: OrderOut
+    document: DocumentOut
+    lines: list[OrderLineOut]
+
+
+class OrderFilter(BaseModel):
+    project_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    request_id: uuid.UUID | None = None
+    status: Status | None = None
+    updated_after: datetime | None = None
+
+
+# --- deliveries --------------------------------------------------------------------------
+
+
+class DeliveryLineIn(_Input):
+    order_line_id: uuid.UUID
+    quantity: Quantity
+
+
+class DeliveryCreate(_Input):
+    order_id: uuid.UUID
+    delivered_on: date
+    waybill_no: Annotated[str, Field(max_length=64)] | None = None
+    note: Annotated[str, Field(max_length=2000)] | None = None
+    lines: Annotated[list[DeliveryLineIn], Field(min_length=1, max_length=200)]
+
+
+class DeliveryLineOut(BaseModel):
+    order_line_id: uuid.UUID
+    quantity: Decimal
+
+
+class DeliveryOut(BaseModel):
+    id: uuid.UUID
+    order_id: uuid.UUID
+    project_id: uuid.UUID
+    delivered_on: date
+    waybill_no: str | None
+    note: str | None
+    lines: list[DeliveryLineOut]
+    created_at: datetime

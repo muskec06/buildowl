@@ -911,6 +911,93 @@ export interface paths {
         patch: operations["update_party_api_v1_parties__party_id__patch"];
         trace?: never;
     };
+    "/api/v1/procurement/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Delivery */
+        post: operations["record_delivery_api_v1_procurement_deliveries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_api_v1_procurement_orders_get"];
+        put?: never;
+        /** Create Order */
+        post: operations["create_order_api_v1_procurement_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_api_v1_procurement_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Order */
+        patch: operations["update_order_api_v1_procurement_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/procurement/orders/{order_id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deliveries */
+        get: operations["list_deliveries_api_v1_procurement_orders__order_id__deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/orders/{order_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Order */
+        post: operations["submit_order_api_v1_procurement_orders__order_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/quotes": {
         parameters: {
             query?: never;
@@ -2076,6 +2163,79 @@ export interface components {
             /** Parent Id */
             parent_id: string | null;
         };
+        /** DeliveryCreate */
+        DeliveryCreate: {
+            /**
+             * Delivered On
+             * Format: date
+             */
+            delivered_on: string;
+            /** Lines */
+            lines: components["schemas"]["DeliveryLineIn"][];
+            /** Note */
+            note?: string | null;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Waybill No */
+            waybill_no?: string | null;
+        };
+        /** DeliveryLineIn */
+        DeliveryLineIn: {
+            /**
+             * Order Line Id
+             * Format: uuid
+             */
+            order_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** DeliveryLineOut */
+        DeliveryLineOut: {
+            /**
+             * Order Line Id
+             * Format: uuid
+             */
+            order_line_id: string;
+            /** Quantity */
+            quantity: string;
+        };
+        /** DeliveryOut */
+        DeliveryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Delivered On
+             * Format: date
+             */
+            delivered_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["DeliveryLineOut"][];
+            /** Note */
+            note: string | null;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Waybill No */
+            waybill_no: string | null;
+        };
         /** DocumentOut */
         DocumentOut: {
             /**
@@ -2341,6 +2501,185 @@ export interface components {
             /** Unit Price */
             unit_price: string | null;
         };
+        /**
+         * OrderCreate
+         * @description Either `quote_id` (project, firm, request and lines come from the quote) or
+         *     `project_id` + `party_id` + `lines` (a direct order).
+         */
+        OrderCreate: {
+            /** Delivery Due */
+            delivery_due?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["OrderLineIn"][] | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Party Id */
+            party_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Quote Id */
+            quote_id?: string | null;
+        };
+        /** OrderDetailOut */
+        OrderDetailOut: {
+            document: components["schemas"]["DocumentOut"];
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            order: components["schemas"]["OrderOut"];
+        };
+        /**
+         * OrderLineIn
+         * @description A directly entered order line (orders made from a quote copy the quote's lines).
+         */
+        OrderLineIn: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit */
+            unit: string;
+            /** Unit Price */
+            unit_price: number | string;
+            /**
+             * Vat Rate
+             * @default 0.20
+             */
+            vat_rate: number | string;
+            /** Work Item Id */
+            work_item_id?: string | null;
+        };
+        /**
+         * OrderLineOut
+         * @description `exceeds_request`: live orders of this request line ask for more than was requested.
+         */
+        OrderLineOut: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Delivered */
+            delivered: string;
+            /** Description */
+            description: string;
+            /** Exceeds Request */
+            exceeds_request: boolean;
+            /** Gross */
+            gross: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Net */
+            net: string | null;
+            /** Open */
+            open: string;
+            /** Position */
+            position: number;
+            /** Quantity */
+            quantity: string;
+            /** Request Line Id */
+            request_line_id: string | null;
+            /** Unit */
+            unit: string;
+            /** Unit Price */
+            unit_price: string | null;
+            /** Vat Rate */
+            vat_rate: string;
+            /** Work Item Id */
+            work_item_id: string | null;
+        };
+        /** OrderLineQuantity */
+        OrderLineQuantity: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Delivery Due */
+            delivery_due: string | null;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Fully Delivered */
+            fully_delivered: boolean;
+            /** Gross */
+            gross: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Net */
+            net: string | null;
+            /** Note */
+            note: string | null;
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Quote Id */
+            quote_id: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Status */
+            status: string;
+            /** Vat */
+            vat: string | null;
+        };
+        /**
+         * OrderUpdate
+         * @description PATCH a draft. Quantities of existing lines may change (`quantities`); a direct order
+         *     may also replace all its lines (`lines`).
+         */
+        OrderUpdate: {
+            /** Delivery Due */
+            delivery_due?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["OrderLineIn"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Quantities */
+            quantities?: components["schemas"]["OrderLineQuantity"][] | null;
+        };
         /** PageOut */
         PageOut: {
             /** Items */
@@ -2368,6 +2707,13 @@ export interface components {
         Page_ContractOut_: {
             /** Items */
             items: components["schemas"]["ContractOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[OrderOut] */
+        Page_OrderOut_: {
+            /** Items */
+            items: components["schemas"]["OrderOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -5242,6 +5588,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_delivery_api_v1_procurement_deliveries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_procurement_orders_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                party_id?: string | null;
+                request_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                updated_after?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OrderOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_procurement_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_procurement_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_order_api_v1_procurement_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deliveries_api_v1_procurement_orders__order_id__deliveries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_order_api_v1_procurement_orders__order_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */

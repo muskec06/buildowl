@@ -4,7 +4,15 @@ from decimal import Decimal as D
 
 import pytest
 
-from buildowl.calc import cheapest, line_amount, quote_total
+from buildowl.calc import (
+    cheapest,
+    delivery_fits,
+    exceeds_request,
+    line_amount,
+    open_quantity,
+    quantity_total,
+    quote_total,
+)
 from buildowl.calc.procurement import LineAmount, quantity, unit_price
 
 
@@ -45,3 +53,13 @@ def test_input_rules() -> None:
         unit_price(-1)
     with pytest.raises(TypeError):
         quantity(1.5)  # type: ignore[arg-type]
+
+
+def test_delivery_quantities() -> None:
+    ordered = D("10.000")
+    assert open_quantity(ordered, [D("2.5"), D("3")]) == D("4.500")
+    assert delivery_fits(ordered, [D("6")], D("4"))
+    assert not delivery_fits(ordered, [D("6")], D("4.001"))
+    assert quantity_total([]) == 0
+    assert exceeds_request(D("5"), [D("3"), D("2.001")])
+    assert not exceeds_request(D("5"), [D("3"), D("2")])

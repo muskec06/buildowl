@@ -469,5 +469,11 @@
   "procurement.doc.request": "Satın alma talebi",
   "error.request_not_approved": "Teklif yalnız onaylı talebe girilir",
   "error.invalid_quote_line": "Teklif satırı talebe ait değil veya tekrarlı",
-  "error.invalid_reference": "Seçilen kayıt bulunamadı veya bu projeye ait değil"
+  "error.invalid_reference": "Seçilen kayıt bulunamadı veya bu projeye ait değil",
+  "procurement.doc.order": "Satın alma siparişi",
+  "error.quote_ordered": "Bu tekliften sipariş verildi; teklif değiştirilemez",
+  "error.order_not_approved": "Teslim yalnız onaylı siparişe girilir",
+  "error.invalid_order_line": "Satır siparişe ait değil veya tekrarlı",
+  "error.delivery_exceeds_order": "Teslim miktarı sipariş miktarını aşıyor",
+  "error.order_has_deliveries": "Teslimi olan sipariş iptal edilemez"
 }

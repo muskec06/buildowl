@@ -469,5 +469,11 @@
   "procurement.doc.request": "Purchase request",
   "error.request_not_approved": "Quotes can be entered for approved requests only",
   "error.invalid_quote_line": "Quote line does not belong to the request or is repeated",
-  "error.invalid_reference": "The selected record is missing or belongs to another project"
+  "error.invalid_reference": "The selected record is missing or belongs to another project",
+  "procurement.doc.order": "Purchase order",
+  "error.quote_ordered": "An order was placed from this quote; it can no longer change",
+  "error.order_not_approved": "Deliveries can be recorded for approved orders only",
+  "error.invalid_order_line": "Line does not belong to the order or is repeated",
+  "error.delivery_exceeds_order": "Delivered quantity exceeds the ordered quantity",
+  "error.order_has_deliveries": "An order with deliveries cannot be cancelled"
 }

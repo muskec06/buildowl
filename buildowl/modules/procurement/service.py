@@ -1,7 +1,9 @@
 """procurement service: the only interface other code uses. Permission checks happen here.
 
 Requests are approval documents (procurement.request, TLP); quotes are records entered for an
-approved request and compared line by line (amounts from calc/procurement)."""
+approved request and compared line by line (amounts from calc/procurement). Orders are approval
+documents (procurement.order, SPR; amount = VAT-included total) made from a quote or directly;
+deliveries are records against approved orders and never exceed the ordered quantity."""
 
 from __future__ import annotations
 
@@ -9,16 +11,43 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.calc import LineAmount, cheapest, line_amount, quote_total
+from buildowl.calc import (
+    LineAmount,
+    cheapest,
+    delivery_fits,
+    exceeds_request,
+    line_amount,
+    open_quantity,
+    quantity_total,
+    quote_total,
+)
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
+from buildowl.core.events import Event, bus
 from buildowl.core.models import CostCode, Document, Party, Project, WorkItem
-from buildowl.modules.procurement.models import Quote, QuoteLine, Request, RequestLine
+from buildowl.core.modules import enabled_modules
+from buildowl.modules.procurement import events
+from buildowl.modules.procurement.models import (
+    Delivery,
+    DeliveryLine,
+    Order,
+    OrderLine,
+    Quote,
+    QuoteLine,
+    Request,
+    RequestLine,
+)
 from buildowl.modules.procurement.schemas import (
+    DeliveryCreate,
+    OrderCreate,
+    OrderFilter,
+    OrderLineIn,
+    OrderUpdate,
     QuoteCreate,
     QuoteLineIn,
     QuoteUpdate,
@@ -32,6 +61,9 @@ REQUEST_DOC = "procurement.request"
 READ = "procurement.read"
 REQUEST_WRITE = "procurement.request.write"
 QUOTE_WRITE = "procurement.quote.write"
+ORDER_DOC = "procurement.order"
+ORDER_WRITE = "procurement.order.write"
+DELIVERY_WRITE = "procurement.delivery.write"
 
 
 class RequestNotApproved(Conflict):
@@ -44,6 +76,36 @@ class InvalidQuoteLine(Conflict):
     """A quoted line is not a line of the quote's request, or is quoted twice."""
 
     code = "invalid_quote_line"
+
+
+class QuoteOrdered(Conflict):
+    """A quote that a live order was made from is no longer changed or deleted."""
+
+    code = "quote_ordered"
+
+
+class OrderNotApproved(Conflict):
+    """Deliveries are recorded against approved orders only."""
+
+    code = "order_not_approved"
+
+
+class InvalidOrderLine(Conflict):
+    """A line is not a line of the order, is repeated, or a quote order's lines are replaced."""
+
+    code = "invalid_order_line"
+
+
+class DeliveryExceedsOrder(Conflict):
+    """A delivery would bring more than was ordered for a line."""
+
+    code = "delivery_exceeds_order"
+
+
+class OrderHasDeliveries(Conflict):
+    """Veto: an order with deliveries cannot be cancelled."""
+
+    code = "order_has_deliveries"
 
 
 class InvalidReference(Conflict):
@@ -67,7 +129,7 @@ async def _same_org(
 
 async def _check_lines(
     session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID,
-    lines: Sequence[RequestLineIn],
+    lines: Sequence[RequestLineIn] | Sequence[OrderLineIn],
 ) -> None:  # fmt: skip
     for line in lines:
         await _same_org(session, ctx, CostCode, line.cost_code_id)
@@ -291,11 +353,22 @@ async def create_quote(session: AsyncSession, ctx: ServiceContext, data: QuoteCr
     return quote
 
 
+async def _ensure_not_ordered(session: AsyncSession, quote: Quote) -> None:
+    ordered = await session.scalar(
+        select(func.count(Order.id))
+        .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+        .where(Order.quote_id == quote.id, Document.status != documents.Status.CANCELLED)
+    )
+    if ordered:
+        raise QuoteOrdered(str(quote.id))
+
+
 async def update_quote(
     session: AsyncSession, ctx: ServiceContext, quote_id: uuid.UUID, data: QuoteUpdate
 ) -> Quote:
     quote = await _get_quote(session, ctx, quote_id, QUOTE_WRITE)
     request = await _approved_request(session, ctx, quote.request_id)
+    await _ensure_not_ordered(session, quote)
     changes = data.model_dump(exclude_unset=True, exclude={"lines"})
     for required in ("party_id", "quote_date"):
         if changes.get(required, ...) is None:
@@ -319,6 +392,9 @@ async def update_quote(
 async def delete_quote(session: AsyncSession, ctx: ServiceContext, quote_id: uuid.UUID) -> None:
     quote = await _get_quote(session, ctx, quote_id, QUOTE_WRITE)
     await _approved_request(session, ctx, quote.request_id)
+    await _ensure_not_ordered(session, quote)
+    if await session.scalar(select(func.count(Order.id)).where(Order.quote_id == quote.id)):
+        raise QuoteOrdered(str(quote.id))  # cancelled orders still point at it
     with ctx.acting():
         await session.execute(delete(QuoteLine).where(QuoteLine.quote_id == quote.id))
         await session.delete(quote)
@@ -377,3 +453,352 @@ async def compare(session: AsyncSession, ctx: ServiceContext, request_id: uuid.U
         }
         offers[line.id] = cheapest(prices)
     return Comparison(lines, quotes, best_total, offers)
+
+
+# --- orders ------------------------------------------------------------------------------
+
+
+async def _publish(
+    session: AsyncSession, ctx: ServiceContext, name: str, project_id: uuid.UUID, **payload: str
+) -> None:
+    event = Event(name, ctx.org_id, payload, project_id=project_id, actor_id=ctx.user_id)
+    await bus.publish(event, session, await enabled_modules(session, ctx.org_id))
+
+
+async def _get_order(
+    session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID, permission: str
+) -> Order:
+    order = await session.get(Order, order_id)
+    if order is None:
+        raise NotFound("order not found")
+    check_org(ctx, order.org_id)
+    require(ctx, permission, order.project_id)
+    return order
+
+
+async def order_lines(session: AsyncSession, order_id: uuid.UUID) -> list[OrderLine]:
+    rows = await session.scalars(
+        select(OrderLine).where(OrderLine.order_id == order_id).order_by(OrderLine.position)
+    )
+    return list(rows)
+
+
+def _add_order_lines(
+    session: AsyncSession, ctx: ServiceContext, order: Order, lines: Sequence[OrderLineIn]
+) -> None:
+    for position, line in enumerate(lines, start=1):
+        session.add(
+            OrderLine(org_id=ctx.org_id, order_id=order.id, position=position,
+                      **line.model_dump())
+        )  # fmt: skip
+
+
+async def _lines_from_quote(
+    session: AsyncSession, ctx: ServiceContext, quote: Quote
+) -> list[OrderLine]:
+    rows = await session.execute(
+        select(QuoteLine, RequestLine)
+        .join(RequestLine, RequestLine.id == QuoteLine.request_line_id)
+        .where(QuoteLine.quote_id == quote.id)
+        .order_by(RequestLine.position)
+    )
+    return [
+        OrderLine(
+            org_id=ctx.org_id,
+            position=n,
+            request_line_id=r.id,
+            description=r.description,
+            quantity=r.quantity,
+            unit=r.unit,
+            unit_price=q.unit_price,
+            vat_rate=q.vat_rate,
+            cost_code_id=r.cost_code_id,
+            work_item_id=r.work_item_id,
+        )
+        for n, (q, r) in enumerate(rows.all(), start=1)
+    ]
+
+
+async def create_order(session: AsyncSession, ctx: ServiceContext, data: OrderCreate) -> Order:
+    fields = {"order_date": data.order_date, "delivery_due": data.delivery_due, "note": data.note}
+    if data.quote_id is not None:
+        quote = await session.get(Quote, data.quote_id)
+        if quote is None:
+            raise NotFound("quote not found")
+        check_org(ctx, quote.org_id)
+        require(ctx, ORDER_WRITE, quote.project_id)
+        request_doc = await documents.get_document(session, ctx, REQUEST_DOC, quote.request_id)
+        if request_doc.status != documents.Status.APPROVED:
+            raise RequestNotApproved(str(quote.request_id))
+        order = Order(
+            org_id=ctx.org_id, project_id=quote.project_id, party_id=quote.party_id,
+            request_id=quote.request_id, quote_id=quote.id, **fields,
+        )  # fmt: skip
+        lines = await _lines_from_quote(session, ctx, quote)
+    else:
+        assert data.project_id and data.party_id and data.lines  # schema validator
+        require(ctx, ORDER_WRITE, data.project_id)
+        await _same_org(session, ctx, Project, data.project_id)
+        await _same_org(session, ctx, Party, data.party_id)
+        await _check_lines(session, ctx, data.project_id, data.lines)
+        order = Order(
+            org_id=ctx.org_id, project_id=data.project_id, party_id=data.party_id, **fields
+        )
+        lines = [
+            OrderLine(org_id=ctx.org_id, position=n, **line.model_dump())
+            for n, line in enumerate(data.lines, start=1)
+        ]
+    with ctx.acting():
+        session.add(order)
+        await session.flush()
+        for line in lines:
+            line.order_id = order.id
+        session.add_all(lines)
+        await documents.create_document(session, ctx, ORDER_DOC, order.id, order.project_id)
+        await session.flush()
+    return order
+
+
+async def update_order(
+    session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID, data: OrderUpdate
+) -> Order:
+    order = await _get_order(session, ctx, order_id, ORDER_WRITE)
+    documents.ensure_editable(await documents.get_document(session, ctx, ORDER_DOC, order.id))
+    changes = data.model_dump(exclude_unset=True, exclude={"lines", "quantities"})
+    if changes.get("order_date", ...) is None:
+        changes.pop("order_date")
+    current = {line.id: line for line in await order_lines(session, order.id)}
+    if data.quantities is not None:
+        ids = [q.id for q in data.quantities]
+        if len(set(ids)) != len(ids) or not set(ids) <= set(current):
+            raise InvalidOrderLine(str(order.id))
+    if data.lines is not None:
+        if order.quote_id is not None or data.quantities is not None:
+            raise InvalidOrderLine("lines of an order made from a quote are not replaced")
+        await _check_lines(session, ctx, order.project_id, data.lines)
+    with ctx.acting():
+        for name, value in changes.items():
+            setattr(order, name, value)
+        for q in data.quantities or ():
+            current[q.id].quantity = q.quantity
+        if data.lines is not None:
+            await session.execute(delete(OrderLine).where(OrderLine.order_id == order.id))
+            _add_order_lines(session, ctx, order, data.lines)
+        await session.flush()
+    session.expire(order)
+    await session.refresh(order)
+    return order
+
+
+def order_total(lines: Iterable[OrderLine]) -> LineAmount:
+    return quote_total(line_amount(x.quantity, x.unit_price, x.vat_rate) for x in lines)
+
+
+async def submit_order(session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID) -> Document:
+    """Send for approval with the VAT-included total (amount-limited rules apply)."""
+    order = await _get_order(session, ctx, order_id, ORDER_WRITE)
+    doc = await documents.get_document(session, ctx, ORDER_DOC, order.id)
+    total = order_total(await order_lines(session, order.id))
+    return await documents.submit(session, ctx, doc, amount=total.gross)
+
+
+async def _delivered(
+    session: AsyncSession, line_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, list[Decimal]]:
+    found: dict[uuid.UUID, list[Decimal]] = {i: [] for i in line_ids}
+    if line_ids:
+        rows = await session.execute(
+            select(DeliveryLine.order_line_id, DeliveryLine.quantity).where(
+                DeliveryLine.order_line_id.in_(line_ids)
+            )
+        )
+        for line_id, qty in rows.all():
+            found[line_id].append(qty)
+    return found
+
+
+async def _requested_overrun(session: AsyncSession, lines: Sequence[OrderLine]) -> set[uuid.UUID]:
+    """Request lines whose live orders together ask for more than was requested."""
+    wanted = {x.request_line_id for x in lines if x.request_line_id is not None}
+    if not wanted:
+        return set()
+    rows = await session.execute(
+        select(RequestLine.id, RequestLine.quantity, OrderLine.quantity)
+        .join(OrderLine, OrderLine.request_line_id == RequestLine.id)
+        .join(
+            Document, (Document.entity_id == OrderLine.order_id) & (Document.doc_type == ORDER_DOC)
+        )
+        .where(RequestLine.id.in_(wanted), Document.status != documents.Status.CANCELLED)
+    )
+    requested: dict[uuid.UUID, Decimal] = {}
+    ordered: dict[uuid.UUID, list[Decimal]] = {}
+    for rid, req_qty, ord_qty in rows.all():
+        requested[rid] = req_qty
+        ordered.setdefault(rid, []).append(ord_qty)
+    return {rid for rid, qty in requested.items() if exceeds_request(qty, ordered[rid])}
+
+
+@dataclass(frozen=True, slots=True)
+class OrderLineState:
+    line: OrderLine
+    amount: LineAmount
+    delivered: Decimal
+    open: Decimal
+    exceeds_request: bool
+
+
+@dataclass(frozen=True, slots=True)
+class OrderState:
+    order: Order
+    document: Document
+    lines: list[OrderLineState]
+    total: LineAmount
+
+    @property
+    def fully_delivered(self) -> bool:
+        return all(x.open <= 0 for x in self.lines)
+
+    @property
+    def changed_at(self) -> datetime:
+        return max(self.order.updated_at, self.document.updated_at)
+
+
+async def _states(
+    session: AsyncSession, orders: Sequence[tuple[Order, Document]]
+) -> list[OrderState]:
+    ids = [o.id for o, _ in orders]
+    rows = (
+        await session.scalars(
+            select(OrderLine).where(OrderLine.order_id.in_(ids)).order_by(OrderLine.position)
+        )
+        if ids
+        else []
+    )
+    by_order: dict[uuid.UUID, list[OrderLine]] = {i: [] for i in ids}
+    for line in rows:
+        by_order[line.order_id].append(line)
+    all_lines = [x for lines in by_order.values() for x in lines]
+    delivered = await _delivered(session, [x.id for x in all_lines])
+    overrun = await _requested_overrun(session, all_lines)
+    states: list[OrderState] = []
+    for order, doc in orders:
+        lines = [
+            OrderLineState(
+                line=x,
+                amount=line_amount(x.quantity, x.unit_price, x.vat_rate),
+                delivered=quantity_total(delivered[x.id]),
+                open=open_quantity(x.quantity, delivered[x.id]),
+                exceeds_request=x.request_line_id in overrun,
+            )
+            for x in by_order[order.id]
+        ]
+        states.append(OrderState(order, doc, lines, quote_total(x.amount for x in lines)))
+    return states
+
+
+async def get_order(session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID) -> OrderState:
+    order = await _get_order(session, ctx, order_id, READ)
+    doc = await documents.get_document(session, ctx, ORDER_DOC, order.id)
+    [state] = await _states(session, [(order, doc)])
+    return state
+
+
+async def list_orders(
+    session: AsyncSession, ctx: ServiceContext, filters: OrderFilter, *,
+    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+) -> list[OrderState]:  # fmt: skip
+    """Orders with totals and delivery state; newest change first."""
+    changed = func.greatest(Order.updated_at, Document.updated_at)
+    query = (
+        select(Order, Document)
+        .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+        .where(Order.org_id == ctx.org_id)
+    )
+    if filters.project_id is not None:
+        require(ctx, READ, filters.project_id)
+        query = query.where(Order.project_id == filters.project_id)
+    else:
+        projects = _readable_projects(ctx)
+        if projects is not None:
+            query = query.where(Order.project_id.in_(projects))
+    if filters.party_id is not None:
+        query = query.where(Order.party_id == filters.party_id)
+    if filters.request_id is not None:
+        query = query.where(Order.request_id == filters.request_id)
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    if filters.updated_after is not None:
+        query = query.where(changed > filters.updated_after)
+    if after is not None:
+        query = query.where((changed < after[0]) | ((changed == after[0]) & (Order.id < after[1])))
+    query = query.order_by(changed.desc(), Order.id.desc()).limit(limit)
+    return await _states(session, (await session.execute(query)).all())
+
+
+async def on_order_cancelled(event: Event, session: AsyncSession) -> None:
+    """Veto: an order with deliveries cannot be cancelled (rolls the cancel back)."""
+    order_id = uuid.UUID(str(event.payload["entity_id"]))
+    if await session.scalar(select(func.count(Delivery.id)).where(Delivery.order_id == order_id)):
+        raise OrderHasDeliveries(str(order_id))
+
+
+# --- deliveries --------------------------------------------------------------------------
+
+
+async def record_delivery(
+    session: AsyncSession, ctx: ServiceContext, data: DeliveryCreate
+) -> Delivery:
+    order = await _get_order(session, ctx, data.order_id, DELIVERY_WRITE)
+    doc = await documents.get_document(session, ctx, ORDER_DOC, order.id)
+    if doc.status != documents.Status.APPROVED:
+        raise OrderNotApproved(str(order.id))
+    await session.refresh(order, with_for_update=True)  # one delivery at a time per order
+    lines = {x.id: x for x in await order_lines(session, order.id)}
+    ids = [x.order_line_id for x in data.lines]
+    if len(set(ids)) != len(ids) or not set(ids) <= set(lines):
+        raise InvalidOrderLine(str(order.id))
+    before = await _delivered(session, ids)
+    for x in data.lines:
+        if not delivery_fits(lines[x.order_line_id].quantity, before[x.order_line_id], x.quantity):
+            raise DeliveryExceedsOrder(f"line {lines[x.order_line_id].position}")
+    delivery = Delivery(
+        org_id=ctx.org_id, order_id=order.id, project_id=order.project_id,
+        delivered_on=data.delivered_on, waybill_no=data.waybill_no, note=data.note,
+    )  # fmt: skip
+    with ctx.acting():
+        session.add(delivery)
+        await session.flush()
+        session.add_all(
+            DeliveryLine(org_id=ctx.org_id, delivery_id=delivery.id, **x.model_dump())
+            for x in data.lines
+        )
+        await session.flush()
+    await _publish(
+        session, ctx, events.DELIVERY_RECORDED, order.project_id, order_id=str(order.id),
+        delivery_id=str(delivery.id), delivered_on=delivery.delivered_on.isoformat(),
+    )  # fmt: skip
+    return delivery
+
+
+async def list_deliveries(
+    session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID
+) -> list[tuple[Delivery, list[DeliveryLine]]]:
+    """Deliveries of an order, oldest first."""
+    order = await _get_order(session, ctx, order_id, READ)
+    deliveries = list(
+        await session.scalars(
+            select(Delivery)
+            .where(Delivery.order_id == order.id)
+            .order_by(Delivery.delivered_on, Delivery.created_at)
+        )
+    )
+    ids = [d.id for d in deliveries]
+    lines = (
+        await session.scalars(select(DeliveryLine).where(DeliveryLine.delivery_id.in_(ids)))
+        if ids
+        else []
+    )
+    by_delivery: dict[uuid.UUID, list[DeliveryLine]] = {i: [] for i in ids}
+    for line in lines:
+        by_delivery[line.delivery_id].append(line)
+    return [(d, by_delivery[d.id]) for d in deliveries]
