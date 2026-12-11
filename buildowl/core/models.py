@@ -305,7 +305,8 @@ class DocumentLink(OrgScoped, Base):
 
 
 class Attachment(OrgScoped, Base):
-    """A file attached to a document or (document_id NULL) to a project.
+    """A file attached to a document, to a module record (`entity`, `entity_id`; D-109) or,
+    with neither, to a project.
 
     Bytes live in the object store under a content-addressed key; the same content is stored
     once per org and attached once per target (sha256)."""
@@ -313,9 +314,21 @@ class Attachment(OrgScoped, Base):
     __tablename__ = "core_attachment"
     __table_args__ = (
         UniqueConstraint(
-            "org_id", "project_id", "document_id", "sha256", postgresql_nulls_not_distinct=True
+            "org_id",
+            "project_id",
+            "document_id",
+            "entity",
+            "entity_id",
+            "sha256",
+            postgresql_nulls_not_distinct=True,
+            name="uq_core_attachment_target_sha256",
+        ),
+        CheckConstraint(
+            "(entity IS NULL) = (entity_id IS NULL) AND (entity IS NULL OR document_id IS NULL)",
+            name="one_target",
         ),
         Index("ix_core_attachment_org_sha", "org_id", "sha256"),
+        Index("ix_core_attachment_entity", "entity", "entity_id"),
     )
 
     project_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -324,6 +337,8 @@ class Attachment(OrgScoped, Base):
     document_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("core_document.id", ondelete="RESTRICT"), index=True
     )
+    entity: Mapped[str | None] = mapped_column(String(64))
+    entity_id: Mapped[uuid.UUID | None]
     filename: Mapped[str] = mapped_column(String(255))
     content_type: Mapped[str] = mapped_column(String(100))
     size: Mapped[int] = mapped_column(BigInteger)

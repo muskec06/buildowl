@@ -1,4 +1,5 @@
-// Contract flow: create → edit → submit (preparer) → approve (another user);
+// Company card from the Firmalar screen (fictional name), then the contract flow:
+// create → edit → submit (preparer) → approve (another user);
 // then a claim on it: live preview → save (same figures) → submit → approve (the other user).
 import { createRequire } from "node:module";
 
@@ -29,6 +30,15 @@ async function login(email) {
 let page;
 try {
   page = await login(process.env.E2E_EMAIL);
+  await page.getByRole("link", { name: "Firmalar" }).click();
+  await page.getByRole("button", { name: "Yeni firma" }).click();
+  await page.getByLabel("Firma adı").fill("Örnek Taşeron E2E");
+  await page.getByLabel("Taşeron").check();
+  await page.getByLabel(/^Kategoriler/).fill("Kaba inşaat");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.getByRole("heading", { name: "Örnek Taşeron E2E" }).waitFor();
+  check(await page.getByText("Kaba inşaat").isVisible(), "company card created from the screen");
+  await page.getByRole("link", { name: "Sözleşmeler" }).click();
   await page.getByRole("button", { name: "Yeni sözleşme" }).click();
   await page.getByLabel("Sözleşme no").fill("E2E-1");
   await page.getByLabel("Firma").click();

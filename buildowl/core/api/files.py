@@ -15,6 +15,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     Request,
     Response,
     UploadFile,
@@ -46,6 +47,8 @@ class AttachmentOut(BaseModel):
     id: uuid.UUID
     document_id: uuid.UUID | None
     project_id: uuid.UUID | None
+    entity: str | None
+    entity_id: uuid.UUID | None
     filename: str
     content_type: str
     size: int
@@ -62,7 +65,8 @@ class AttachmentOut(BaseModel):
 
 def _out(row: Attachment) -> AttachmentOut:
     return AttachmentOut(
-        id=row.id, document_id=row.document_id, project_id=row.project_id,
+        id=row.id, document_id=row.document_id, project_id=row.project_id, entity=row.entity,
+        entity_id=row.entity_id,
         filename=row.filename, content_type=row.content_type, size=row.size,
         sha256=row.sha256, has_thumbnail=row.thumbnail_key is not None, width=row.width,
         height=row.height, taken_at=row.taken_at, latitude=row.latitude,
@@ -93,12 +97,14 @@ async def upload(
     file: Annotated[UploadFile, File()],
     document_id: Annotated[uuid.UUID | None, Form()] = None,
     project_id: Annotated[uuid.UUID | None, Form()] = None,
+    entity: Annotated[str | None, Form(max_length=64)] = None,
+    entity_id: Annotated[uuid.UUID | None, Form()] = None,
 ) -> AttachmentOut:
     data = await file.read(max_upload_bytes() + 1)
     try:
         row = await files.upload(
             session, ctx, store, filename=file.filename or "file", data=data,
-            document_id=document_id, project_id=project_id,
+            document_id=document_id, project_id=project_id, entity=entity, entity_id=entity_id,
         )  # fmt: skip
     except Exception as exc:
         raise _error(exc) from None
@@ -111,11 +117,14 @@ async def list_files(
     ctx: ContextDep,
     document_id: uuid.UUID | None = None,
     project_id: uuid.UUID | None = None,
+    entity: Annotated[str | None, Query(max_length=64)] = None,
+    entity_id: uuid.UUID | None = None,
 ) -> list[AttachmentOut]:
     try:
         rows = await files.list_attachments(
-            session, ctx, document_id=document_id, project_id=project_id
-        )
+            session, ctx, document_id=document_id, project_id=project_id, entity=entity,
+            entity_id=entity_id,
+        )  # fmt: skip
     except Exception as exc:
         raise _error(exc) from None
     return [_out(r) for r in rows]

@@ -20,6 +20,10 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
      değil; işleyici `ctx.org_id` ile sınırlar, yetkiyi çağıran denetler (D-103).
      İki modülü birlikte sınayan testler `tests/integration/` altında (modül testi başka
      modülü içe aktaramaz).
+   - Belgesiz kayda dosya eklemek: `attachables=(Attachable("<ad>.<kayıt>", read=, write=,
+     owner="paket.modul:f"),)`; `f(session, ctx, entity_id)` kaydın proje kimliğini (yoksa None)
+     döner, kayıt yoksa NotFound. Dosya uçları `entity`, `entity_id` alır; web'de
+     `app/files/Attachments` (D-109).
 3. **Tablolar** (`models.py`): `class X(OrgScoped, Base)`, ad `<ad>_<nesne>`, uygunsa `project_id`.
    Para `Numeric(18, 2)`, oran `Numeric(9, 6)`. Göç: `uv run alembic revision --autogenerate
    -m "<ad> ..."` (tek zincir; env.py modül modellerini manifestten bulur).
@@ -36,6 +40,7 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    Ekranlar `apps/web/src/modules/<ad>/routes.tsx` (varsayılan dışa aktarım), kayıt
    `apps/web/src/modules/index.ts` `MODULE_SCREENS`; kabuk modülü `/<ilk-yol-parçası>/*` altına bağlar.
    Belge tipine `web_path="/<ad>/.../{entity_id}"` verilirse onay kutusu belgeye bağlantı kurar.
+   Başka modülün ekranına bölüm: `MODULE_SECTIONS["<yuva>"]` + `<Slot>` (D-107).
    Pano: `widgets=(DashboardWidget("<ad>.<parça>", "<ad>.read", order=, size="half|full",
    roles=(...)),)`; web'de `MODULE_WIDGETS["<ad>.<parça>"]` (props `projectId, basis, today`),
    başlık i18n anahtarı `widget.<ad>.<parça>`; grafik yalnız tasarımdaki `Chart` ile (D-097).

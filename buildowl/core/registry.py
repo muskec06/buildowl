@@ -120,6 +120,20 @@ class Provider:
 
 
 @dataclass(frozen=True, slots=True)
+class Attachable:
+    """A module record files can be attached to without a document or project (D-109).
+
+    `kind` is `<module>.<record>`; reading/attaching needs `read`/`write`; `owner` is
+    "package.module:function", `async def f(session, ctx, entity_id) -> project_id | None`,
+    raising NotFound when the record is missing or belongs to another org."""
+
+    kind: str
+    read: str
+    write: str
+    owner: str
+
+
+@dataclass(frozen=True, slots=True)
 class Manifest:
     name: str
     version: str
@@ -132,6 +146,7 @@ class Manifest:
     publishes: tuple[str, ...] = ()
     subscriptions: tuple[Subscription, ...] = ()
     provides: tuple[Provider, ...] = ()
+    attachables: tuple[Attachable, ...] = ()
     router: str = ""  # "package.module:router" (FastAPI APIRouter), mounted when enabled
     package: str = field(default="", compare=False)
 
@@ -180,6 +195,12 @@ class Manifest:
         for p in self.provides:
             if not PERMISSION_RE.match(p.name) or ":" not in p.handler:
                 raise ManifestError(f"{self.name}: invalid provider {p.name!r}")
+        for a in self.attachables:
+            if not a.kind.startswith(prefix) or ":" not in a.owner:
+                raise ManifestError(f"{self.name}: invalid attachable {a.kind!r}")
+            for perm in (a.read, a.write):
+                if perm not in declared:
+                    raise ManifestError(f"{self.name}: {a.kind} needs permission {perm!r}")
 
 
 def resolve(target: str) -> Any:
@@ -289,6 +310,10 @@ class Registry:
 
     def subscriptions(self, enabled: Iterable[str] | None = None) -> list[Subscription]:
         return [s for m in self._enabled(enabled) for s in m.subscriptions]
+
+    def attachable(self, kind: str, enabled: Iterable[str] | None = None) -> Attachable | None:
+        return next((a for m in self._enabled(enabled) for a in m.attachables if a.kind == kind),
+                    None)  # fmt: skip
 
     def providers(self, name: str, enabled: Iterable[str] | None = None) -> list[Provider]:
         return [p for m in self._enabled(enabled) for p in m.provides if p.name == name]

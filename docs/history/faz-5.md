@@ -38,3 +38,10 @@
 - Çalıştır: cd apps/web && pnpm test -- finance
 - Karar: D-106
 - Açık/sorun: Excel ödeme aktarımı hâlâ kararsız; e2e 04c'de
+
+### 04b-cek-ekranlari — tamam (290187f)
+- Ne var: web finance `ChequeList` (yön/durum/vade/vadesi geçen süzgeci), `ChequeForm.NewCheque` (+ `useChequePayments`), `ChequeDetail` (durum geçmişi, sonraki durum düğmeleri, ciroda alan firma + ödeme), `parts.ChequeStatusBadge`, `sections.ContractPayments`; `app/slots.tsx` (`Slot`, `SectionProps`) + `MODULE_SECTIONS`; sözleşme ayrıntısında `<Slot name="contract.detail">`; API ödeme listesine `contract_id` süzgeci; menü "Çekler"
+- Sonraki adımın kullanacağı: rotalar `/finance`, `/finance/payments/:id`, `/finance/cheques[/new|/:id]`; `finance.test.tsx` fetch kalıbı
+- Çalıştır: cd apps/web && pnpm test -- finance
+- Karar: D-107
+- Açık/sorun: çek formunda firma seçimi (Radix Select) vitest'te seçilemiyor → kayıt akışı e2e'de (04c); 04b ikiye bölündü, e2e + faz kapanışı 04c

@@ -13,6 +13,7 @@ from typing import cast
 from sqlalchemy import any_, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.core import files
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.models import Party
 from buildowl.core.orgtime import local_today
@@ -32,6 +33,7 @@ from buildowl.modules.supplier.schemas import (
 )
 
 READ, WRITE = "supplier.read", "supplier.write"
+DOCUMENT_FILES = "supplier.document"  # attachable kind (manifest)
 EXPIRING_DAYS = 30  # a document running out within this many days is "expiring"
 MAX_ROWS = 2000
 
@@ -230,6 +232,20 @@ async def _document(
     return doc
 
 
+class DocumentHasFiles(Conflict):
+    """Remove the attached files first (they are evidence; deleting them is explicit)."""
+
+    code = "document_has_files"
+
+
+async def document_owner(
+    session: AsyncSession, ctx: ServiceContext, entity_id: uuid.UUID
+) -> uuid.UUID | None:
+    """Attachable owner of `supplier.document` (D-109): org-level, so no project."""
+    await _document(session, ctx, entity_id)
+    return None
+
+
 class DocumentDates(Conflict):
     """valid_until before issued_on."""
 
@@ -272,6 +288,8 @@ async def delete_document(
 ) -> None:
     require(ctx, WRITE)
     doc = await _document(session, ctx, document_id)
+    if await files.list_attachments(session, ctx, entity=DOCUMENT_FILES, entity_id=doc.id):
+        raise DocumentHasFiles(str(doc.id))
     with ctx.acting():
         await session.delete(doc)
         await session.flush()

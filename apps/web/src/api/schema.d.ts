@@ -1170,6 +1170,10 @@ export interface components {
             created_at: string;
             /** Document Id */
             document_id: string | null;
+            /** Entity */
+            entity: string | null;
+            /** Entity Id */
+            entity_id: string | null;
             /** Filename */
             filename: string;
             /** Has Thumbnail */
@@ -1202,6 +1206,10 @@ export interface components {
         Body_upload_api_v1_files_post: {
             /** Document Id */
             document_id?: string | null;
+            /** Entity */
+            entity?: string | null;
+            /** Entity Id */
+            entity_id?: string | null;
             /**
              * File
              * Format: binary
@@ -3921,6 +3929,8 @@ export interface operations {
             query?: {
                 document_id?: string | null;
                 project_id?: string | null;
+                entity?: string | null;
+                entity_id?: string | null;
             };
             header?: never;
             path?: never;

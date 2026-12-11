@@ -20,7 +20,9 @@ from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
 from buildowl.core.filetypes import IMAGE_TYPES, UnsupportedFile, process_image, sniff
 from buildowl.core.models import Attachment, Document, Org, Project
+from buildowl.core.modules import enabled_modules
 from buildowl.core.permissions import FILES_READ, FILES_WRITE
+from buildowl.core.registry import Registry, registry, resolve
 from buildowl.core.storage import ObjectStore
 
 
@@ -32,6 +34,8 @@ class FileTooLarge(ValueError):
 class Target:
     document: Document | None
     project_id: uuid.UUID | None
+    entity: str | None = None
+    entity_id: uuid.UUID | None = None
 
 
 def clean_filename(name: str) -> str:
@@ -50,13 +54,25 @@ async def _target(
     document_id: uuid.UUID | None,
     project_id: uuid.UUID | None,
     write: bool,
+    entity: str | None = None,
+    entity_id: uuid.UUID | None = None,
+    reg: Registry = registry,
 ) -> Target:
     if document_id is not None:
         doc = await docs.get_document_by_id(session, ctx, document_id)
         (docs.require_write if write else docs.require_read)(ctx, doc)
         return Target(doc, doc.project_id)
+    if entity is not None or entity_id is not None:
+        if entity is None or entity_id is None:
+            raise ValueError("entity and entity_id go together")
+        kind = reg.attachable(entity, await enabled_modules(session, ctx.org_id, reg))
+        if kind is None:
+            raise NotFound(f"no attachable {entity!r}")
+        owner_project: uuid.UUID | None = await resolve(kind.owner)(session, ctx, entity_id)
+        require(ctx, kind.write if write else kind.read, owner_project)
+        return Target(None, owner_project, entity, entity_id)
     if project_id is None:
-        raise ValueError("document_id or project_id is required")
+        raise ValueError("document_id, entity or project_id is required")
     project = await session.get(Project, project_id)
     if project is None:
         raise NotFound("project not found")
@@ -74,8 +90,12 @@ async def upload(
     data: bytes,
     document_id: uuid.UUID | None = None,
     project_id: uuid.UUID | None = None,
+    entity: str | None = None,
+    entity_id: uuid.UUID | None = None,
 ) -> Attachment:
-    target = await _target(session, ctx, document_id, project_id, write=True)
+    target = await _target(
+        session, ctx, document_id, project_id, write=True, entity=entity, entity_id=entity_id
+    )
     if len(data) > max_upload_bytes():
         raise FileTooLarge(f"file exceeds {max_upload_bytes()} bytes")
     if not data:
@@ -90,6 +110,8 @@ async def upload(
             Attachment.org_id == ctx.org_id,
             Attachment.project_id.is_not_distinct_from(target.project_id),
             Attachment.document_id.is_not_distinct_from(doc_id),
+            Attachment.entity.is_not_distinct_from(target.entity),
+            Attachment.entity_id.is_not_distinct_from(target.entity_id),
             Attachment.sha256 == sha,
         )
     )
@@ -100,7 +122,8 @@ async def upload(
     if not await store.exists(key):
         await store.put(key, data, content_type)
     row = Attachment(
-        org_id=ctx.org_id, project_id=target.project_id, document_id=doc_id, filename=name,
+        org_id=ctx.org_id, project_id=target.project_id, document_id=doc_id,
+        entity=target.entity, entity_id=target.entity_id, filename=name,
         content_type=content_type, size=len(data), sha256=sha, storage_key=key,
         uploaded_by=ctx.user_id,
     )  # fmt: skip
@@ -127,14 +150,21 @@ async def list_attachments(
     *,
     document_id: uuid.UUID | None = None,
     project_id: uuid.UUID | None = None,
+    entity: str | None = None,
+    entity_id: uuid.UUID | None = None,
 ) -> list[Attachment]:
-    """Attachments of a document, or project-level attachments (document_id NULL)."""
-    target = await _target(session, ctx, document_id, project_id, write=False)
+    """Attachments of a document, of a module record, or project-level attachments."""
+    target = await _target(
+        session, ctx, document_id, project_id, write=False, entity=entity, entity_id=entity_id
+    )
     doc_id = target.document.id if target.document else None
     query = select(Attachment).where(
-        Attachment.org_id == ctx.org_id, Attachment.document_id.is_not_distinct_from(doc_id)
+        Attachment.org_id == ctx.org_id,
+        Attachment.document_id.is_not_distinct_from(doc_id),
+        Attachment.entity.is_not_distinct_from(target.entity),
+        Attachment.entity_id.is_not_distinct_from(target.entity_id),
     )
-    if doc_id is None:
+    if doc_id is None and target.entity is None:
         query = query.where(Attachment.project_id == target.project_id)
     rows = await session.scalars(query.order_by(Attachment.created_at, Attachment.id))
     return list(rows)
@@ -147,7 +177,10 @@ async def get_attachment(
     if row is None:
         raise NotFound("attachment not found")
     check_org(ctx, row.org_id)
-    await _target(session, ctx, row.document_id, row.project_id, write=write)
+    await _target(
+        session, ctx, row.document_id, row.project_id, write=write, entity=row.entity,
+        entity_id=row.entity_id,
+    )  # fmt: skip
     return row
 
 

@@ -21,9 +21,6 @@ BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_
   >"$LOG/user.log" 2>&1
 BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_APPROVER" --name "E2E Onaycı" \
   >>"$LOG/user.log" 2>&1
-# Fictional company card for the contract form (party management UI comes later).
-PGPASSWORD=buildowl psql -q -h localhost -U buildowl "$DB" -c \
-  "INSERT INTO core_party (id, org_id, name, roles) SELECT gen_random_uuid(), id, 'Örnek Taşeron E2E', '{subcontractor}' FROM core_org;"
 
 (cd apps/web && pnpm build >"$LOG/build.log" 2>&1)
 

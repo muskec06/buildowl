@@ -103,3 +103,37 @@ async def test_permissions_and_module_switch(
     await set_module_enabled(session, actors["project"].org_id, "supplier", False)
     await login(api, "admin@example.com")
     assert (await api.get(f"{URL}/suppliers")).status_code == 404
+
+
+PDF = b"%PDF-1.7\n% vergi levhasi\n"
+
+
+async def test_document_files(
+    api: AsyncClient, session: AsyncSession, actors: dict[str, Any]
+) -> None:
+    pid = await _party(session, actors, "Örnek Tedarikçi", "supplier")
+    await login(api, "admin@example.com")
+    doc = (
+        await api.post(f"{URL}/suppliers/{pid}/documents", json={"kind": "tax_certificate"})
+    ).json()
+    target = {"entity": "supplier.document", "entity_id": doc["id"]}
+    up = await api.post("/api/v1/files", files={"file": ("levha.pdf", PDF)}, data=target)
+    assert up.status_code == 201, up.text
+    assert (up.json()["entity"], up.json()["project_id"]) == ("supplier.document", None)
+    listed = (await api.get("/api/v1/files", params=target)).json()
+    assert [f["filename"] for f in listed] == ["levha.pdf"]
+    assert (await api.get(f"/api/v1/files/{listed[0]['id']}/content")).content == PDF
+
+    refused = await api.delete(f"{URL}/documents/{doc['id']}")
+    assert refused.json()["detail"]["code"] == "document_has_files"
+    missing = await api.post("/api/v1/files", files={"file": ("x.pdf", PDF)},
+                             data={"entity": "supplier.document", "entity_id": pid})  # fmt: skip
+    assert missing.status_code == 404
+    unknown = await api.get("/api/v1/files", params={"entity": "nope.thing", "entity_id": pid})
+    assert unknown.status_code == 404
+
+    await login(api, "pm@example.com")  # no supplier.read
+    assert (await api.get("/api/v1/files", params=target)).status_code == 403
+    await login(api, "admin@example.com")
+    assert (await api.delete(f"/api/v1/files/{listed[0]['id']}")).status_code == 204
+    assert (await api.delete(f"{URL}/documents/{doc['id']}")).status_code == 204

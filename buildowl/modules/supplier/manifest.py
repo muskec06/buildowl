@@ -1,6 +1,6 @@
 """supplier module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import Manifest, MenuItem, Permission
+from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission
 
 MANIFEST = Manifest(
     name="supplier",
@@ -14,5 +14,13 @@ MANIFEST = Manifest(
         Permission("supplier.write", roles=("editor", "finance", "purchasing", "admin")),
     ),
     menu=(MenuItem(key="supplier.menu", path="/supplier", permission="supplier.read", order=30),),
+    attachables=(
+        Attachable(
+            "supplier.document",
+            read="supplier.read",
+            write="supplier.write",
+            owner="buildowl.modules.supplier.service:document_owner",
+        ),
+    ),
     router="buildowl.modules.supplier.api:router",
 )

@@ -212,3 +212,24 @@ def test_providers_are_validated_and_filtered_by_enabled_modules() -> None:
     assert [p.handler for p in reg.providers("b.items")] == ["pkg.a:items", "pkg.c:items"]
     assert [p.handler for p in reg.providers("b.items", {"cc"})] == ["pkg.c:items"]
     assert reg.providers("b.other") == []
+
+
+def test_attachables_are_validated_and_filtered_by_enabled_modules() -> None:
+    from buildowl.core.registry import Attachable
+
+    perms = (Permission("aa.read", roles=("viewer",)),)
+
+    def manifest(kind: str, write: str) -> Manifest:
+        return Manifest(
+            "aa", "1", "aa.t", permissions=perms,
+            attachables=(Attachable(kind, "aa.read", write, "p:f"),),
+        )  # fmt: skip
+
+    reg = Registry()
+    with pytest.raises(ManifestError):  # undeclared permission
+        reg.register(manifest("aa.doc", "aa.write"))
+    with pytest.raises(ManifestError):  # kind outside the module
+        reg.register(manifest("bb.doc", "aa.read"))
+    reg.register(manifest("aa.doc", "aa.read"))
+    assert reg.attachable("aa.doc") is not None
+    assert reg.attachable("aa.doc", set()) is None
