@@ -464,5 +464,10 @@
   "supplier.validity.valid": "Valid",
   "supplier.validity.expiring": "Expiring",
   "supplier.validity.expired": "Expired",
-  "error.document_has_files": "Remove the document's files first"
+  "error.document_has_files": "Remove the document's files first",
+  "procurement.title": "Procurement",
+  "procurement.doc.request": "Purchase request",
+  "error.request_not_approved": "Quotes can be entered for approved requests only",
+  "error.invalid_quote_line": "Quote line does not belong to the request or is repeated",
+  "error.invalid_reference": "The selected record is missing or belongs to another project"
 }

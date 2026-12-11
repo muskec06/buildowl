@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-6/02-talep-teklif (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-6/03-siparis-teslim (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-11-faz-5-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11)
 
@@ -33,12 +33,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | 01a-firma-karti-api | steps/faz-6/01a-firma-karti-api.md | tamam |
 | 01b-firma-ekranlari | steps/faz-6/01b-firma-ekranlari.md | tamam |
-| 02-talep-teklif | steps/faz-6/02-talep-teklif.md | bekliyor |
+| 02-talep-teklif | steps/faz-6/02-talep-teklif.md | tamam |
 | 03-siparis-teslim | steps/faz-6/03-siparis-teslim.md | bekliyor |
 | 04-ekranlar | steps/faz-6/04-ekranlar.md | bekliyor |
 | 05-tedarikci-degerlendirme | steps/faz-6/05-tedarikci-degerlendirme.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-talep-teklif — tamam (HASH)
+- Ne var: calc `procurement.py` (`quantity`, `unit_price`, `line_amount`, `quote_total`, `cheapest`); procurement modülü (tablolar `procurement_request|request_line|quote|quote_line`, göç 0015; belge türü `procurement.request` TLP; servis `create/get/update/submit/list_requests`, `create/get/update/delete_quote`, `list_quotes`, `compare`), uçlar `/api/v1/procurement/requests[/{id}[/submit|/quotes|/comparison]]`, `/quotes[/{id}]`
+- Sonraki adımın kullanacağı: `service.compare` → `Comparison`, `PricedQuote`; `request_lines`; izinler `procurement.read|request.write|request.approve|quote.write`
+- Çalıştır: uv run pytest -q buildowl/modules/procurement tests/calc/test_procurement.py
+- Karar: D-110
+- Açık/sorun: talepte tutar yok → tutara bağlı onay kuralı talepte işlemez; menü/ekranlar 04'te
 
 ### 01b-firma-ekranlari — tamam (b2b9265)
 - Ne var: core dosya deposunda kayıt hedefi (`Attachment.entity/entity_id`, göç 0014; manifest `Attachable`, `Registry.attachable`; `/api/v1/files` `entity`, `entity_id`); supplier `document_owner`, dosyası olan belge silinmez (`document_has_files`); web `app/files/Attachments` (ContextPanel da kullanır), `modules/supplier` (`SupplierList`, `SupplierForm` → `NewSupplier`/`SupplierEdit`, `SupplierDetail`: kişiler, belgeler + dosya); e2e firmayı ekrandan ekler (SQL kalktı), `supplier.e2e.mjs`
@@ -53,12 +60,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/supplier tests/db/test_reference_api.py
 - Karar: D-108
 - Açık/sorun: belge dosyası için core ek hedefi yok (01b); menü "Firmalar" 01b'ye kadar "yapım aşamasında" sayfası açar
-
-### 04c-uctan-uca-kapanis — tamam (ac89771)
-- Ne var: `apps/web/e2e/finance.e2e.mjs` (ödeme → dağıtım aşımı engeli → onaya gönder → başka kullanıcı onaylar → sözleşme ayrıntısında ödeme ve "Hakediş ödemeleri"; alınan çek → vadesi geçti → ödendi); Faz 5 raporu; Faz 6 adım dosyaları (`docs/steps/faz-6/`)
-- Sonraki adımın kullanacağı: MODULE_GUIDE + `new-module`; sağlayıcı kalıbı (D-103), web yuvası (D-107), `tests/integration/conftest.py`
-- Çalıştır: bash scripts/e2e.sh
-- Açık/sorun: e2e dosyaları alfabetik sırayla birbirine bağlı (contract → dashboard → finance)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

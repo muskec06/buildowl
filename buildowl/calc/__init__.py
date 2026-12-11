@@ -42,6 +42,12 @@ from buildowl.calc.payment import (
     target_open,
     unallocated,
 )
+from buildowl.calc.procurement import (
+    LineAmount,
+    cheapest,
+    line_amount,
+    quote_total,
+)
 from buildowl.calc.warnings import (
     WarningCode,
     allocation_exceeds_debt,
@@ -63,6 +69,7 @@ __all__ = [
     "ContractSummary",
     "ContractTerms",
     "DurationStatus",
+    "LineAmount",
     "Payment",
     "PaymentKind",
     "PaymentMethod",
@@ -75,14 +82,17 @@ __all__ = [
     "calculate_claim",
     "can_move",
     "cash_flow",
+    "cheapest",
     "cheque_overdue",
     "contract_warnings",
     "duration_status",
     "initial_status",
     "is_overdue",
+    "line_amount",
     "money",
     "month_end",
     "percent_of",
+    "quote_total",
     "ratio",
     "round_money",
     "summarize_contract",

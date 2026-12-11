@@ -464,5 +464,10 @@
   "supplier.validity.valid": "Geçerli",
   "supplier.validity.expiring": "Bitiyor",
   "supplier.validity.expired": "Süresi geçmiş",
-  "error.document_has_files": "Önce belgenin dosyalarını silin"
+  "error.document_has_files": "Önce belgenin dosyalarını silin",
+  "procurement.title": "Satın alma",
+  "procurement.doc.request": "Satın alma talebi",
+  "error.request_not_approved": "Teklif yalnız onaylı talebe girilir",
+  "error.invalid_quote_line": "Teklif satırı talebe ait değil veya tekrarlı",
+  "error.invalid_reference": "Seçilen kayıt bulunamadı veya bu projeye ait değil"
 }

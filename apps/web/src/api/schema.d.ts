@@ -911,6 +911,129 @@ export interface paths {
         patch: operations["update_party_api_v1_parties__party_id__patch"];
         trace?: never;
     };
+    "/api/v1/procurement/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Quote */
+        post: operations["create_quote_api_v1_procurement_quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/quotes/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quote */
+        get: operations["get_quote_api_v1_procurement_quotes__quote_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Quote */
+        delete: operations["delete_quote_api_v1_procurement_quotes__quote_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Quote */
+        patch: operations["update_quote_api_v1_procurement_quotes__quote_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/procurement/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Requests */
+        get: operations["list_requests_api_v1_procurement_requests_get"];
+        put?: never;
+        /** Create Request */
+        post: operations["create_request_api_v1_procurement_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Request */
+        get: operations["get_request_api_v1_procurement_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Request */
+        patch: operations["update_request_api_v1_procurement_requests__request_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/procurement/requests/{request_id}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison */
+        get: operations["comparison_api_v1_procurement_requests__request_id__comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/requests/{request_id}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Quotes */
+        get: operations["list_quotes_api_v1_procurement_requests__request_id__quotes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/requests/{request_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Request */
+        post: operations["submit_request_api_v1_procurement_requests__request_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shell": {
         parameters: {
             query?: never;
@@ -1614,6 +1737,70 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * ComparedLine
+         * @description `offers` follow the order of `ComparisonOut.quotes`; None = not offered.
+         */
+        ComparedLine: {
+            /** Description */
+            description: string;
+            /** Offers */
+            offers: (components["schemas"]["Offer"] | null)[];
+            /** Position */
+            position: number;
+            /** Quantity */
+            quantity: string;
+            /**
+             * Request Line Id
+             * Format: uuid
+             */
+            request_line_id: string;
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * ComparedQuote
+         * @description `cheapest`: lowest net total among complete quotes.
+         */
+        ComparedQuote: {
+            /** Cheapest */
+            cheapest: boolean;
+            /** Complete */
+            complete: boolean;
+            /** Gross */
+            gross: string | null;
+            /** Net */
+            net: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            /** Valid Until */
+            valid_until: string | null;
+        };
+        /** ComparisonOut */
+        ComparisonOut: {
+            /** Lines */
+            lines: components["schemas"]["ComparedLine"][];
+            /** Quotes */
+            quotes: components["schemas"]["ComparedQuote"][];
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
         /** ContactIn */
         ContactIn: {
             /** Email */
@@ -2137,6 +2324,23 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * Offer
+         * @description One quote's price for a request line; `cheapest`: lowest unit price for that line.
+         */
+        Offer: {
+            /** Cheapest */
+            cheapest: boolean;
+            /** Net */
+            net: string | null;
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            /** Unit Price */
+            unit_price: string | null;
+        };
         /** PageOut */
         PageOut: {
             /** Items */
@@ -2171,6 +2375,13 @@ export interface components {
         Page_PaymentOut_: {
             /** Items */
             items: components["schemas"]["PaymentOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[RequestOut] */
+        Page_RequestOut_: {
+            /** Items */
+            items: components["schemas"]["RequestOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -2435,6 +2646,139 @@ export interface components {
             today: string;
             totals: components["schemas"]["TotalsOut"];
         };
+        /** QuoteCreate */
+        QuoteCreate: {
+            /** Lines */
+            lines: components["schemas"]["QuoteLineIn"][];
+            /** Note */
+            note?: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** QuoteDetailOut */
+        QuoteDetailOut: {
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            quote: components["schemas"]["QuoteOut"];
+        };
+        /** QuoteLineIn */
+        QuoteLineIn: {
+            /**
+             * Request Line Id
+             * Format: uuid
+             */
+            request_line_id: string;
+            /** Unit Price */
+            unit_price: number | string;
+            /**
+             * Vat Rate
+             * @default 0.20
+             */
+            vat_rate: number | string;
+        };
+        /** QuoteLineOut */
+        QuoteLineOut: {
+            /** Gross */
+            gross: string | null;
+            /** Net */
+            net: string | null;
+            /**
+             * Request Line Id
+             * Format: uuid
+             */
+            request_line_id: string;
+            /** Unit Price */
+            unit_price: string | null;
+            /** Vat */
+            vat: string | null;
+            /** Vat Rate */
+            vat_rate: string;
+        };
+        /**
+         * QuoteOut
+         * @description `complete`: every request line is quoted.
+         */
+        QuoteOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Complete */
+            complete: boolean;
+            /** Gross */
+            gross: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Net */
+            net: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Vat */
+            vat: string | null;
+        };
+        /**
+         * QuoteUpdate
+         * @description PATCH; `lines` replaces every quoted line.
+         */
+        QuoteUpdate: {
+            /** Lines */
+            lines?: components["schemas"]["QuoteLineIn"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Quote Date */
+            quote_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
         /** ReadIn */
         ReadIn: {
             /** Ids */
@@ -2444,6 +2788,123 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /** RequestCreate */
+        RequestCreate: {
+            /** Description */
+            description?: string | null;
+            /** Lines */
+            lines: components["schemas"]["RequestLineIn"][];
+            /** Needed By */
+            needed_by?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Request Date
+             * Format: date
+             */
+            request_date: string;
+        };
+        /** RequestDetailOut */
+        RequestDetailOut: {
+            document: components["schemas"]["DocumentOut"];
+            /** Lines */
+            lines: components["schemas"]["RequestLineOut"][];
+            request: components["schemas"]["RequestOut"];
+        };
+        /** RequestLineIn */
+        RequestLineIn: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit */
+            unit: string;
+            /** Work Item Id */
+            work_item_id?: string | null;
+        };
+        /** RequestLineOut */
+        RequestLineOut: {
+            /**
+             * Cost Code Id
+             * Format: uuid
+             */
+            cost_code_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+            /** Work Item Id */
+            work_item_id: string | null;
+        };
+        /** RequestOut */
+        RequestOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Count */
+            line_count: number;
+            /** Needed By */
+            needed_by: string | null;
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Request Date
+             * Format: date
+             */
+            request_date: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * RequestUpdate
+         * @description PATCH a draft; `lines` replaces every line (positions follow the list order).
+         */
+        RequestUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["RequestLineIn"][] | null;
+            /** Needed By */
+            needed_by?: string | null;
+            /** Request Date */
+            request_date?: string | null;
         };
         /** ShellOut */
         ShellOut: {
@@ -4781,6 +5242,363 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_quote_api_v1_procurement_quotes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quote_api_v1_procurement_quotes__quote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_quote_api_v1_procurement_quotes__quote_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_quote_api_v1_procurement_quotes__quote_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requests_api_v1_procurement_requests_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RequestOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_request_api_v1_procurement_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_request_api_v1_procurement_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_request_api_v1_procurement_requests__request_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_api_v1_procurement_requests__request_id__comparison_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quotes_api_v1_procurement_requests__request_id__quotes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_request_api_v1_procurement_requests__request_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */

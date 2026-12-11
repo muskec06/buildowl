@@ -45,3 +45,9 @@
 - Çalıştır: cd apps/web && pnpm test -- finance
 - Karar: D-107
 - Açık/sorun: çek formunda firma seçimi (Radix Select) vitest'te seçilemiyor → kayıt akışı e2e'de (04c); 04b ikiye bölündü, e2e + faz kapanışı 04c
+
+### 04c-uctan-uca-kapanis — tamam (ac89771)
+- Ne var: `apps/web/e2e/finance.e2e.mjs` (ödeme → dağıtım aşımı engeli → onaya gönder → başka kullanıcı onaylar → sözleşme ayrıntısında ödeme ve "Hakediş ödemeleri"; alınan çek → vadesi geçti → ödendi); Faz 5 raporu; Faz 6 adım dosyaları (`docs/steps/faz-6/`)
+- Sonraki adımın kullanacağı: MODULE_GUIDE + `new-module`; sağlayıcı kalıbı (D-103), web yuvası (D-107), `tests/integration/conftest.py`
+- Çalıştır: bash scripts/e2e.sh
+- Açık/sorun: e2e dosyaları alfabetik sırayla birbirine bağlı (contract → dashboard → finance)
