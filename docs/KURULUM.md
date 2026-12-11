@@ -32,9 +32,9 @@ Durum: `docker compose -f deploy/compose.yml ps`; sağlık: `https://<alan>/api/
 1. Yeni sürümün kaynağını alın: `git fetch --tags && git checkout v<sürüm>`; sürüm notunu okuyun
    (`docs/releases/`).
 2. `bash deploy/upgrade.sh <sürüm>`: uygulama durur → eski imajla doğrulanmış yedek →
-   `buildowl-api:<sürüm>`, `buildowl-web:<sürüm>` derlenir → `migrate` → başlatma → sağlık ucu
+   `buildowl-api:<sürüm>`, `buildowl-web:<sürüm>` derlenir → `migrate` → `seed` (yeni izinler) → başlatma → sağlık ucu
    (`/api/v1/health`) yeni sürümü bildirmeli.
-3. Göç, başlatma veya sağlık denetimi başarısızsa betik kendisi geri döner: `deploy/.env` eski
+3. Göç, tohum, başlatma veya sağlık denetimi başarısızsa betik kendisi geri döner: `deploy/.env` eski
    sürüme, veritabanı silinip yedekten geri yüklenir, eski imajlar başlar; çıkış kodu 1.
    Geri göç yazılmaz (D-102). Yedek alınamazsa hiçbir şey değişmez.
 - Kesinti süresi: yedek + göç + başlatma (pilot ölçeğinde birkaç dakika); duyuruyu önceden yapın.

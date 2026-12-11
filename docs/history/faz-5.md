@@ -31,3 +31,10 @@
 | 04a-odeme-ekranlari | steps/faz-5/04a-odeme-ekranlari.md | tamam |
 | 04b-cek-ekranlari | steps/faz-5/04b-cek-ekranlari.md | tamam |
 | 04c-uctan-uca-kapanis | steps/faz-5/04c-uctan-uca-kapanis.md | tamam |
+
+### 04a-odeme-ekranlari — tamam (9a370c5)
+- Ne var: web `modules/finance` (`PaymentList`, `PaymentForm` → `NewPayment`/`PaymentEdit` dağıtım tablosu + "Kalanı yaz", `PaymentDetail`, `widgets.CashFlow`, `parts.targetLabel`), menü `/finance`; API `GET /api/v1/finance/targets` (contract sağlayıcısı `finance.open_targets`), dağıtım çıktısında sözleşme no/dönem/hakediş no; design `sumMoney`
+- Sonraki adımın kullanacağı: `MODULE_SCREENS.finance` + `routes.tsx` (çek rotaları eklenecek), `parts.tsx`, `finance.test.tsx` fetch kalıbı
+- Çalıştır: cd apps/web && pnpm test -- finance
+- Karar: D-106
+- Açık/sorun: Excel ödeme aktarımı hâlâ kararsız; e2e 04c'de

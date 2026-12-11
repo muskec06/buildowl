@@ -3,7 +3,7 @@
 #   git fetch --tags && git checkout v<version>     # the source of the new release
 #   bash deploy/upgrade.sh <version>
 # Steps: stop the app → verified backup (previous image) → build buildowl-*:<version> →
-# migrate → start → health must report <version>. If migrate, start or health fails:
+# migrate → seed → start → health must report <version>. If migrate, seed, start or health fails:
 # previous version in deploy/.env, empty database restored from the backup, previous images
 # started. No down-migrations (D-102). SKIP_BUILD=1 uses images already tagged <version>.
 set -euo pipefail
@@ -79,6 +79,8 @@ rollback() {
 echo "== migrate (version $NEW)"
 set_version "$NEW"
 at "$NEW" run --rm --no-deps api buildowl migrate || rollback "migrate"
+# Idempotent: grants permissions of new modules/core features to the default roles.
+at "$NEW" run --rm --no-deps api buildowl seed || rollback "seed"
 echo "== start (version $NEW)"
 at "$NEW" up -d --wait --wait-timeout "$WAIT" || rollback "start"
 got="$(health_version "$NEW")" || rollback "health check"

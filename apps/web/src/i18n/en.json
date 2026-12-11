@@ -405,5 +405,9 @@
   "cheque.move.party": "Receiving party",
   "cheque.move.closed": "This cheque is closed; its status cannot change",
   "cheque.move.done": "Cheque status updated",
-  "cheque.payment.none": "No linked payment"
+  "cheque.payment.none": "No linked payment",
+  "supplier.title": "Companies",
+  "supplier.menu": "Companies",
+  "error.duplicate_party_name": "A company with this name already exists",
+  "error.document_dates": "Valid-until cannot be before the issue date"
 }

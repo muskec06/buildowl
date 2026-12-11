@@ -405,5 +405,9 @@
   "cheque.move.party": "Alan firma",
   "cheque.move.closed": "Bu çek kapandı; durumu değişmez",
   "cheque.move.done": "Çek durumu güncellendi",
-  "cheque.payment.none": "Bağlı ödeme yok"
+  "cheque.payment.none": "Bağlı ödeme yok",
+  "supplier.title": "Firmalar",
+  "supplier.menu": "Firmalar",
+  "error.duplicate_party_name": "Bu adla bir firma zaten var",
+  "error.document_dates": "Geçerlilik sonu düzenleme tarihinden önce olamaz"
 }

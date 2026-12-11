@@ -147,7 +147,7 @@ async def test_module_switch_and_seed_grants(session: AsyncSession) -> None:
             select(RolePermission.permission).where(RolePermission.role_id == viewer.id)
         )
     )
-    assert perms == {"demo.read", "core.amounts.read", "core.files.read"}
+    assert perms == {"demo.read", "core.amounts.read", "core.files.read", "core.parties.read"}
     await set_module_enabled(session, org.id, "demo", False, reg)
     assert await enabled_modules(session, org.id, reg) == set()
     assert (await session.get(OrgModule, (org.id, "demo"))) is not None
