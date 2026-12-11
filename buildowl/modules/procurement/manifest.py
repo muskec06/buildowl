@@ -3,7 +3,7 @@
 Request and order documents publish procurement.{request,order}.{submitted,approved,returned,
 cancelled} (core); deliveries publish procurement.delivery.recorded."""
 
-from buildowl.core.registry import DocumentType, Manifest, Permission, Subscription
+from buildowl.core.registry import DocumentType, Manifest, Permission, Provider, Subscription
 from buildowl.modules.procurement import events
 
 _SERVICE = "buildowl.modules.procurement.service"
@@ -45,6 +45,10 @@ MANIFEST = Manifest(
     subscriptions=(
         # veto: an order with deliveries cannot be cancelled
         Subscription("procurement.order.cancelled", f"{_SERVICE}:on_order_cancelled"),
+    ),
+    provides=(
+        Provider("finance.payment_targets", f"{_SERVICE}:payment_targets"),
+        Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
     ),
     router="buildowl.modules.procurement.api:router",
 )

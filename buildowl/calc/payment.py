@@ -19,20 +19,21 @@ class PaymentMethod(StrEnum):
     CHEQUE = "cheque"
 
 
-# What a payment may be allocated to now; purchase orders join with procurement (Faz 6).
-ALLOCATABLE = (PaymentKind.CLAIM, PaymentKind.ADVANCE)
+# What a payment may be allocated to.
+ALLOCATABLE = (PaymentKind.CLAIM, PaymentKind.ADVANCE, PaymentKind.PURCHASE_ORDER)
 
 
 @dataclass(frozen=True, slots=True)
 class PaymentTarget:
     """Something a payment can settle, as its owner module reports it.
 
-    `due`: VAT-included amount owed (claim: payable; advance: the contract's advance).
-    `live`: not cancelled. `contract_id`: the contract the target belongs to."""
+    `due`: VAT-included amount owed (claim: payable; advance: the contract's advance;
+    purchase order: its VAT-included total). `live`: payable now (not cancelled; an order
+    only once approved). `contract_id`: the contract the target belongs to (None: order)."""
 
     kind: PaymentKind
     id: uuid.UUID
-    contract_id: uuid.UUID
+    contract_id: uuid.UUID | None
     project_id: uuid.UUID
     party_id: uuid.UUID
     due: Decimal
@@ -41,6 +42,7 @@ class PaymentTarget:
     contract_no: str = ""
     period_end: date | None = None
     claim_no: str | None = None
+    order_no: str | None = None  # purchase order document number
 
 
 def allocated_total(amounts: Iterable[Decimal]) -> Decimal:

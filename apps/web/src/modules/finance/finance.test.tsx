@@ -8,6 +8,7 @@ import { Slot } from "@/app/slots";
 import { DesignProvider, ToastProvider } from "@/design";
 import { I18nProvider } from "@/i18n";
 
+import { targetLabel } from "./parts";
 import FinanceRoutes from "./routes";
 import { CashFlow } from "./widgets";
 
@@ -229,5 +230,12 @@ describe("contract detail slot", () => {
     unmount();
     render(wrap(<Slot name="contract.detail" entityId="c1" projectId="p1" />, "/", ["contract.read"]));
     expect(screen.queryByRole("heading", { name: "Ödemeler" })).toBeNull();
+  });
+});
+
+describe("target label", () => {
+  it("names purchase orders by their number", () => {
+    const t = (key: string) => ({ "payment.alloc.order": "Sipariş" })[key] ?? key;
+    expect(targetLabel(t, "tr", { kind: "purchase_order", order_no: "SPR-2026-0001" })).toBe("Sipariş SPR-2026-0001");
   });
 });

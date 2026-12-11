@@ -43,6 +43,9 @@ class Allocation(OrgScoped, Base):
     __table_args__ = (
         UniqueConstraint("payment_id", "kind", "target_id"),
         CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint(
+            "kind = 'purchase_order' OR contract_id IS NOT NULL", name="contract_unless_order"
+        ),
     )
 
     payment_id: Mapped[uuid.UUID] = mapped_column(
@@ -50,7 +53,7 @@ class Allocation(OrgScoped, Base):
     )
     kind: Mapped[str] = mapped_column(String(16))
     target_id: Mapped[uuid.UUID] = mapped_column(index=True)
-    contract_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    contract_id: Mapped[uuid.UUID | None] = mapped_column(index=True)  # None: purchase order
     amount: Mapped[Decimal] = mapped_column(MONEY)
 
 
@@ -64,6 +67,9 @@ class Cheque(OrgScoped, Base):
     __table_args__ = (
         UniqueConstraint("payment_id"),
         CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint(
+            "kind = 'purchase_order' OR contract_id IS NOT NULL", name="contract_unless_order"
+        ),
     )
 
     project_id: Mapped[uuid.UUID | None] = mapped_column(

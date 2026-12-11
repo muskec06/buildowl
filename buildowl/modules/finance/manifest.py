@@ -44,9 +44,10 @@ MANIFEST = Manifest(
         DashboardWidget("finance.cashflow", "finance.read", order=50, roles=("finance", "admin")),
     ),
     subscriptions=(
-        # veto: a claim / contract that live payments settle cannot be cancelled (D-103)
+        # veto: a claim / contract / purchase order that live payments settle cannot be cancelled
         Subscription("contract.claim.cancelled", f"{_SERVICE}:on_claim_cancelled"),
         Subscription("contract.contract.cancelled", f"{_SERVICE}:on_contract_cancelled"),
+        Subscription("procurement.order.cancelled", f"{_SERVICE}:on_order_cancelled"),
     ),
     provides=(Provider("contract.payments", f"{_SERVICE}:contract_payments"),),
     router="buildowl.modules.finance.api:router",

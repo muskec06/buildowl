@@ -475,5 +475,6 @@
   "error.order_not_approved": "Deliveries can be recorded for approved orders only",
   "error.invalid_order_line": "Line does not belong to the order or is repeated",
   "error.delivery_exceeds_order": "Delivered quantity exceeds the ordered quantity",
-  "error.order_has_deliveries": "An order with deliveries cannot be cancelled"
+  "error.order_has_deliveries": "An order with deliveries cannot be cancelled",
+  "payment.alloc.order": "Purchase order"
 }

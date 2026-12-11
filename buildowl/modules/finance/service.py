@@ -351,7 +351,8 @@ async def contract_payments(
         )
     )
     for a in rows:
-        found[a.contract_id].append(PaymentFact(kind=PaymentKind(a.kind), amount=a.amount))
+        if a.contract_id is not None:  # always set here (filtered on contract_id)
+            found[a.contract_id].append(PaymentFact(kind=PaymentKind(a.kind), amount=a.amount))
     return found
 
 
@@ -375,3 +376,12 @@ async def on_contract_cancelled(event: Event, session: AsyncSession) -> None:
     """Veto: a contract with live payments (advance or claims) stays."""
     contract_id = uuid.UUID(str(event.payload["entity_id"]))
     await _veto(session, event, Allocation.contract_id == contract_id)
+
+
+async def on_order_cancelled(event: Event, session: AsyncSession) -> None:
+    """Veto: a purchase order that live payments settle stays (cancel the payment first)."""
+    order_id = uuid.UUID(str(event.payload["entity_id"]))
+    await _veto(
+        session, event,
+        Allocation.kind == PaymentKind.PURCHASE_ORDER, Allocation.target_id == order_id,
+    )  # fmt: skip

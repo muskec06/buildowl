@@ -90,6 +90,7 @@ async def _detail(
                 "contract_no": t.contract_no if t else None,
                 "period_end": t.period_end if t else None,
                 "claim_no": t.claim_no if t else None,
+                "order_no": t.order_no if t else None,
             }
         )
         for a, t, open_, exceeds in rows
@@ -160,6 +161,7 @@ async def payment_targets(
                 "contract_no": t.contract_no,
                 "period_end": t.period_end,
                 "claim_no": t.claim_no,
+                "order_no": t.order_no,
                 "due": t.due,
                 "allocated": allocated,
                 "open": left,

@@ -1317,7 +1317,8 @@ export interface components {
     schemas: {
         /**
          * AllocationIn
-         * @description `target_id`: a claim id (kind claim) or a contract id (kind advance).
+         * @description `target_id`: a claim id (kind claim), a contract id (kind advance) or a purchase order
+         *     id (kind purchase_order).
          */
         AllocationIn: {
             /** Amount */
@@ -1326,7 +1327,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance";
+            kind: "claim" | "advance" | "purchase_order";
             /**
              * Target Id
              * Format: uuid
@@ -1343,11 +1344,8 @@ export interface components {
             amount: string | null;
             /** Claim No */
             claim_no?: string | null;
-            /**
-             * Contract Id
-             * Format: uuid
-             */
-            contract_id: string;
+            /** Contract Id */
+            contract_id: string | null;
             /** Contract No */
             contract_no?: string | null;
             /** Due */
@@ -1358,9 +1356,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance";
+            kind: "claim" | "advance" | "purchase_order";
             /** Open */
             open: string | null;
+            /** Order No */
+            order_no?: string | null;
             /** Period End */
             period_end?: string | null;
             /**
@@ -3388,11 +3388,8 @@ export interface components {
             allocated: string | null;
             /** Claim No */
             claim_no: string | null;
-            /**
-             * Contract Id
-             * Format: uuid
-             */
-            contract_id: string;
+            /** Contract Id */
+            contract_id: string | null;
             /** Contract No */
             contract_no: string;
             /** Due */
@@ -3401,9 +3398,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance";
+            kind: "claim" | "advance" | "purchase_order";
             /** Open */
             open: string | null;
+            /** Order No */
+            order_no?: string | null;
             /** Period End */
             period_end: string | null;
             /**

@@ -352,7 +352,7 @@
   "payment.alloc.open": "Kalan",
   "payment.alloc.amount": "Bu ödemeden",
   "payment.alloc.fill": "Kalanı yaz",
-  "payment.alloc.none": "Bu firmanın ödenecek hakedişi veya avansı yok",
+  "payment.alloc.none": "Bu firmanın ödenecek hakedişi, avansı veya siparişi yok",
   "payment.alloc.choose_party": "Dağıtım için önce firmayı seçin",
   "payment.alloc.over": "Dağıtım ödeme tutarını aşıyor",
   "payment.alloc.exceeds": "Borçtan fazla dağıtıldı",
@@ -475,5 +475,6 @@
   "error.order_not_approved": "Teslim yalnız onaylı siparişe girilir",
   "error.invalid_order_line": "Satır siparişe ait değil veya tekrarlı",
   "error.delivery_exceeds_order": "Teslim miktarı sipariş miktarını aşıyor",
-  "error.order_has_deliveries": "Teslimi olan sipariş iptal edilemez"
+  "error.order_has_deliveries": "Teslimi olan sipariş iptal edilemez",
+  "payment.alloc.order": "Sipariş"
 }

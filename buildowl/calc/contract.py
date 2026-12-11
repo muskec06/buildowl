@@ -17,6 +17,7 @@ class PaymentKind(StrEnum):
     CLAIM = "claim"
     BARTER = "barter"
     OTHER = "other"
+    PURCHASE_ORDER = "purchase_order"  # an approved purchase order (procurement)
 
 
 class DurationStatus(StrEnum):

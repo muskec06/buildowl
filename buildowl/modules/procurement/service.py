@@ -13,11 +13,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import (
     LineAmount,
+    PaymentKind,
+    PaymentTarget,
     cheapest,
     delivery_fits,
     exceeds_request,
@@ -802,3 +804,53 @@ async def list_deliveries(
     for line in lines:
         by_delivery[line.delivery_id].append(line)
     return [(d, by_delivery[d.id]) for d in deliveries]
+
+
+# --- providers for other modules ---------------------------------------------------------
+
+
+async def _order_targets(
+    session: AsyncSession, ctx: ServiceContext, *conditions: ColumnElement[bool]
+) -> list[PaymentTarget]:
+    rows = (
+        await session.execute(
+            select(Order, Document)
+            .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+            .where(Order.org_id == ctx.org_id, *conditions)
+            .order_by(Order.order_date, Order.id)
+        )
+    ).all()
+    return [
+        PaymentTarget(
+            kind=PaymentKind.PURCHASE_ORDER,
+            id=st.order.id,
+            contract_id=None,
+            project_id=st.order.project_id,
+            party_id=st.order.party_id,
+            due=st.total.gross,
+            live=st.document.status == documents.Status.APPROVED,
+            order_no=st.document.number,
+        )
+        for st in await _states(session, rows)
+    ]
+
+
+async def payment_targets(
+    session: AsyncSession, ctx: ServiceContext, *, keys: Sequence[tuple[str, uuid.UUID]]
+) -> dict[tuple[str, uuid.UUID], PaymentTarget]:
+    """Provider `finance.payment_targets`: purchase orders (due = VAT-included total; payable
+    once approved). Unknown or other-org ids are left out."""
+    ids = [i for k, i in keys if k == PaymentKind.PURCHASE_ORDER]
+    if not ids:
+        return {}
+    return {(t.kind, t.id): t for t in await _order_targets(session, ctx, Order.id.in_(ids))}
+
+
+async def open_targets(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID, party_id: uuid.UUID
+) -> list[PaymentTarget]:
+    """Provider `finance.open_targets`: approved purchase orders of the firm in the project."""
+    return await _order_targets(
+        session, ctx, Order.project_id == project_id, Order.party_id == party_id,
+        Document.status == documents.Status.APPROVED,
+    )  # fmt: skip

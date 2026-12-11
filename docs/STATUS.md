@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-6/03b-siparis-odeme (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-6/04-ekranlar (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-11-faz-6-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11)
 
@@ -35,11 +35,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 01b-firma-ekranlari | steps/faz-6/01b-firma-ekranlari.md | tamam |
 | 02-talep-teklif | steps/faz-6/02-talep-teklif.md | tamam |
 | 03a-siparis-teslim | steps/faz-6/03a-siparis-teslim.md | tamam |
-| 03b-siparis-odeme | steps/faz-6/03b-siparis-odeme.md | bekliyor |
+| 03b-siparis-odeme | steps/faz-6/03b-siparis-odeme.md | tamam |
 | 04-ekranlar | steps/faz-6/04-ekranlar.md | bekliyor |
 | 05-tedarikci-degerlendirme | steps/faz-6/05-tedarikci-degerlendirme.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03b-siparis-odeme — tamam (HASH)
+- Ne var: calc `PaymentKind.PURCHASE_ORDER` (`ALLOCATABLE`'a girdi), `PaymentTarget.contract_id` boş olabilir + `order_no`; procurement sağlayıcıları `payment_targets`, `open_targets` (onaylı sipariş, borç = KDV dahil toplam); finance hedef türü `purchase_order`, `finance_allocation.contract_id` boş olabilir (göç 0017, check `contract_unless_order`), veto `on_order_cancelled`; web `targetLabel` sipariş adı; `tests/integration/test_procurement_payments.py`
+- Sonraki adımın kullanacağı: `GET /finance/targets` sipariş hedeflerini de döner (`order_no`); `/procurement/orders`, `/deliveries` uçları (ekranlar 04)
+- Çalıştır: uv run pytest -q tests/integration/test_procurement_payments.py
+- Karar: D-112
+- Açık/sorun: nakit akışı (cashflow) sipariş ödemelerini ayrı satırda göstermiyor (yalnız hakediş/avans kuralı); Faz 7 maliyet ile birlikte ele alınır
 
 ### 03a-siparis-teslim — tamam (6596631)
 - Ne var: calc `open_quantity`, `delivery_fits`, `exceeds_request`, `quantity_total`; procurement sipariş (`procurement.order` SPR, tutar = KDV dahil toplam; tekliften kopya veya doğrudan; taslakta miktar düzeltme, talep aşımı uyarısı) + teslim (kayıt, onaylı siparişe, aşım reddi, satır kilidi), olay `procurement.delivery.recorded`, teslimi olan sipariş iptal vetosu, siparişli teklif değişmez (`quote_ordered`); göç 0016; uçlar `/orders[/{id}[/submit|/deliveries]]`, `/deliveries`
@@ -54,13 +61,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/procurement tests/calc/test_procurement.py
 - Karar: D-110
 - Açık/sorun: talepte tutar yok → tutara bağlı onay kuralı talepte işlemez; menü/ekranlar 04'te
-
-### 01b-firma-ekranlari — tamam (b2b9265)
-- Ne var: core dosya deposunda kayıt hedefi (`Attachment.entity/entity_id`, göç 0014; manifest `Attachable`, `Registry.attachable`; `/api/v1/files` `entity`, `entity_id`); supplier `document_owner`, dosyası olan belge silinmez (`document_has_files`); web `app/files/Attachments` (ContextPanel da kullanır), `modules/supplier` (`SupplierList`, `SupplierForm` → `NewSupplier`/`SupplierEdit`, `SupplierDetail`: kişiler, belgeler + dosya); e2e firmayı ekrandan ekler (SQL kalktı), `supplier.e2e.mjs`
-- Sonraki adımın kullanacağı: `PARTY_ROLES`, `useRoleLabel`, `Attachments`/`FileTarget`; firma seçici `useParties()` aynı
-- Çalıştır: bash scripts/e2e.sh
-- Karar: D-109
-- Açık/sorun: firma kartı silme/birleştirme yok (yanlış kart → adı düzeltilir); kategori listesi serbest metin
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)
