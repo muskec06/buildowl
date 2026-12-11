@@ -544,5 +544,22 @@
   "delivery.field.quantity": "Delivered quantity",
   "widget.procurement.open_orders": "Open orders",
   "widget.procurement.open_orders.count": "Awaiting goods",
-  "widget.procurement.open_orders.overdue": "Overdue"
+  "widget.procurement.open_orders.overdue": "Overdue",
+  "supplier.criterion.quality": "Quality",
+  "supplier.criterion.time": "On-time delivery",
+  "supplier.criterion.price": "Price",
+  "supplier.criterion.communication": "Communication",
+  "supplier.eval.title": "Performance evaluation",
+  "supplier.eval.new": "Evaluate",
+  "supplier.eval.empty": "No evaluations yet",
+  "supplier.eval.date": "Evaluated on",
+  "supplier.eval.evaluator": "Evaluator",
+  "supplier.eval.average": "Average score",
+  "supplier.eval.note": "Note",
+  "supplier.eval.all_scores": "A date and a score for every criterion are required",
+  "supplier.eval.delivery": "Delivery record",
+  "supplier.eval.delivery_summary": "{late} of {orders} orders with a due date were late",
+  "supplier.eval.average_delay": "average {days} days late",
+  "error.invalid_scores": "Give every criterion a score from 1 to 5",
+  "error.invalid_document": "The selected document belongs to another project"
 }

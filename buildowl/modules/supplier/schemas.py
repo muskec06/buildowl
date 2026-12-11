@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -127,3 +128,50 @@ class SupplierDetail(BaseModel):
     profile: ProfileOut
     contacts: list[ContactOut]
     documents: list[SupplierDocumentOut]
+
+
+# --- evaluation --------------------------------------------------------------------------
+
+
+class EvaluationIn(_Input):
+    """`scores`: every configured criterion code -> an integer 1–5."""
+
+    project_id: uuid.UUID
+    evaluated_on: date
+    scores: dict[Annotated[str, Field(max_length=32)], int] = Field(max_length=20)
+    document_id: uuid.UUID | None = None
+    note: Annotated[str, Field(max_length=2000)] | None = None
+
+
+class EvaluationOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    document_id: uuid.UUID | None
+    evaluated_on: date
+    scores: dict[str, int]
+    average: Decimal | None
+    note: str | None
+    evaluator_id: uuid.UUID | None
+    evaluator_name: str | None
+    created_at: datetime
+
+
+class DeliveryRecordOut(BaseModel):
+    """Approved orders with a due date: how many were (or still are) late, mean delay in days."""
+
+    orders: int
+    late: int
+    on_time: int
+    average_delay: Decimal | None
+
+
+class EvaluationSummary(BaseModel):
+    """`criteria`: the organization's criterion codes (labels: i18n `supplier.criterion.<code>`);
+    `delivery`: None when procurement is off."""
+
+    criteria: list[str]
+    count: int
+    average: Decimal | None
+    by_criterion: dict[str, Decimal | None]
+    delivery: DeliveryRecordOut | None
+    items: list[EvaluationOut]

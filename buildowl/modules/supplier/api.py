@@ -14,6 +14,8 @@ from buildowl.modules.supplier import service
 from buildowl.modules.supplier.schemas import (
     ContactIn,
     ContactOut,
+    EvaluationIn,
+    EvaluationSummary,
     ProfileIn,
     ProfileOut,
     SupplierDetail,
@@ -93,3 +95,28 @@ async def delete_document(document_id: uuid.UUID, session: SessionDep, ctx: Cont
 @router.get("/categories")
 async def categories(session: SessionDep, ctx: ContextDep) -> list[str]:
     return await service.categories(session, ctx)
+
+
+@router.get("/suppliers/{party_id}/evaluations")
+async def evaluations(
+    party_id: uuid.UUID, session: SessionDep, ctx: ContextDep, project_id: uuid.UUID | None = None
+) -> EvaluationSummary:
+    return await service.evaluations(session, ctx, party_id, project_id)
+
+
+@router.post("/suppliers/{party_id}/evaluations", status_code=status.HTTP_201_CREATED)
+async def add_evaluation(
+    party_id: uuid.UUID, data: EvaluationIn, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> EvaluationSummary:  # fmt: skip
+    evaluation = await service.add_evaluation(session, ctx, party_id, data)
+    summary = await service.evaluations(session, ctx, party_id, evaluation.project_id)
+    return await idem.remember(201, summary)
+
+
+@router.delete("/evaluations/{evaluation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_evaluation(
+    evaluation_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> Response:
+    await service.delete_evaluation(session, ctx, evaluation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

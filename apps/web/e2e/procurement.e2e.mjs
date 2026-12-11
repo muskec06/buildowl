@@ -126,6 +126,17 @@ try {
   const orders = page.getByRole("table", { name: "Satın alma siparişleri" });
   await orders.getByRole("cell", { name: number }).waitFor();
   check(true, "company page lists the order");
+
+  await page.getByRole("button", { name: "Değerlendir" }).click();
+  const form = page.getByRole("form", { name: "Değerlendir" });
+  for (const [criterion, value] of [["Kalite", "5"], ["Zamanında teslim", "3"], ["Fiyat", "4"], ["İletişim", "4"]]) {
+    await form.getByLabel(criterion, { exact: true }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  }
+  await form.getByRole("button", { name: "Kaydet" }).click();
+  const evaluations = page.getByRole("table", { name: "Performans değerlendirme" });
+  await evaluations.getByRole("cell", { name: "4,00 / 5" }).waitFor();
+  check(true, "evaluation saved; average 4,00 / 5");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/procurement-failure.png` });

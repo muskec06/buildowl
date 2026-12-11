@@ -28,6 +28,7 @@ from buildowl.calc import (
     quantity_total,
     quote_total,
 )
+from buildowl.calc.supplier import OrderDelivery
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
@@ -877,3 +878,44 @@ async def open_orders(
         states,
         key=lambda st: (st.order.delivery_due or date.max, st.order.order_date, st.order.id),
     )
+
+
+async def order_deliveries(
+    session: AsyncSession, ctx: ServiceContext, *, party_id: uuid.UUID,
+    project_id: uuid.UUID | None = None,
+) -> list[OrderDelivery]:  # fmt: skip
+    """Provider `supplier.order_deliveries`: the firm's approved orders (optionally in one
+    project) with due date, latest delivery and completeness, for its delivery record."""
+    conditions: list[ColumnElement[bool]] = [
+        Order.party_id == party_id,
+        Document.status == documents.Status.APPROVED,
+    ]
+    if project_id is not None:
+        conditions.append(Order.project_id == project_id)
+    rows = (
+        await session.execute(
+            select(Order, Document)
+            .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+            .where(Order.org_id == ctx.org_id, *conditions)
+        )
+    ).all()
+    states = await _states(session, rows)
+    ids = [st.order.id for st in states]
+    last: dict[uuid.UUID, date] = {}
+    if ids:
+        found = await session.execute(
+            select(Delivery.order_id, func.max(Delivery.delivered_on))
+            .where(Delivery.order_id.in_(ids))
+            .group_by(Delivery.order_id)
+        )
+        last = {order_id: on for order_id, on in found.all()}
+    return [
+        OrderDelivery(
+            order_id=str(st.order.id),
+            order_no=st.document.number,
+            due=st.order.delivery_due,
+            last_delivered=last.get(st.order.id),
+            complete=st.fully_delivered,
+        )
+        for st in states
+    ]

@@ -1208,6 +1208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier/evaluations/{evaluation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Evaluation */
+        delete: operations["delete_evaluation_api_v1_supplier_evaluations__evaluation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier/suppliers": {
         parameters: {
             query?: never;
@@ -1270,6 +1287,24 @@ export interface paths {
         put?: never;
         /** Add Document */
         post: operations["add_document_api_v1_supplier_suppliers__party_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier/suppliers/{party_id}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluations */
+        get: operations["evaluations_api_v1_supplier_suppliers__party_id__evaluations_get"];
+        put?: never;
+        /** Add Evaluation */
+        post: operations["add_evaluation_api_v1_supplier_suppliers__party_id__evaluations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2253,6 +2288,20 @@ export interface components {
             /** Waybill No */
             waybill_no: string | null;
         };
+        /**
+         * DeliveryRecordOut
+         * @description Approved orders with a due date: how many were (or still are) late, mean delay in days.
+         */
+        DeliveryRecordOut: {
+            /** Average Delay */
+            average_delay: string | null;
+            /** Late */
+            late: number;
+            /** On Time */
+            on_time: number;
+            /** Orders */
+            orders: number;
+        };
         /** DocumentOut */
         DocumentOut: {
             /**
@@ -2319,6 +2368,87 @@ export interface components {
          * @enum {string}
          */
         DurationStatus: "ongoing" | "completed" | "overdue";
+        /**
+         * EvaluationIn
+         * @description `scores`: every configured criterion code -> an integer 1–5.
+         */
+        EvaluationIn: {
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Evaluated On
+             * Format: date
+             */
+            evaluated_on: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /** Average */
+            average: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Document Id */
+            document_id: string | null;
+            /**
+             * Evaluated On
+             * Format: date
+             */
+            evaluated_on: string;
+            /** Evaluator Id */
+            evaluator_id: string | null;
+            /** Evaluator Name */
+            evaluator_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * EvaluationSummary
+         * @description `criteria`: the organization's criterion codes (labels: i18n `supplier.criterion.<code>`);
+         *     `delivery`: None when procurement is off.
+         */
+        EvaluationSummary: {
+            /** Average */
+            average: string | null;
+            /** By Criterion */
+            by_criterion: {
+                [key: string]: string | null;
+            };
+            /** Count */
+            count: number;
+            /** Criteria */
+            criteria: string[];
+            delivery: components["schemas"]["DeliveryRecordOut"] | null;
+            /** Items */
+            items: components["schemas"]["EvaluationOut"][];
+        };
         /** GroupOut */
         GroupOut: {
             /** Advance Offset */
@@ -6425,6 +6555,35 @@ export interface operations {
             };
         };
     };
+    delete_evaluation_api_v1_supplier_evaluations__evaluation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_suppliers_api_v1_supplier_suppliers_get: {
         parameters: {
             query?: {
@@ -6547,6 +6706,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluations_api_v1_supplier_suppliers__party_id__evaluations_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+            };
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_evaluation_api_v1_supplier_suppliers__party_id__evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSummary"];
                 };
             };
             /** @description Validation Error */

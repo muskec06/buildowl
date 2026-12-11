@@ -544,5 +544,22 @@
   "delivery.field.quantity": "Teslim miktarı",
   "widget.procurement.open_orders": "Açık siparişler",
   "widget.procurement.open_orders.count": "Teslim bekleyen",
-  "widget.procurement.open_orders.overdue": "Gecikmiş teslim"
+  "widget.procurement.open_orders.overdue": "Gecikmiş teslim",
+  "supplier.criterion.quality": "Kalite",
+  "supplier.criterion.time": "Zamanında teslim",
+  "supplier.criterion.price": "Fiyat",
+  "supplier.criterion.communication": "İletişim",
+  "supplier.eval.title": "Performans değerlendirme",
+  "supplier.eval.new": "Değerlendir",
+  "supplier.eval.empty": "Henüz değerlendirme yok",
+  "supplier.eval.date": "Değerlendirme tarihi",
+  "supplier.eval.evaluator": "Değerlendiren",
+  "supplier.eval.average": "Ortalama puan",
+  "supplier.eval.note": "Not",
+  "supplier.eval.all_scores": "Tarih ve her ölçüt için puan gerekli",
+  "supplier.eval.delivery": "Teslim performansı",
+  "supplier.eval.delivery_summary": "vadesi olan {orders} siparişin {late} tanesi gecikti",
+  "supplier.eval.average_delay": "ortalama {days} gün gecikme",
+  "error.invalid_scores": "Her ölçüt için 1–5 arası puan verin",
+  "error.invalid_document": "Seçilen belge bu projeye ait değil"
 }

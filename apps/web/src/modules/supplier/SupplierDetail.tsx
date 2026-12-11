@@ -12,6 +12,7 @@ import { Slot } from "@/app/slots";
 import { Badge, Button, Card, DateInput, DateText, EmptyState, Field, Input, Select, Skeleton, Table, Td, Textarea, Th, Tr } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { Evaluations } from "./Evaluations";
 import { useSupplier } from "./SupplierForm";
 import { DOCUMENT_KINDS, PARTY_ROLES, ValidityBadge, type DocumentKind, type PartyRole } from "./parts";
 
@@ -417,6 +418,7 @@ export function SupplierDetail() {
       {s.note && <p className="text-sm text-fg">{s.note}</p>}
       <Contacts partyId={s.party_id} contacts={s.contacts} canWrite={canWrite} refresh={refresh} />
       <Documents partyId={s.party_id} documents={s.documents} canWrite={canWrite} refresh={refresh} />
+      <Evaluations partyId={s.party_id} />
       {current && <Slot name="supplier.detail" entityId={s.party_id} projectId={current.id} />}
     </div>
   );

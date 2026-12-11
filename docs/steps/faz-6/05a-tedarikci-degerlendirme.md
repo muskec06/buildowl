@@ -1,8 +1,8 @@
-# Faz 6 / 05 — Tedarikçi değerlendirme ve faz kapanışı
+# Faz 6 / 05a — Tedarikçi değerlendirme
 
 **Oku:** 04 devir notu; PROJECT.md bölüm 3 "supplier" (performans değerlendirme).
 
-**Amaç:** Teslim ve sözleşme sonrası firma puanı; Faz 6'nın kapanışı.
+**Amaç:** Teslim ve sözleşme sonrası firma puanı. (Faz kapanışı 05b'de.)
 
 **Yapılacaklar**
 - Değerlendirme kaydı: firma, proje, isteğe bağlı belge (sipariş/sözleşme), ölçütler (kalite,
@@ -10,7 +10,6 @@
 - Ölçüt listesi ayar dosyasından/kuruluş ayarından (koda gömülü metin yok, i18n anahtarı).
 - Firma kartında puan özeti ve geçmiş; teslim gecikmesi (sipariş ihtiyaç tarihi vs teslim) otomatik
   bilgi olarak gösterilir.
-- Faz 6 sonu: faz raporu, Faz 7 adım dosyaları (PROJECT.md bölüm 12), STATUS/CLAUDE.md.
 
 **Bitti sayılır:** tüm testler + e2e yeşil; push.
 

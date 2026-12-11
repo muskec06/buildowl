@@ -24,6 +24,15 @@ const DETAIL = {
   documents: [{ id: "b1", kind: "insurance", reference: "P-1", issued_on: null, valid_until: "2026-12-01", note: null, validity: "expired" }],
 };
 
+const EVALUATIONS = {
+  criteria: ["quality", "time", "price", "communication", "safety"], count: 1, average: "3.80",
+  by_criterion: { quality: "5.00", time: "2.00", price: "4.00", communication: "4.00", safety: "4.00" },
+  delivery: { orders: 3, late: 1, on_time: 2, average_delay: "4.00" },
+  items: [{ id: "e1", project_id: "p1", document_id: null, evaluated_on: "2026-12-11",
+    scores: { quality: 5, time: 2, price: 4, communication: 4, safety: 4 }, average: "3.80", note: "Örnek not",
+    evaluator_id: null, evaluator_name: "Örnek Değerlendiren", created_at: "2026-12-11T09:00:00Z" }],
+};
+
 function serve(errors: Record<string, unknown> = {}) {
   const calls: { method: string; path: string; search: string; body: unknown; key: string | null }[] = [];
   vi.stubGlobal(
@@ -37,6 +46,7 @@ function serve(errors: Record<string, unknown> = {}) {
       if (err) return json({ detail: { code: err } }, 409);
       if (url.pathname === "/api/v1/supplier/suppliers") return json([ROW]);
       if (url.pathname === "/api/v1/supplier/categories") return json(["Beton"]);
+      if (url.pathname === "/api/v1/supplier/suppliers/f1/evaluations") return json(EVALUATIONS);
       if (url.pathname === "/api/v1/supplier/suppliers/f1") return json(DETAIL);
       if (url.pathname === "/api/v1/parties" && request.method === "POST") return json({ ...DETAIL, id: "f9" }, 201);
       if (url.pathname.endsWith("/profile")) return json(DETAIL.profile);
@@ -137,5 +147,28 @@ describe("supplier detail", () => {
     renderAt("/supplier/f1");
     fireEvent.click(await screen.findByRole("button", { name: "Sil — Sigorta poliçesi" }));
     expect(await screen.findByText("Önce belgenin dosyalarını silin")).toBeTruthy();
+  });
+});
+
+describe("supplier evaluation", () => {
+  it("shows the score, criteria (unknown codes as is), delivery record and history", async () => {
+    serve();
+    renderAt("/supplier/f1", ["supplier.read", "supplier.evaluate"]);
+    const table = await screen.findByRole("table", { name: "Performans değerlendirme" });
+    expect(within(table).getByRole("cell", { name: "Örnek Değerlendiren" })).toBeTruthy();
+    expect(within(table).getByRole("columnheader", { name: "safety" })).toBeTruthy();
+    expect(screen.getAllByText("3,80 / 5").length).toBeGreaterThan(0);
+    expect(screen.getByText(/vadesi olan 3 siparişin 1 tanesi gecikti/)).toBeTruthy();
+    expect(screen.getByText("ortalama 4,0 gün gecikme")).toBeTruthy();
+  });
+
+  it("asks for every score before saving", async () => {
+    const calls = serve();
+    renderAt("/supplier/f1", ["supplier.read", "supplier.evaluate"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Değerlendir" }));
+    const form = screen.getByRole("form", { name: "Değerlendir" });
+    fireEvent.click(within(form).getByRole("button", { name: "Kaydet" }));
+    expect(await screen.findByText("Tarih ve her ölçüt için puan gerekli")).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/evaluations"))).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ tracked documents; the card itself is written through core (`buildowl.core.parti
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import defaultdict
 from datetime import date, timedelta
@@ -13,15 +14,33 @@ from typing import cast
 from sqlalchemy import any_, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.calc.supplier import (
+    criterion_averages,
+    delivery_record,
+    evaluation_average,
+    overall_average,
+    score,
+)
 from buildowl.core import files
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
-from buildowl.core.models import Party
+from buildowl.core.models import Document, Party, Project, User
 from buildowl.core.orgtime import local_today
-from buildowl.modules.supplier.models import SupplierContact, SupplierDocument, SupplierProfile
+from buildowl.core.parameters import get_parameters
+from buildowl.core.providers import gather
+from buildowl.modules.supplier.models import (
+    SupplierContact,
+    SupplierDocument,
+    SupplierEvaluation,
+    SupplierProfile,
+)
 from buildowl.modules.supplier.schemas import (
     ContactIn,
     ContactOut,
+    DeliveryRecordOut,
     DocumentKind,
+    EvaluationIn,
+    EvaluationOut,
+    EvaluationSummary,
     ProfileIn,
     ProfileOut,
     SupplierDetail,
@@ -33,6 +52,7 @@ from buildowl.modules.supplier.schemas import (
 )
 
 READ, WRITE = "supplier.read", "supplier.write"
+ORDER_DELIVERIES = "supplier.order_deliveries"  # provider: approved orders of a firm
 DOCUMENT_FILES = "supplier.document"  # attachable kind (manifest)
 EXPIRING_DAYS = 30  # a document running out within this many days is "expiring"
 MAX_ROWS = 2000
@@ -305,3 +325,120 @@ async def categories(session: AsyncSession, ctx: ServiceContext) -> list[str]:
     for c in rows:
         seen.setdefault(c.casefold(), c)
     return sorted(seen.values(), key=str.casefold)
+
+
+# --- evaluation --------------------------------------------------------------------------
+
+EVALUATE = "supplier.evaluate"
+CRITERIA_PARAMETER = "supplier.criteria"  # org setting: comma-separated criterion codes
+DEFAULT_CRITERIA = ("quality", "time", "price", "communication")
+_CODE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
+
+
+class InvalidScores(Conflict):
+    """Scores must cover exactly the configured criteria, each an integer 1–5."""
+
+    code = "invalid_scores"
+
+
+class InvalidDocument(Conflict):
+    """The evaluated document is missing or belongs to another project."""
+
+    code = "invalid_document"
+
+
+async def criteria(session: AsyncSession, org_id: uuid.UUID) -> list[str]:
+    """Criterion codes from the org parameter `supplier.criteria`, else the defaults."""
+    raw = (await get_parameters(session, org_id, None, CRITERIA_PARAMETER)).get(CRITERIA_PARAMETER)
+    codes = [c.strip() for c in (raw or "").split(",") if c.strip()]
+    codes = [c for c in dict.fromkeys(codes) if _CODE.match(c)]
+    return codes or list(DEFAULT_CRITERIA)
+
+
+def _evaluation_out(e: SupplierEvaluation, evaluator: str | None) -> EvaluationOut:
+    scores = {k: int(v) for k, v in e.scores.items()}
+    return EvaluationOut(
+        id=e.id, project_id=e.project_id, document_id=e.document_id,
+        evaluated_on=e.evaluated_on, scores=scores, average=evaluation_average(scores),
+        note=e.note, evaluator_id=e.evaluator_id, evaluator_name=evaluator,
+        created_at=e.created_at,
+    )  # fmt: skip
+
+
+async def evaluations(
+    session: AsyncSession, ctx: ServiceContext, party_id: uuid.UUID,
+    project_id: uuid.UUID | None = None,
+) -> EvaluationSummary:  # fmt: skip
+    """The firm's evaluations (newest first) with averages and its delivery record."""
+    require(ctx, READ, project_id)
+    party = await _party(session, ctx, party_id)
+    query = (
+        select(SupplierEvaluation, User.display_name)
+        .outerjoin(User, User.id == SupplierEvaluation.evaluator_id)
+        .where(SupplierEvaluation.org_id == ctx.org_id, SupplierEvaluation.party_id == party.id)
+        .order_by(SupplierEvaluation.evaluated_on.desc(), SupplierEvaluation.created_at.desc())
+    )
+    if project_id is not None:
+        query = query.where(SupplierEvaluation.project_id == project_id)
+    items = [_evaluation_out(e, name) for e, name in (await session.execute(query)).all()]
+    codes = await criteria(session, ctx.org_id)
+    answers = await gather(session, ctx, ORDER_DELIVERIES, party_id=party.id, project_id=project_id)
+    delivery: DeliveryRecordOut | None = None
+    if answers:
+        orders = [o for answer in answers for o in answer]
+        record = delivery_record(orders, await local_today(session, ctx.org_id))
+        delivery = DeliveryRecordOut(
+            orders=record.orders, late=record.late, on_time=record.on_time,
+            average_delay=record.average_delay,
+        )  # fmt: skip
+    scores = [i.scores for i in items]
+    return EvaluationSummary(
+        criteria=codes, count=len(items), average=overall_average(scores),
+        by_criterion=criterion_averages(scores, codes), delivery=delivery, items=items,
+    )  # fmt: skip
+
+
+async def add_evaluation(
+    session: AsyncSession, ctx: ServiceContext, party_id: uuid.UUID, data: EvaluationIn
+) -> SupplierEvaluation:
+    require(ctx, EVALUATE, data.project_id)
+    party = await _party(session, ctx, party_id)
+    project = await session.get(Project, data.project_id)
+    if project is None or project.org_id != ctx.org_id:
+        raise NotFound("project not found")
+    codes = await criteria(session, ctx.org_id)
+    if set(data.scores) != set(codes):
+        raise InvalidScores(",".join(codes))
+    try:
+        scores = {c: score(data.scores[c]) for c in codes}
+    except ValueError as error:
+        raise InvalidScores(str(error)) from error
+    if data.document_id is not None:
+        doc = await session.get(Document, data.document_id)
+        if doc is None or doc.org_id != ctx.org_id or doc.project_id != data.project_id:
+            raise InvalidDocument(str(data.document_id))
+    evaluation = SupplierEvaluation(
+        org_id=ctx.org_id, party_id=party.id, project_id=data.project_id,
+        document_id=data.document_id, evaluated_on=data.evaluated_on, scores=scores,
+        note=data.note, evaluator_id=ctx.user_id,
+    )  # fmt: skip
+    with ctx.acting():
+        session.add(evaluation)
+        await session.flush()
+    return evaluation
+
+
+async def delete_evaluation(
+    session: AsyncSession, ctx: ServiceContext, evaluation_id: uuid.UUID
+) -> None:
+    """The evaluator may withdraw their own evaluation; supplier.write may remove any."""
+    evaluation = await session.get(SupplierEvaluation, evaluation_id)
+    if evaluation is None:
+        raise NotFound("evaluation not found")
+    check_org(ctx, evaluation.org_id)
+    require(ctx, EVALUATE, evaluation.project_id)
+    if evaluation.evaluator_id != ctx.user_id:
+        require(ctx, WRITE, evaluation.project_id)
+    with ctx.acting():
+        await session.delete(evaluation)
+        await session.flush()
