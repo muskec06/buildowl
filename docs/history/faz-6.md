@@ -26,6 +26,12 @@
 - Karar: D-113
 - Açık/sorun: değerlendirmede belge seçici ekranda yok (API alır); 05 ikiye bölündü, faz kapanışı 05b
 
+### 05b-faz-kapanisi — tamam (2ab80a6)
+- Ne var: docs/reports/2026-12-11-faz-6-faz-sonu.md; Faz 7 adım dosyaları docs/steps/faz-7/ (01-butce, 02-sozlesmesiz-gider, 03-proje-maliyet-ozeti, 04-maliyet-panosu); Faz 6 tablosu ve eski notlar docs/history/faz-6.md
+- Sonraki adımın kullanacağı: `new-module cost`; maliyet girdileri contract (güncel bedel, brüt hakediş), procurement (`order_total`, teslimler, `procurement.delivery.recorded`), finance ödemeleri — sağlayıcılarla (D-103)
+- Çalıştır: bash scripts/e2e.sh
+- Açık/sorun: pilot kurulum bilgileri ve vitrin onayı (D-085) kullanıcıdan bekleniyor
+
 ## Faz 6 — Procurement + Supplier
 
 | Adım | Dosya | Durum |
