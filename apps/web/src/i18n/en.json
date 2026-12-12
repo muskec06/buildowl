@@ -810,5 +810,10 @@
   "structure.number.invalid": "Enter zero or a positive number (mind the decimal places)",
   "error.duplicate_code": "This code already exists in the project",
   "error.invalid_parent": "Invalid parent (another project, or below itself)",
-  "error.in_use": "In use: it has children or linked records and cannot be deleted"
+  "error.in_use": "In use: it has children or linked records and cannot be deleted",
+  "schedule.title": "Schedule",
+  "error.schedule_cycle": "This link makes a loop: the activity would wait for itself",
+  "error.schedule_duplicate_dependency": "These two activities are already linked",
+  "error.schedule_actual_dates": "Actual finish cannot be before actual start or entered without it",
+  "error.schedule_too_many": "A project can have at most 3000 activities"
 }

@@ -810,5 +810,10 @@
   "structure.number.invalid": "Sıfır veya pozitif sayı girin (ondalık sınırına dikkat)",
   "error.duplicate_code": "Bu kod projede zaten var",
   "error.invalid_parent": "Üst kayıt geçersiz (başka proje ya da kendi altı)",
-  "error.in_use": "Kullanılıyor: alt kaydı ya da bağlı kayıtları var, silinemez"
+  "error.in_use": "Kullanılıyor: alt kaydı ya da bağlı kayıtları var, silinemez",
+  "schedule.title": "İş programı",
+  "error.schedule_cycle": "Bu bağımlılık döngü oluşturur: aktivite kendini beklemiş olur",
+  "error.schedule_duplicate_dependency": "Bu iki aktivite arasında zaten bağımlılık var",
+  "error.schedule_actual_dates": "Gerçekleşen bitiş, gerçekleşen başlangıçtan önce olamaz ve başlangıç olmadan girilemez",
+  "error.schedule_too_many": "Bir projede en fazla 3000 aktivite olabilir"
 }
