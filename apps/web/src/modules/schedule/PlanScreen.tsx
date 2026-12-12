@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n";
 
 import { ActivityDialog } from "./ActivityDialog";
 import { CalendarDialog } from "./CalendarDialog";
+import { CurveBlock, type CurveBasis } from "./curve";
 import { ganttLinks, ganttRows, usePlan, useRefreshPlan, type Activity, type Plan } from "./schedule";
 
 type Confirm = { kind: "move"; activity: Activity; start: string } | { kind: "baseline" } | { kind: "delete"; activity: Activity };
@@ -18,6 +19,7 @@ function Body({ projectId, plan }: { projectId: string; plan: Plan }) {
   const refresh = useRefreshPlan(projectId);
   const editable = plan.can_write;
   const [scale, setScale] = useState<GanttScale>("week");
+  const [basis, setBasis] = useState<CurveBasis>("week");
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<Activity | "new" | null>(null);
   const [calendar, setCalendar] = useState(false);
@@ -99,6 +101,20 @@ function Body({ projectId, plan }: { projectId: string; plan: Plan }) {
             onOpen={editable ? (id) => setEditing(byId.get(id) ?? null) : undefined}
             onMove={editable ? (id, start) => { const a = byId.get(id); if (a) setConfirm({ kind: "move", activity: a, start }); } : undefined}
           />
+          <Card
+            title={t("schedule.curve.title")}
+            actions={
+              <span className="flex gap-1" role="group" aria-label={t("gantt.scale")}>
+                {(["day", "week", "month"] as const).map((b) => (
+                  <Button key={b} size="sm" variant={b === basis ? "primary" : "ghost"} aria-pressed={b === basis} onClick={() => setBasis(b)}>
+                    {t(`gantt.scale.${b}`)}
+                  </Button>
+                ))}
+              </span>
+            }
+          >
+            <CurveBlock projectId={projectId} basis={basis} />
+          </Card>
           <Card title={t("schedule.activities")}>
             <Table aria-label={t("schedule.activities")}>
               <thead>

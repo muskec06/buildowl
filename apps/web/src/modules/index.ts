@@ -32,6 +32,7 @@ export const MODULE_WIDGETS: Record<string, LazyExoticComponent<ComponentType<Wi
   "finance.cashflow": lazy(() => import("./finance/widgets").then((m) => ({ default: m.CashFlow }))),
   "cost.summary": lazy(() => import("./cost/widgets").then((m) => ({ default: m.CostSummary }))),
   "site.progress": lazy(() => import("./site/widgets").then((m) => ({ default: m.SiteProgress }))),
+  "schedule.curve": lazy(() => import("./schedule/widgets").then((m) => ({ default: m.ScheduleCurve }))),
   "procurement.open_orders": lazy(() => import("./procurement/widgets").then((m) => ({ default: m.OpenOrders }))),
 };
 

@@ -19,7 +19,12 @@ export function usePlan(projectId: string | undefined) {
 
 export function useRefreshPlan(projectId: string) {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: ["schedule", "plan", projectId] });
+  // The curve follows the plan: refresh both.
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["schedule", "plan", projectId] }),
+      client.invalidateQueries({ queryKey: ["schedule", "curve", projectId] }),
+    ]);
 }
 
 /** Gantt rows in plan order; a zero-duration activity is a milestone. */

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectProvider } from "@/app/project";
-import { ToastProvider } from "@/design";
+import { DesignProvider, ToastProvider } from "@/design";
 import { I18nProvider } from "@/i18n";
 
 import { parseHolidays } from "./CalendarDialog";
@@ -30,6 +30,16 @@ const PLAN = {
   dependencies: [{ id: "d1", predecessor_id: "a", successor_id: "b", kind: "FS", lag: 0 }],
 };
 
+const CURVE = {
+  project_id: "p1", basis: "week", as_of: "2027-01-06", threshold: "5", behind: true,
+  planned_now: "42.86", baseline_now: "40.00", actual_now: "30.00", variance: "-12.86",
+  points: [
+    { date: "2027-01-03", planned: "0.00", baseline: "0.00", actual: "0.00" },
+    { date: "2027-01-10", planned: "71.43", baseline: "60.00", actual: null },
+    { date: "2027-01-12", planned: "100.00", baseline: "100.00", actual: null },
+  ],
+};
+
 type Call = { method: string; path: string; query: string; body?: unknown };
 
 function serve(plan: object = PLAN) {
@@ -42,6 +52,7 @@ function serve(plan: object = PLAN) {
       calls.push({ method: request.method, path: url.pathname, query: url.search, body: text ? JSON.parse(text) : undefined });
       if (url.pathname === "/api/v1/schedule/plan") return json(plan);
       if (url.pathname === "/api/v1/schedule/plan/baseline") return json(plan);
+      if (url.pathname === "/api/v1/schedule/curve") return json(CURVE);
       if (url.pathname.startsWith("/api/v1/schedule/activities")) return json(PLAN.activities[0], request.method === "POST" ? 201 : 200);
       if (url.pathname === "/api/v1/schedule/dependencies") return json(PLAN.dependencies[0], 201);
       return json([]);
@@ -54,6 +65,7 @@ function renderPlan(permissions = ["schedule.read", "schedule.write"]) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
+        <DesignProvider theme="light">
         <ToastProvider>
           <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions }]}>
             <MemoryRouter initialEntries={["/schedule"]}>
@@ -63,6 +75,7 @@ function renderPlan(permissions = ["schedule.read", "schedule.write"]) {
             </MemoryRouter>
           </ProjectProvider>
         </ToastProvider>
+        </DesignProvider>
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -124,6 +137,21 @@ describe("plan screen", () => {
     const confirm = await screen.findByRole("dialog", { name: "Temel planı kaydet" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Onayla" }));
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/schedule/plan/baseline")).toBe(true));
+  });
+
+  it("shows the curve with today's variance and the delay warning", async () => {
+    const calls = serve();
+    renderPlan();
+    expect(await screen.findByText("Plan gerisinde")).toBeTruthy();
+    expect(screen.getByText("%42,86")).toBeTruthy();
+    expect(screen.getByText("%30,00")).toBeTruthy();
+    expect(screen.getByText("−12,86 puan")).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Tablo" }));
+    await screen.findAllByText("%71,43");
+    expect(screen.getAllByText("%71,43").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("%60,00").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ay" }).at(-1)!); // the curve card follows the Gantt
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/schedule/curve" && c.query.includes("basis=month"))).toBe(true));
   });
 
   it("is read only without the write permission", async () => {

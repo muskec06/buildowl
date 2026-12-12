@@ -10,12 +10,14 @@ from fastapi import APIRouter, Response, status
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
-from buildowl.modules.schedule import service
+from buildowl.modules.schedule import curve, service
 from buildowl.modules.schedule.models import Activity, Dependency
 from buildowl.modules.schedule.schemas import (
     ActivityIn,
     ActivityOut,
     ActivityUpdate,
+    Basis,
+    CurveOut,
     DependencyIn,
     DependencyOut,
     PlanIn,
@@ -109,3 +111,10 @@ async def delete_dependency(
 ) -> Response:
     await service.delete_dependency(session, ctx, dependency_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/curve")
+async def get_curve(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep, basis: Basis = "week"
+) -> CurveOut:
+    return await curve.project_curve(session, ctx, project_id, basis)

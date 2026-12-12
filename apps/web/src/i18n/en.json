@@ -881,5 +881,19 @@
   "schedule.move.hint": "The date is saved as the activity's start-no-earlier-than constraint; if its predecessors finish later it still starts after them.",
   "schedule.delete.title": "Delete activity",
   "schedule.delete.body": "{code} and its links will be deleted.",
-  "common.confirm": "Confirm"
+  "common.confirm": "Confirm",
+  "schedule.curve.title": "Planned vs actual progress",
+  "schedule.curve.planned": "Planned",
+  "schedule.curve.actual": "Actual",
+  "schedule.curve.period": "Period end",
+  "schedule.curve.planned_now": "Planned today",
+  "schedule.curve.actual_now": "Actual today",
+  "schedule.curve.variance": "Variance",
+  "schedule.curve.behind": "Behind schedule",
+  "schedule.curve.behind_body": "Actual progress is more than {threshold} points behind plan.",
+  "schedule.curve.empty": "The curve needs dated activities in the schedule.",
+  "widget.schedule.curve": "Planned vs actual progress",
+  "widget.schedule.curve.open": "Open the schedule",
+  "error.schedule_curve_too_long": "Too many points for this period; choose week or month",
+  "schedule.curve.points": "{value} pts"
 }

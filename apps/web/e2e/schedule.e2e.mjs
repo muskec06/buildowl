@@ -77,6 +77,11 @@ try {
   await page.getByRole("dialog", { name: "Temel planı kaydet" }).getByRole("button", { name: "Onayla" }).click();
   await page.getByTestId("gantt-baseline-E2E-A").waitFor();
   check(true, "baseline saved and drawn");
+  await page.getByText("Bugün planlanan").first().waitFor();
+  check(true, "plan screen shows the planned vs actual curve");
+  await page.goto(`${base}/`);
+  await page.locator('[data-widget="schedule.curve"]').getByText("Bugün planlanan").waitFor();
+  check(true, "dashboard shows the schedule curve tile");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/schedule-failure.png` }).catch(() => {});

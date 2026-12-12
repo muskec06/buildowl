@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc.progress import ZERO_PCT, WeightedItem, completion, physical_progress
-from buildowl.core.context import Conflict
+from buildowl.core.context import Conflict, ServiceContext
 from buildowl.core.models import Document, WorkItem
 from buildowl.modules.site.models import DailyReport, ProgressEntry
 from buildowl.modules.site.schemas import ProgressIn
@@ -239,3 +239,48 @@ async def summary(
         reported_at=max(days) if days else None,
         items=rows,
     )
+
+
+async def progress_series(
+    session: AsyncSession, org_id: uuid.UUID, project_id: uuid.UUID, days: Sequence[date]
+) -> dict[date, Decimal]:
+    """Physical progress % as of each day (approved entries of reports up to that day)."""
+    items = list(
+        await session.scalars(
+            select(WorkItem).where(WorkItem.org_id == org_id, WorkItem.project_id == project_id)
+        )
+    )
+    parents = await _parents(session, project_id)
+    leaves = {w.id: w for w in items if w.id not in parents}
+    query = (
+        select(ProgressEntry, DailyReport.report_date)
+        .join(DailyReport, DailyReport.id == ProgressEntry.report_id)
+        .join(Document, (Document.entity_id == DailyReport.id) & (Document.doc_type == REPORT_DOC))
+        .where(
+            ProgressEntry.org_id == org_id,
+            DailyReport.project_id == project_id,
+            Document.status == "approved",
+        )
+        .order_by(DailyReport.report_date)
+    )
+    entries = [(e, d) for e, d in (await session.execute(query)).all() if e.work_item_id in leaves]
+    done: dict[uuid.UUID, Decimal] = {}
+    result: dict[date, Decimal] = {}
+    i = 0
+    for day in sorted(set(days)):
+        while i < len(entries) and entries[i][1] <= day:
+            entry = entries[i][0]
+            item = leaves[entry.work_item_id]
+            done[item.id] = entry_completion(item, entry.quantity, entry.percent)
+            i += 1
+        result[day] = physical_progress(
+            WeightedItem(w.weight, done.get(w.id, ZERO_PCT)) for w in leaves.values()
+        )
+    return result
+
+
+async def actual_progress(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID, days: Sequence[date]
+) -> dict[date, Decimal]:
+    """Provider `schedule.actual_progress`: the caller checked its own read permission."""
+    return await progress_series(session, ctx.org_id, project_id, days)

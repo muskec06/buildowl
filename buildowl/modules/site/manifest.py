@@ -7,6 +7,7 @@ from buildowl.core.registry import (
     Manifest,
     MenuItem,
     Permission,
+    Provider,
     Subscription,
 )
 from buildowl.modules.site import events
@@ -59,6 +60,9 @@ MANIFEST = Manifest(
         Subscription(
             "site.daily_report.approved", "buildowl.modules.site.service:on_report_approved"
         ),
+    ),
+    provides=(
+        Provider("schedule.actual_progress", "buildowl.modules.site.progress:actual_progress"),
     ),
     router="buildowl.modules.site.api:router",
 )

@@ -881,5 +881,19 @@
   "schedule.move.hint": "Tarih aktivitenin en erken başlangıç kısıtı olarak kaydedilir; öncülleri daha geç bitiyorsa aktivite yine onlardan sonra başlar.",
   "schedule.delete.title": "Aktiviteyi sil",
   "schedule.delete.body": "{code} ve bağımlılıkları silinecek.",
-  "common.confirm": "Onayla"
+  "common.confirm": "Onayla",
+  "schedule.curve.title": "Planlanan – gerçekleşen ilerleme",
+  "schedule.curve.planned": "Planlanan",
+  "schedule.curve.actual": "Gerçekleşen",
+  "schedule.curve.period": "Dönem sonu",
+  "schedule.curve.planned_now": "Bugün planlanan",
+  "schedule.curve.actual_now": "Bugün gerçekleşen",
+  "schedule.curve.variance": "Sapma",
+  "schedule.curve.behind": "Plan gerisinde",
+  "schedule.curve.behind_body": "Gerçekleşen ilerleme planın {threshold} puandan fazla gerisinde.",
+  "schedule.curve.empty": "Eğri için iş programında tarihli aktivite gerekir.",
+  "widget.schedule.curve": "Planlanan – gerçekleşen ilerleme",
+  "widget.schedule.curve.open": "İş programını aç",
+  "error.schedule_curve_too_long": "Bu dönem için nokta sayısı çok fazla; hafta veya ay seçin",
+  "schedule.curve.points": "{value} puan"
 }

@@ -66,6 +66,7 @@ async def test_shell_widgets_role_default(
         "contract.warnings",
         "finance.cashflow",
         "cost.summary",
+        "schedule.curve",
         "site.progress",
         "procurement.open_orders",
     ]
@@ -84,4 +85,6 @@ async def test_shell_widgets_role_default(
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site2@example.com")
     site_widgets = (await api.get("/api/v1/shell")).json()["widgets"]
-    assert [w["key"] for w in site_widgets] == ["site.progress", "procurement.open_orders"]
+    assert [w["key"] for w in site_widgets] == [
+        "schedule.curve", "site.progress", "procurement.open_orders",
+    ]  # fmt: skip

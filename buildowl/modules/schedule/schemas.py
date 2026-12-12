@@ -114,3 +114,28 @@ class PlanOut(BaseModel):
     can_write: bool
     activities: list[ActivityOut]
     dependencies: list[DependencyOut]
+
+
+Basis = Literal["day", "week", "month"]
+
+
+class CurvePoint(BaseModel):
+    date: date
+    planned: Decimal
+    baseline: Decimal | None
+    actual: Decimal | None
+
+
+class CurveOut(BaseModel):
+    """Cumulative physical progress % per period end; `actual` up to today only."""
+
+    project_id: uuid.UUID
+    basis: Basis
+    as_of: date
+    points: list[CurvePoint]
+    planned_now: Decimal | None
+    baseline_now: Decimal | None
+    actual_now: Decimal | None
+    variance: Decimal | None  # actual − planned, percentage points
+    threshold: Decimal
+    behind: bool

@@ -1387,6 +1387,23 @@ export interface paths {
         patch: operations["update_activity_api_v1_schedule_activities__activity_id__patch"];
         trace?: never;
     };
+    "/api/v1/schedule/curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Curve */
+        get: operations["get_curve_api_v1_schedule_curve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedule/dependencies": {
         parameters: {
             query?: never;
@@ -3038,6 +3055,55 @@ export interface components {
             party_id: string | null;
             /** Trade */
             trade: string;
+        };
+        /**
+         * CurveOut
+         * @description Cumulative physical progress % per period end; `actual` up to today only.
+         */
+        CurveOut: {
+            /** Actual Now */
+            actual_now: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Baseline Now */
+            baseline_now: string | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "day" | "week" | "month";
+            /** Behind */
+            behind: boolean;
+            /** Planned Now */
+            planned_now: string | null;
+            /** Points */
+            points: components["schemas"]["CurvePoint"][];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Threshold */
+            threshold: string;
+            /** Variance */
+            variance: string | null;
+        };
+        /** CurvePoint */
+        CurvePoint: {
+            /** Actual */
+            actual: string | null;
+            /** Baseline */
+            baseline: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Planned */
+            planned: string;
         };
         /** DailyReportCreate */
         DailyReportCreate: {
@@ -8769,6 +8835,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_curve_api_v1_schedule_curve_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                basis?: "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurveOut"];
                 };
             };
             /** @description Validation Error */
