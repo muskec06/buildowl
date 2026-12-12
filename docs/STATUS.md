@@ -41,7 +41,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02b-gantt-ekrani — tamam (HASH)
+### 02b-gantt-ekrani — tamam (d5ebe0c)
 - Ne var: web `modules/schedule` (`PlanScreen`: Gantt + aktivite tablosu, sürükle/←→ → onay → `not_before`, temel planı kaydet (üzerine yazmada onay), silme onayı; `ActivityDialog` + öncüller (FS/SS/FF, gecikme); `CalendarDialog` (`parseHolidays`); `schedule.ts` `usePlan`, `ganttRows`, `ganttLinks`); menü `schedule.menu` (/schedule, order 36); e2e `schedule.e2e.mjs`; ara rapor docs/reports/2026-12-12-faz-9-ara.md
 - Sonraki adımın kullanacağı: `usePlan(projectId)` (activities: planned/baseline/actual, weight, work_item_id), `GET /schedule/plan`
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
