@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -50,3 +62,67 @@ class SitePhoto(OrgScoped, Base):
         ARRAY(String(32)), default=list, server_default=text("'{}'")
     )
     note: Mapped[str | None] = mapped_column(String(500))
+
+
+WEATHER = ("sunny", "cloudy", "rainy", "snowy", "windy", "foggy")
+
+
+class DailyReport(OrgScoped, Base):
+    """A site manager's report of one day; its document (site.daily_report) carries number
+    and approval. A project has at most one live (not cancelled) report per day."""
+
+    __tablename__ = "site_daily_report"
+    __table_args__ = (
+        Index("ix_site_daily_report_project_date", "project_id", "report_date"),
+        CheckConstraint(
+            "weather IS NULL OR weather IN ('sunny','cloudy','rainy','snowy','windy','foggy')",
+            name="weather_known",
+        ),
+        CheckConstraint(
+            "temp_min IS NULL OR temp_max IS NULL OR temp_min <= temp_max", name="temp_order"
+        ),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT")
+    )
+    report_date: Mapped[date] = mapped_column(Date)
+    weather: Mapped[str | None] = mapped_column(String(16))
+    temp_min: Mapped[int | None] = mapped_column(SmallInteger)
+    temp_max: Mapped[int | None] = mapped_column(SmallInteger)
+    work_done: Mapped[str | None] = mapped_column(Text)
+    obstacles: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class DailyCrew(OrgScoped, Base):
+    """People on site that day: a trade (and the subcontractor, if any) with a head count."""
+
+    __tablename__ = "site_daily_crew"
+    __table_args__ = (CheckConstraint("headcount > 0", name="headcount_positive"),)
+
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_daily_report.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(SmallInteger)
+    trade: Mapped[str] = mapped_column(String(100))
+    party_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_party.id", ondelete="RESTRICT")
+    )
+    headcount: Mapped[int] = mapped_column(SmallInteger)
+    note: Mapped[str | None] = mapped_column(String(200))
+
+
+class DailyEquipment(OrgScoped, Base):
+    """Machines on site that day."""
+
+    __tablename__ = "site_daily_equipment"
+    __table_args__ = (CheckConstraint("quantity > 0", name="quantity_positive"),)
+
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_daily_report.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(SmallInteger)
+    name: Mapped[str] = mapped_column(String(100))
+    quantity: Mapped[int] = mapped_column(SmallInteger)
+    note: Mapped[str | None] = mapped_column(String(200))

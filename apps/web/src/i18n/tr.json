@@ -672,5 +672,8 @@
   "offline.queue.retry": "Şimdi gönder",
   "offline.queue.discard": "Vazgeç",
   "site.upload.state.queued": "Bağlantı gelince gönderilecek",
-  "error.unauthenticated": "Oturum kapalı, yeniden giriş yapın"
+  "error.unauthenticated": "Oturum kapalı, yeniden giriş yapın",
+  "site.doc.daily_report": "Günlük rapor",
+  "error.report_exists": "Bu gün için rapor zaten var",
+  "error.temp_order": "En düşük sıcaklık en yüksekten büyük olamaz"
 }

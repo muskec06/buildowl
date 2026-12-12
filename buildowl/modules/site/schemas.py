@@ -5,9 +5,11 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+
+from buildowl.core.api.documents import DocumentOut
 
 MAX_TAGS = 10
 TAG_LENGTH = 32
@@ -102,3 +104,105 @@ class PhotoOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     can_edit: bool
+
+
+# --- daily report ------------------------------------------------------------------------
+
+Weather = Literal["sunny", "cloudy", "rainy", "snowy", "windy", "foggy"]
+Status = Literal["draft", "pending", "approved", "cancelled"]
+Temperature = Annotated[int, Field(ge=-60, le=60)]
+LongText = Annotated[str, Field(max_length=4000)]
+MAX_LINES = 50
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class CrewIn(_Input):
+    trade: Annotated[str, Field(min_length=1, max_length=100)]
+    party_id: uuid.UUID | None = None
+    headcount: Annotated[int, Field(ge=1, le=10000)]
+    note: Annotated[str, Field(max_length=200)] | None = None
+
+
+class EquipmentIn(_Input):
+    name: Annotated[str, Field(min_length=1, max_length=100)]
+    quantity: Annotated[int, Field(ge=1, le=10000)]
+    note: Annotated[str, Field(max_length=200)] | None = None
+
+
+class _ReportFields(_Input):
+    weather: Weather | None = None
+    temp_min: Temperature | None = None
+    temp_max: Temperature | None = None
+    work_done: LongText | None = None
+    obstacles: LongText | None = None
+    note: LongText | None = None
+    crew: Annotated[list[CrewIn], Field(max_length=MAX_LINES)] | None = None
+    equipment: Annotated[list[EquipmentIn], Field(max_length=MAX_LINES)] | None = None
+
+    @model_validator(mode="after")
+    def _temps(self) -> _ReportFields:
+        if (
+            self.temp_min is not None
+            and self.temp_max is not None
+            and self.temp_min > self.temp_max
+        ):
+            raise ValueError("temp_min above temp_max")
+        return self
+
+
+class DailyReportCreate(_ReportFields):
+    project_id: uuid.UUID
+    report_date: date
+
+
+class DailyReportUpdate(_ReportFields):
+    """PATCH a draft: fields sent change (null clears); `crew` / `equipment` replace the lines."""
+
+
+class CrewOut(BaseModel):
+    trade: str
+    party_id: uuid.UUID | None
+    headcount: int
+    note: str | None
+
+
+class EquipmentOut(BaseModel):
+    name: str
+    quantity: int
+    note: str | None
+
+
+class DailyReportOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    report_date: date
+    weather: str | None
+    temp_min: int | None
+    temp_max: int | None
+    work_done: str | None
+    obstacles: str | None
+    note: str | None
+    headcount: int
+    equipment_count: int
+    document_id: uuid.UUID
+    number_series: str | None
+    status: str
+    changed_at: datetime
+
+
+class DailyReportDetailOut(BaseModel):
+    report: DailyReportOut
+    document: DocumentOut
+    crew: list[CrewOut]
+    equipment: list[EquipmentOut]
+    photos: list[PhotoOut]
+
+
+class DailyReportFilter(BaseModel):
+    project_id: uuid.UUID
+    date_from: date | None = None
+    date_to: date | None = None
+    status: Status | None = None

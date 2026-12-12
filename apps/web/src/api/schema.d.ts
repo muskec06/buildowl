@@ -1390,6 +1390,79 @@ export interface paths {
         patch: operations["update_photo_api_v1_site_photos__photo_id__patch"];
         trace?: never;
     };
+    "/api/v1/site/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_v1_site_reports_get"];
+        put?: never;
+        /** Create Report */
+        post: operations["create_report_api_v1_site_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/reports/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Previous Report
+         * @description The latest live report before a day: the template "copy from the previous day".
+         */
+        get: operations["previous_report_api_v1_site_reports_previous_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_site_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Report */
+        patch: operations["update_report_api_v1_site_reports__report_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/site/reports/{report_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Report */
+        post: operations["submit_report_api_v1_site_reports__report_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier/categories": {
         parameters: {
             query?: never;
@@ -2621,6 +2694,138 @@ export interface components {
             /** Party Id */
             party_id: string | null;
         };
+        /** CrewIn */
+        CrewIn: {
+            /** Headcount */
+            headcount: number;
+            /** Note */
+            note?: string | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Trade */
+            trade: string;
+        };
+        /** CrewOut */
+        CrewOut: {
+            /** Headcount */
+            headcount: number;
+            /** Note */
+            note: string | null;
+            /** Party Id */
+            party_id: string | null;
+            /** Trade */
+            trade: string;
+        };
+        /** DailyReportCreate */
+        DailyReportCreate: {
+            /** Crew */
+            crew?: components["schemas"]["CrewIn"][] | null;
+            /** Equipment */
+            equipment?: components["schemas"]["EquipmentIn"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Obstacles */
+            obstacles?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Temp Max */
+            temp_max?: number | null;
+            /** Temp Min */
+            temp_min?: number | null;
+            /** Weather */
+            weather?: ("sunny" | "cloudy" | "rainy" | "snowy" | "windy" | "foggy") | null;
+            /** Work Done */
+            work_done?: string | null;
+        };
+        /** DailyReportDetailOut */
+        DailyReportDetailOut: {
+            /** Crew */
+            crew: components["schemas"]["CrewOut"][];
+            document: components["schemas"]["DocumentOut"];
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentOut"][];
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            report: components["schemas"]["DailyReportOut"];
+        };
+        /** DailyReportOut */
+        DailyReportOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Equipment Count */
+            equipment_count: number;
+            /** Headcount */
+            headcount: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Number Series */
+            number_series: string | null;
+            /** Obstacles */
+            obstacles: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Status */
+            status: string;
+            /** Temp Max */
+            temp_max: number | null;
+            /** Temp Min */
+            temp_min: number | null;
+            /** Weather */
+            weather: string | null;
+            /** Work Done */
+            work_done: string | null;
+        };
+        /**
+         * DailyReportUpdate
+         * @description PATCH a draft: fields sent change (null clears); `crew` / `equipment` replace the lines.
+         */
+        DailyReportUpdate: {
+            /** Crew */
+            crew?: components["schemas"]["CrewIn"][] | null;
+            /** Equipment */
+            equipment?: components["schemas"]["EquipmentIn"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Obstacles */
+            obstacles?: string | null;
+            /** Temp Max */
+            temp_max?: number | null;
+            /** Temp Min */
+            temp_min?: number | null;
+            /** Weather */
+            weather?: ("sunny" | "cloudy" | "rainy" | "snowy" | "windy" | "foggy") | null;
+            /** Work Done */
+            work_done?: string | null;
+        };
         /** DeliveryCreate */
         DeliveryCreate: {
             /**
@@ -2774,6 +2979,24 @@ export interface components {
          * @enum {string}
          */
         DurationStatus: "ongoing" | "completed" | "overdue";
+        /** EquipmentIn */
+        EquipmentIn: {
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Quantity */
+            quantity: number;
+        };
+        /** EquipmentOut */
+        EquipmentOut: {
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /** Quantity */
+            quantity: number;
+        };
         /**
          * EvaluationIn
          * @description `scores`: every configured criterion code -> an integer 1–5.
@@ -7746,6 +7969,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_site_reports_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_api_v1_site_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previous_report_api_v1_site_reports_previous_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                before: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportDetailOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_site_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_report_api_v1_site_reports__report_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_report_api_v1_site_reports__report_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */

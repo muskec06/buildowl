@@ -3,20 +3,24 @@
 Site photos: the image is a core attachment (entity `site.photo`, managed: removed only here)
 whose JPEG carries project, cost code, uploader and capture time in EXIF and a fixed name
 `<project code>_<YYYYMMDD-HHMMSS local>_<photo id[:8]>.<ext>` (D-117). The uploader edits or
-deletes their own photos; `site.photo.manage` covers everyone's."""
+deletes their own photos; `site.photo.manage` covers everyone's.
+
+Daily reports are approval documents (site.daily_report, GNR; no amount) with crew and
+equipment lines. A project has one live (not cancelled) report per day; an approved report
+never changes: a correction cancels it and a new one is made for the same day."""
 
 from __future__ import annotations
 
 import hashlib
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.core import files
+from buildowl.core import documents, files
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.db import utcnow
 from buildowl.core.filetypes import (
@@ -29,15 +33,27 @@ from buildowl.core.filetypes import (
 from buildowl.core.models import (
     Attachment,
     CostCode,
+    Document,
     Location,
     Org,
+    Party,
     Project,
     User,
     WorkItem,
 )
 from buildowl.core.storage import ObjectStore
-from buildowl.modules.site.models import SitePhoto
-from buildowl.modules.site.schemas import PhotoFilter, PhotoMeta, PhotoUpdate, normalize_tags
+from buildowl.modules.site.models import DailyCrew, DailyEquipment, DailyReport, SitePhoto
+from buildowl.modules.site.schemas import (
+    CrewIn,
+    DailyReportCreate,
+    DailyReportFilter,
+    DailyReportUpdate,
+    EquipmentIn,
+    PhotoFilter,
+    PhotoMeta,
+    PhotoUpdate,
+    normalize_tags,
+)
 
 READ = "site.read"
 UPLOAD = "site.photo.upload"
@@ -47,10 +63,26 @@ DEFAULT_TZ = "Europe/Istanbul"
 EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 
+REPORT_DOC = "site.daily_report"
+REPORT_WRITE = "site.daily_report.write"
+
+
 class InvalidReference(Conflict):
     """A location / work item is not in the photo's project, or a cost code is missing."""
 
     code = "invalid_reference"
+
+
+class ReportExists(Conflict):
+    """The project already has a live report for that day."""
+
+    code = "report_exists"
+
+
+class TemperatureOrder(Conflict):
+    """The lowest temperature is above the highest."""
+
+    code = "temp_order"
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,3 +306,223 @@ async def delete_photo(
         await session.delete(photo)
         await session.flush()
     return keys
+
+
+# --- daily reports -----------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ReportRow:
+    report: DailyReport
+    document: Document
+    headcount: int
+    equipment_count: int
+
+    @property
+    def changed_at(self) -> datetime:
+        return max(self.report.updated_at, self.document.updated_at)
+
+
+async def _live_report(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, day: date,
+    exclude: uuid.UUID | None = None,
+) -> DailyReport | None:  # fmt: skip
+    query = (
+        select(DailyReport)
+        .join(Document, (Document.entity_id == DailyReport.id) & (Document.doc_type == REPORT_DOC))
+        .where(
+            DailyReport.org_id == ctx.org_id,
+            DailyReport.project_id == project_id,
+            DailyReport.report_date == day,
+            Document.status != "cancelled",
+        )
+    )
+    if exclude is not None:
+        query = query.where(DailyReport.id != exclude)
+    return await session.scalar(query.limit(1))
+
+
+async def _check_parties(
+    session: AsyncSession, ctx: ServiceContext, crew: list[CrewIn] | None
+) -> None:
+    for line in crew or []:
+        if line.party_id is None:
+            continue
+        party = await session.get(Party, line.party_id)
+        if party is None or party.org_id != ctx.org_id:
+            raise InvalidReference(f"core_party {line.party_id}")
+
+
+async def _replace_lines(
+    session: AsyncSession, ctx: ServiceContext, report: DailyReport,
+    crew: list[CrewIn] | None, equipment: list[EquipmentIn] | None,
+) -> None:  # fmt: skip
+    """Swap the lines row by row (each delete and insert is audited)."""
+    if crew is not None:
+        for row in await session.scalars(select(DailyCrew).where(DailyCrew.report_id == report.id)):
+            await session.delete(row)
+        for i, line in enumerate(crew):
+            session.add(DailyCrew(org_id=ctx.org_id, report_id=report.id, position=i,
+                                  **line.model_dump()))  # fmt: skip
+    if equipment is not None:
+        rows = await session.scalars(
+            select(DailyEquipment).where(DailyEquipment.report_id == report.id)
+        )
+        for row in rows:
+            await session.delete(row)
+        for i, line in enumerate(equipment):
+            session.add(DailyEquipment(org_id=ctx.org_id, report_id=report.id, position=i,
+                                       **line.model_dump()))  # fmt: skip
+    await session.flush()
+
+
+async def _get_report(
+    session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID, permission: str
+) -> DailyReport:
+    report = await session.get(DailyReport, report_id)
+    if report is None:
+        raise NotFound("daily report not found")
+    check_org(ctx, report.org_id)
+    require(ctx, permission, report.project_id)
+    return report
+
+
+async def create_report(
+    session: AsyncSession, ctx: ServiceContext, data: DailyReportCreate
+) -> DailyReport:
+    require(ctx, REPORT_WRITE, data.project_id)
+    await _project(session, ctx, data.project_id)
+    if await _live_report(session, ctx, data.project_id, data.report_date) is not None:
+        raise ReportExists(f"report for {data.report_date} exists")
+    await _check_parties(session, ctx, data.crew)
+    fields = data.model_dump(exclude={"crew", "equipment"})
+    report = DailyReport(org_id=ctx.org_id, **fields)
+    with ctx.acting():
+        session.add(report)
+        await session.flush()
+        await documents.create_document(session, ctx, REPORT_DOC, report.id, report.project_id)
+        await _replace_lines(session, ctx, report, data.crew or [], data.equipment or [])
+    return report
+
+
+async def update_report(
+    session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID, data: DailyReportUpdate
+) -> DailyReport:
+    report = await _get_report(session, ctx, report_id, REPORT_WRITE)
+    documents.ensure_editable(await documents.get_document(session, ctx, REPORT_DOC, report.id))
+    await _check_parties(session, ctx, data.crew)
+    changes = data.model_dump(exclude_unset=True, exclude={"crew", "equipment"})
+    lo = changes.get("temp_min", report.temp_min)
+    hi = changes.get("temp_max", report.temp_max)
+    if lo is not None and hi is not None and lo > hi:
+        raise TemperatureOrder("temp_min above temp_max")
+    with ctx.acting():
+        for name, value in changes.items():
+            setattr(report, name, value)
+        await _replace_lines(session, ctx, report, data.crew, data.equipment)
+    session.expire(report)
+    await session.refresh(report)
+    return report
+
+
+async def submit_report(
+    session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID
+) -> Document:
+    report = await _get_report(session, ctx, report_id, REPORT_WRITE)
+    doc = await documents.get_document(session, ctx, REPORT_DOC, report.id)
+    return await documents.submit(session, ctx, doc)
+
+
+async def _rows(
+    session: AsyncSession, ctx: ServiceContext, reports: list[tuple[DailyReport, Document]]
+) -> list[ReportRow]:
+    ids = [r.id for r, _ in reports]
+    heads: dict[uuid.UUID, int] = {}
+    machines: dict[uuid.UUID, int] = {}
+    if ids:
+        for rid, total in await session.execute(
+            select(DailyCrew.report_id, func.sum(DailyCrew.headcount))
+            .where(DailyCrew.report_id.in_(ids))
+            .group_by(DailyCrew.report_id)
+        ):
+            heads[rid] = int(total)
+        for rid, total in await session.execute(
+            select(DailyEquipment.report_id, func.sum(DailyEquipment.quantity))
+            .where(DailyEquipment.report_id.in_(ids))
+            .group_by(DailyEquipment.report_id)
+        ):
+            machines[rid] = int(total)
+    return [ReportRow(r, d, heads.get(r.id, 0), machines.get(r.id, 0)) for r, d in reports]
+
+
+async def get_report(
+    session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID
+) -> tuple[ReportRow, list[DailyCrew], list[DailyEquipment]]:
+    report = await _get_report(session, ctx, report_id, READ)
+    doc = await documents.get_document(session, ctx, REPORT_DOC, report.id)
+    crew = list(await session.scalars(
+        select(DailyCrew).where(DailyCrew.report_id == report.id).order_by(DailyCrew.position)
+    ))  # fmt: skip
+    equipment = list(await session.scalars(
+        select(DailyEquipment).where(DailyEquipment.report_id == report.id)
+        .order_by(DailyEquipment.position)
+    ))  # fmt: skip
+    (row,) = await _rows(session, ctx, [(report, doc)])
+    return row, crew, equipment
+
+
+async def report_photos(
+    session: AsyncSession, ctx: ServiceContext, report: DailyReport
+) -> list[PhotoRow]:
+    """Photos of the project taken on the report's day (org-local), oldest first."""
+    rows = await list_photos(
+        session, ctx,
+        PhotoFilter(project_id=report.project_id, date_from=report.report_date,
+                    date_to=report.report_date),
+        limit=MAX_DAY_PHOTOS,
+    )  # fmt: skip
+    return rows[::-1]
+
+
+MAX_DAY_PHOTOS = 200
+MAX_REPORTS = 400
+
+
+async def list_reports(
+    session: AsyncSession, ctx: ServiceContext, filters: DailyReportFilter
+) -> list[ReportRow]:
+    """A project's reports, newest day first (at most MAX_REPORTS: narrow the dates)."""
+    require(ctx, READ, filters.project_id)
+    query = (
+        select(DailyReport, Document)
+        .join(Document, (Document.entity_id == DailyReport.id) & (Document.doc_type == REPORT_DOC))
+        .where(DailyReport.org_id == ctx.org_id, DailyReport.project_id == filters.project_id)
+    )
+    if filters.date_from is not None:
+        query = query.where(DailyReport.report_date >= filters.date_from)
+    if filters.date_to is not None:
+        query = query.where(DailyReport.report_date <= filters.date_to)
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    query = query.order_by(DailyReport.report_date.desc(), Document.created_at.desc())
+    rows = [(r, d) for r, d in (await session.execute(query.limit(MAX_REPORTS))).all()]
+    return await _rows(session, ctx, rows)
+
+
+async def previous_report(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, before: date
+) -> DailyReport | None:
+    """The latest live report before `before` (a template for the next day)."""
+    require(ctx, READ, project_id)
+    return await session.scalar(
+        select(DailyReport)
+        .join(Document, (Document.entity_id == DailyReport.id) & (Document.doc_type == REPORT_DOC))
+        .where(
+            DailyReport.org_id == ctx.org_id,
+            DailyReport.project_id == project_id,
+            DailyReport.report_date < before,
+            Document.status != "cancelled",
+        )
+        .order_by(DailyReport.report_date.desc())
+        .limit(1)
+    )

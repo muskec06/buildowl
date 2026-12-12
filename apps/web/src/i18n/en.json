@@ -672,5 +672,8 @@
   "offline.queue.retry": "Send now",
   "offline.queue.discard": "Discard",
   "site.upload.state.queued": "Will be sent when online",
-  "error.unauthenticated": "Signed out, please sign in again"
+  "error.unauthenticated": "Signed out, please sign in again",
+  "site.doc.daily_report": "Daily report",
+  "error.report_exists": "A report for this day already exists",
+  "error.temp_order": "Lowest temperature is above the highest"
 }

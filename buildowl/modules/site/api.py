@@ -5,6 +5,7 @@ Photo bytes are served by core: /api/v1/files/{attachment_id}/content and /thumb
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import (
@@ -28,12 +29,25 @@ from buildowl.core.api.common import (
     encode_cursor,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
+from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.api.files import StoreDep
 from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
 from buildowl.core.filetypes import UnsupportedFile
 from buildowl.modules.site import service
-from buildowl.modules.site.schemas import PhotoFilter, PhotoMeta, PhotoOut, PhotoUpdate
+from buildowl.modules.site.schemas import (
+    CrewOut,
+    DailyReportCreate,
+    DailyReportDetailOut,
+    DailyReportFilter,
+    DailyReportOut,
+    DailyReportUpdate,
+    EquipmentOut,
+    PhotoFilter,
+    PhotoMeta,
+    PhotoOut,
+    PhotoUpdate,
+)
 
 router = APIRouter(prefix="/api/v1/site", tags=["site"])
 
@@ -123,3 +137,81 @@ async def delete_photo(
     orphans = await service.delete_photo(session, ctx, photo_id)
     background.add_task(files.purge, store, orphans)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- daily reports -----------------------------------------------------------------------
+
+
+def _report_out(row: service.ReportRow) -> DailyReportOut:
+    r, d = row.report, row.document
+    return DailyReportOut(
+        id=r.id, project_id=r.project_id, report_date=r.report_date, weather=r.weather,
+        temp_min=r.temp_min, temp_max=r.temp_max, work_done=r.work_done,
+        obstacles=r.obstacles, note=r.note, headcount=row.headcount,
+        equipment_count=row.equipment_count, document_id=d.id, number_series=d.number,
+        status=d.status, changed_at=row.changed_at,
+    )  # fmt: skip
+
+
+async def _report_detail(
+    session: SessionDep, ctx: ServiceContext, report_id: uuid.UUID
+) -> DailyReportDetailOut:
+    row, crew, equipment = await service.get_report(session, ctx, report_id)
+    photos = await service.report_photos(session, ctx, row.report)
+    return DailyReportDetailOut(
+        report=_report_out(row),
+        document=await document_out(session, ctx, row.document),
+        crew=[CrewOut(trade=c.trade, party_id=c.party_id, headcount=c.headcount, note=c.note)
+              for c in crew],
+        equipment=[EquipmentOut(name=e.name, quantity=e.quantity, note=e.note)
+                   for e in equipment],
+        photos=[_out(ctx, p) for p in photos],
+    )  # fmt: skip
+
+
+@router.get("/reports")
+async def list_reports(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[DailyReportFilter, Query()]
+) -> list[DailyReportOut]:
+    return [_report_out(r) for r in await service.list_reports(session, ctx, filters)]
+
+
+@router.get("/reports/previous")
+async def previous_report(
+    project_id: uuid.UUID, before: date, session: SessionDep, ctx: ContextDep
+) -> DailyReportDetailOut | None:
+    """The latest live report before a day: the template "copy from the previous day"."""
+    report = await service.previous_report(session, ctx, project_id, before)
+    return await _report_detail(session, ctx, report.id) if report else None
+
+
+@router.post("/reports", status_code=status.HTTP_201_CREATED)
+async def create_report(
+    data: DailyReportCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DailyReportDetailOut:
+    report = await service.create_report(session, ctx, data)
+    return await idem.remember(201, await _report_detail(session, ctx, report.id))
+
+
+@router.get("/reports/{report_id}")
+async def get_report(
+    report_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> DailyReportDetailOut:
+    return await _report_detail(session, ctx, report_id)
+
+
+@router.patch("/reports/{report_id}")
+async def update_report(
+    report_id: uuid.UUID, data: DailyReportUpdate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> DailyReportDetailOut:  # fmt: skip
+    await service.update_report(session, ctx, report_id, data)
+    return await idem.remember(200, await _report_detail(session, ctx, report_id))
+
+
+@router.post("/reports/{report_id}/submit")
+async def submit_report(
+    report_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await service.submit_report(session, ctx, report_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
