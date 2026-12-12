@@ -26,7 +26,10 @@ MANIFEST = Manifest(
             web_path="/site/reports/{entity_id}",
         ),
     ),
-    menu=(MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),),
+    menu=(
+        MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),
+        MenuItem(key="site.menu.reports", path="/site/reports", permission="site.read", order=33),
+    ),
     attachables=(
         Attachable(
             "site.photo",

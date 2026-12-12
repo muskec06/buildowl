@@ -6,3 +6,10 @@
 - Çalıştır: uv run pytest -q buildowl/modules/site
 - Karar: D-117
 - Açık/sorun: konum süzgeci alt konumları kapsamıyor (tam eşleşme); istemci küçültmesi 01b'de
+
+### 01b-fotograf-ekranlari — tamam (20e4ffa)
+- Ne var: web `modules/site` (`Gallery`: süzgeç tarih/konum/iş kalemi/etiket, imleçli; `PhotoDialog`: büyük görünüm, düzelt/sil; `Upload`: kamera + çoklu seçim, kuyruk durumu; `parts.ts`: `shrinkImage`, `uploadPhoto`, `useLocations`, `useWorkItems`); design `ImageGrid`, `ImageView`, `FileButton`; menü `site.menu` `/site/photos`; core `GET /api/v1/projects/{id}/locations|work-items`; duyarlı kabuk (çekmece menü); e2e `site.e2e.mjs` (Pixel 7)
+- Sonraki adımın kullanacağı: `uploadPhoto(file, meta, key)` (02 çevrimdışı kuyruk bunu sıraya alır), `useLocations`/`useWorkItems`, `FileButton`
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/site
+- Karar: D-118
+- Açık/sorun: konum/iş kalemi tanımlama ekranı yok (yalnız okuma); EXIF'siz küçültülen fotoğrafta çekim zamanı `lastModified`

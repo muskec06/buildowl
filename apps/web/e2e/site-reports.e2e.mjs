@@ -1,0 +1,92 @@
+// Daily site report on a phone: a photo of the day → new report with crews and a machine →
+// submit → approval by the other user → the day view shows the report with its photo.
+// Independent of the other files (uploads its own photo).
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("playwright");
+
+const base = process.env.E2E_URL ?? "http://127.0.0.1:4173";
+const browser = await chromium.launch();
+const errors = [];
+
+function check(cond, message) {
+  if (!cond) throw new Error(`e2e: ${message}`);
+  console.log(`ok - ${message}`);
+}
+
+async function login(email, path) {
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "tr-TR", timezoneId: "Europe/Istanbul" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${base}${path}`);
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  return page;
+}
+
+let page;
+try {
+  page = await login(process.env.E2E_EMAIL, "/site/photos/upload");
+  await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#8e44ad";
+    ctx.fillRect(0, 0, 320, 240);
+    return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  await page.getByLabel("Galeriden seç").setInputFiles([{ name: "RAPOR_0001.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo, "base64") }]);
+  await page.getByText(/Yüklendi|Zaten yüklenmiş/).waitFor();
+  check(true, "photo of the day uploaded");
+
+  await page.goto(`${base}/site/reports`);
+  await page.getByRole("heading", { name: "Günlük raporlar" }).waitFor();
+  await page.getByRole("button", { name: "Yeni rapor" }).click();
+  await page.getByRole("heading", { name: "Yeni günlük rapor" }).waitFor();
+  await page.getByRole("button", { name: "Önceki günden kopyala" }).click();
+  await page.getByText("Önceki rapor yok").waitFor();
+  await page.getByRole("button", { name: "Ekip ekle" }).click();
+  await page.getByLabel("Meslek / ekip").fill("Kalıpçı");
+  await page.getByLabel("Kişi").fill("6");
+  await page.getByRole("button", { name: "Makine ekle" }).click();
+  await page.getByLabel("Makine").fill("Beton pompası");
+  await page.getByLabel(/En düşük/).fill("4");
+  await page.getByLabel(/En yüksek/).fill("11");
+  await page.getByLabel(/Yapılan işler/).fill("Örnek: B blok döşeme betonu");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  const crew = page.getByRole("table", { name: "Ekipler" });
+  await crew.getByText("Kalıpçı").waitFor();
+  check(true, "report saved from the phone");
+  const photos = page.getByRole("list", { name: "Günün fotoğrafları" });
+  await photos.getByRole("img").first().waitFor();
+  check(true, "day view shows the photos of that day");
+
+  const submitted = page.waitForResponse((r) => r.url().endsWith("/submit") && r.request().method() === "POST");
+  await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
+  check((await submitted).ok(), "report submitted");
+  await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
+  const url = page.url();
+  await page.context().close();
+
+  page = await login(process.env.E2E_APPROVER, url.slice(base.length));
+  await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Onayla" }).click();
+  await page.getByRole("heading", { level: 1 }).getByText("Onaylı").waitFor();
+  check(await page.getByRole("heading", { level: 1 }).getByText(/GNR-/).isVisible(), "approved report gets its number");
+  await page.getByRole("list", { name: "Günün fotoğrafları" }).getByRole("img").first().waitFor();
+  check(true, "approved report is shown with its photos");
+
+  await page.goto(`${base}/site/reports`);
+  await page.getByRole("table", { name: "Günlük raporlar" }).getByText("Onaylı").waitFor();
+  check(true, "list shows the approved report");
+  check(errors.length === 0, `no page errors (${errors.join("; ")})`);
+} catch (error) {
+  await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-reports-failure.png` }).catch(() => {});
+  throw error;
+} finally {
+  await browser.close();
+}

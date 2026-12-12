@@ -71,6 +71,9 @@ try {
 
   await page.getByRole("button", { name: "Galeriye git" }).click();
   const grid = page.getByRole("list", { name: "Şantiye fotoğrafları" });
+  // Other e2e files may add photos too: count only this file's (tagged) ones.
+  await page.getByLabel("Etiket", { exact: true }).fill("e2e-beton");
+  await page.waitForResponse((r) => r.url().includes("/api/v1/site/photos?") && r.url().includes("tag=e2e"));
   await grid.getByRole("img").nth(1).waitFor();
   check((await grid.getByRole("img").count()) === 2, "gallery shows both photos with thumbnails");
   const loaded = await grid.getByRole("img").first().evaluate((img) => img.complete && img.naturalWidth > 0);
@@ -99,6 +102,7 @@ try {
   await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByLabel(/Etiketler/).fill("e2e-beton");
   const offlinePhoto = await jpeg(page, 640, 480, "#27ae60");
   const before = posts.length;
   await context.setOffline(true);
@@ -119,6 +123,8 @@ try {
   await page.getByRole("button", { name: /kayıt bekliyor/ }).waitFor({ state: "detached" });
   check(posts.length === before + 1, "queued photo sent exactly once");
   await page.goto(`${base}/site/photos`);
+  await page.getByLabel("Etiket", { exact: true }).fill("e2e-beton");
+  await page.waitForResponse((r) => r.url().includes("/api/v1/site/photos?") && r.url().includes("tag=e2e"));
   await grid.getByRole("img").nth(2).waitFor();
   check((await grid.getByRole("img").count()) === 3, "gallery shows the photo taken offline");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
