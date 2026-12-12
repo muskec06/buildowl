@@ -55,5 +55,12 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Karar: yok (D-124 uygulandı)
 - Açık/sorun: öncüller yalnız kayıtlı aktivitede düzenlenir; Gantt tatilleri gölgelemez
 
+### 02a-gantt-bileseni — tamam (7ffc689)
+- Ne var: design `components/Gantt.tsx` (`Gantt`: planlanan çubuk, temel plan çizgisi, gerçekleşen dolgu, kritik = danger tonu, kilometre taşı elmas, FS/SS/FF okları, bugün çizgisi, gün/hafta/ay ölçeği, hafta sonu gölgesi; satırlar dolaşan odak ↑/↓/Home/End, Enter `onOpen`, ←/→ ve sürükleme `onMove(id, yeniBaşlangıç)`), yardımcılar `dayNumber`, `addDays`, `ganttRange`, `ganttTicks`; vitrinde "Gantt" örneği (kurgusal)
+- Sonraki adımın kullanacağı: `<Gantt label rows links scale onScaleChange today selectedId onSelect onOpen onMove />`, `GanttRow` (start/finish, baseline*, actual*, critical, milestone, level)
+- Çalıştır: cd apps/web && pnpm vitest run src/design/components/Gantt.test.tsx
+- Karar: 02 adımı 02a (bileşen) / 02b (ekran) bölündü; Gantt ECharts değil SVG (klavye, sürükleme, ok çizimi)
+- Açık/sorun: tarih ekseni takvim günü (tatiller gölgelenmez, yalnız hafta sonu)
+
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

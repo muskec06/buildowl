@@ -1,12 +1,5 @@
 # Faz 9 — devir notu arşivi
 
-### 02a-gantt-bileseni — tamam (7ffc689)
-- Ne var: design `components/Gantt.tsx` (`Gantt`: planlanan çubuk, temel plan çizgisi, gerçekleşen dolgu, kritik = danger tonu, kilometre taşı elmas, FS/SS/FF okları, bugün çizgisi, gün/hafta/ay ölçeği, hafta sonu gölgesi; satırlar dolaşan odak ↑/↓/Home/End, Enter `onOpen`, ←/→ ve sürükleme `onMove(id, yeniBaşlangıç)`), yardımcılar `dayNumber`, `addDays`, `ganttRange`, `ganttTicks`; vitrinde "Gantt" örneği (kurgusal)
-- Sonraki adımın kullanacağı: `<Gantt label rows links scale onScaleChange today selectedId onSelect onOpen onMove />`, `GanttRow` (start/finish, baseline*, actual*, critical, milestone, level)
-- Çalıştır: cd apps/web && pnpm vitest run src/design/components/Gantt.test.tsx
-- Karar: 02 adımı 02a (bileşen) / 02b (ekran) bölündü; Gantt ECharts değil SVG (klavye, sürükleme, ok çizimi)
-- Açık/sorun: tarih ekseni takvim günü (tatiller gölgelenmez, yalnız hafta sonu)
-
 ### 01b-aktiviteler — tamam (579b237)
 - Ne var: calc `schedule.py` (`Calendar` iş günü + tatil + cumartesi, `schedule` ileri/geri hesap, `topological_order`, `CycleError`); modül `schedule` (göç 0025: `schedule_plan`, `schedule_activity`, `schedule_dependency`); `service.py` her yazmada projeyi yeniden hesaplar; hata `schedule_cycle`, `schedule_duplicate_dependency`, `schedule_actual_dates`
 - Sonraki adımın kullanacağı: `GET /api/v1/schedule/plan?project_id=` (`PlanOut`: takvim, finish_date, can_write, activities[planned/baseline/actual, total_float, critical], dependencies), `PUT /schedule/plan`, `POST /schedule/plan/baseline?project_id=`, `POST/PATCH/DELETE /schedule/activities`, `POST/DELETE /schedule/dependencies`
