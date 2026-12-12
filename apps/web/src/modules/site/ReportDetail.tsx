@@ -7,11 +7,12 @@ import { ApiError, api, call } from "@/api/client";
 import { ContextPanel } from "@/app/ContextPanel";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
-import { Card, DateText, EmptyState, ImageGrid, Skeleton, Table, Td, Th, Tr, formatDateTime } from "@/design";
+import { Card, DateText, EmptyState, ImageGrid, PercentText, Skeleton, Table, Td, Th, Tr, formatDateTime, formatDecimal } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { PhotoDialog } from "./PhotoDialog";
 import { photoSrc, type Photo } from "./parts";
+import { percentRatio } from "./progress";
 import { useReport } from "./reports";
 
 /** One day on site: the report document, crew, machines and the photos of that day. */
@@ -36,7 +37,7 @@ export function ReportDetail() {
       </div>
     );
   }
-  const { report, document, crew, equipment, photos } = detail.data;
+  const { report, document, crew, equipment, progress, photos } = detail.data;
   const field = (label: string, value: ReactNode) => (
     <div>
       <dt className="text-xs text-fg-muted">{label}</dt>
@@ -132,6 +133,39 @@ export function ReportDetail() {
             )}
           </Card>
         </div>
+        {progress.length > 0 && (
+          <Card title={t("progress.title")}>
+            <Table aria-label={t("progress.title")}>
+              <thead>
+                <Tr>
+                  <Th>{t("progress.field.item")}</Th>
+                  <Th numeric>{t("progress.field.state")}</Th>
+                  <Th numeric>{t("progress.completion")}</Th>
+                  <Th numeric>{t("progress.previous")}</Th>
+                </Tr>
+              </thead>
+              <tbody>
+                {progress.map((p) => (
+                  <Tr key={p.work_item_id}>
+                    <Td>
+                      <span className="font-medium">{p.code}</span> {p.name}
+                      {p.reason && <span className="block text-xs text-warning">{t("progress.field.reason")}: {p.reason}</span>}
+                    </Td>
+                    <Td numeric>
+                      {p.quantity !== null ? `${formatDecimal(p.quantity, locale, 3)}${p.unit ? ` ${p.unit}` : ""}` : <PercentText value={percentRatio(p.percent ?? "0")} />}
+                    </Td>
+                    <Td numeric>
+                      <span className={p.backwards ? "text-warning" : undefined}>
+                        <PercentText value={percentRatio(p.completion)} />
+                      </span>
+                    </Td>
+                    <Td numeric>{p.previous_percent !== null ? <PercentText value={percentRatio(p.previous_percent)} /> : "—"}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        )}
         <Card title={`${t("report.photos")} (${photos.length})`}>
           {photos.length === 0 ? (
             <p className="text-sm text-fg-muted">{t("report.photos.none")}</p>

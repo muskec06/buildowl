@@ -2,6 +2,7 @@
 
 from buildowl.core.registry import (
     Attachable,
+    DashboardWidget,
     DocumentType,
     Manifest,
     MenuItem,
@@ -37,7 +38,9 @@ MANIFEST = Manifest(
     menu=(
         MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),
         MenuItem(key="site.menu.reports", path="/site/reports", permission="site.read", order=33),
+        MenuItem(key="site.menu.progress", path="/site/progress", permission="site.read", order=34),
     ),
+    widgets=(DashboardWidget("site.progress", "site.read", order=58),),
     attachables=(
         Attachable(
             "site.photo",

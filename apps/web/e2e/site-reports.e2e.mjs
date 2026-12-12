@@ -1,5 +1,6 @@
-// Daily site report on a phone: a photo of the day → new report with crews and a machine →
-// submit → approval by the other user → the day view shows the report with its photo.
+// Daily site report on a phone: a photo of the day → new report with crews, a machine and a
+// progress line → submit → approval by the other user → the day view shows the report with its
+// photo and progress; the dashboard shows the physical progress.
 // Independent of the other files (uploads its own photo).
 import { createRequire } from "node:module";
 
@@ -57,6 +58,12 @@ try {
   await page.getByLabel(/En düşük/).fill("4");
   await page.getByLabel(/En yüksek/).fill("11");
   await page.getByLabel(/Yapılan işler/).fill("Örnek: B blok döşeme betonu");
+  await page.getByRole("button", { name: "İlerleme ekle" }).click();
+  await page.getByRole("combobox", { name: "İş kalemi" }).click();
+  await page.getByRole("option", { name: "E2E.1 Örnek kalıp işleri" }).click();
+  await page.getByLabel("Bugüne kadar yapılan").fill("50");
+  await page.getByText("%25,00").waitFor();
+  check(true, "progress line computes completion from the quantity");
   await page.getByRole("button", { name: "Kaydet" }).click();
   const crew = page.getByRole("table", { name: "Ekipler" });
   await crew.getByText("Kalıpçı").waitFor();
@@ -79,6 +86,16 @@ try {
   check(await page.getByRole("heading", { level: 1 }).getByText(/GNR-/).isVisible(), "approved report gets its number");
   await page.getByRole("list", { name: "Günün fotoğrafları" }).getByRole("img").first().waitFor();
   check(true, "approved report is shown with its photos");
+  await page.getByRole("table", { name: "İlerleme" }).getByText("50,000 m2").waitFor();
+  check(true, "approved report lists its progress");
+
+  // Physical progress: 0.6 × 25 % + 0.4 × 0 % = 15 %, on the dashboard and the summary.
+  await page.goto(`${base}/`);
+  await page.locator("[data-widget='site.progress']").getByText("%15,00").waitFor();
+  check(true, "dashboard shows the project's physical progress");
+  await page.goto(`${base}/site/progress`);
+  await page.getByRole("table", { name: "İş kalemleri" }).getByText("Örnek demir işleri").waitFor();
+  check(await page.getByText("%15,00").first().isVisible(), "progress summary shows the work items");
 
   await page.goto(`${base}/site/reports`);
   await page.getByRole("table", { name: "Günlük raporlar" }).getByText("Onaylı").waitFor();

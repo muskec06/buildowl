@@ -32,6 +32,7 @@ const DETAIL = {
   report: REPORT, document: document("draft"),
   crew: [{ trade: "Kalıpçı", party_id: "f1", headcount: 6, note: null }, { trade: "Demirci", party_id: null, headcount: 4, note: null }],
   equipment: [{ name: "Beton pompası", quantity: 1, note: null }],
+  progress: [],
   photos: [PHOTO],
 };
 

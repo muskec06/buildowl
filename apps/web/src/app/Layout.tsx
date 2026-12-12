@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { Camera, ClipboardList, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
@@ -17,6 +17,7 @@ const ICONS: Record<string, LucideIcon> = {
   "contract.menu.claims": ReceiptText,
   "site.menu": Camera,
   "site.menu.reports": ClipboardList,
+  "site.menu.progress": TrendingUp,
 };
 
 function NavItem({

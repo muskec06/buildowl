@@ -30,6 +30,7 @@ export const MODULE_WIDGETS: Record<string, LazyExoticComponent<ComponentType<Wi
   "contract.warnings": contractWidget("Warnings"),
   "finance.cashflow": lazy(() => import("./finance/widgets").then((m) => ({ default: m.CashFlow }))),
   "cost.summary": lazy(() => import("./cost/widgets").then((m) => ({ default: m.CostSummary }))),
+  "site.progress": lazy(() => import("./site/widgets").then((m) => ({ default: m.SiteProgress }))),
   "procurement.open_orders": lazy(() => import("./procurement/widgets").then((m) => ({ default: m.OpenOrders }))),
 };
 

@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/04b-ilerleme-ekranlari (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/05-eksik-is-listesi (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-12-faz-8-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11)
 
@@ -37,10 +37,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 03a-gunluk-rapor-api | steps/faz-8/03a-gunluk-rapor-api.md | tamam |
 | 03b-gunluk-rapor-ekranlari | steps/faz-8/03b-gunluk-rapor-ekranlari.md | tamam |
 | 04a-ilerleme-api | steps/faz-8/04a-ilerleme-api.md | tamam |
-| 04b-ilerleme-ekranlari | steps/faz-8/04b-ilerleme-ekranlari.md | bekliyor |
+| 04b-ilerleme-ekranlari | steps/faz-8/04b-ilerleme-ekranlari.md | tamam |
 | 05-eksik-is-listesi | steps/faz-8/05-eksik-is-listesi.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 04b-ilerleme-ekranlari — tamam (HASH)
+- Ne var: web `modules/site` (`ProgressFields`: rapor formunda ilerleme satırları, miktar | yüzde, geri gidişte uyarı + gerekçe; `ReportDetail` ilerleme tablosu; `ProgressSummary` `/site/progress`; `widgets.tsx` `SiteProgress`; `progress.ts`: `useProgress`, `percentRatio`, `decimalInput`, `quantityPercent`); menü `site.menu.progress`, pano `site.progress` (tüm roller, order 58)
+- Sonraki adımın kullanacağı: satır dizisi deseni (`ProgressFields`), `useProgress(projectId)`; e2e.sh örnek iş kalemleri (E2E.1, E2E.2) psql ile ekler
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/site/progress.test.tsx
+- Karar: yok (D-121 uygulandı)
+- Açık/sorun: iş kalemi yönetim ekranı/API'si yok (Faz 9 iş planı); "önceki" değeri formda yeni satır için projenin son onaylı durumundan (rapor gününden önceyse) gösterilir, sunucu yine denetler
 
 ### 04a-ilerleme-api — tamam (f18181c)
 - Ne var: calc `progress.py` (`completion`, `physical_progress`, `WeightedItem`); site `ProgressEntry` (göç 0023), `progress.py` (`check_lines`, `approved_states`, `summary`); rapor oluştur/güncellede `progress` satırları; olay `site.progress.recorded` (girişli rapor onayında)
@@ -55,13 +62,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/site/reports.test.tsx
 - Karar: yok (D-119, D-120 uygulandı)
 - Açık/sorun: çevrimdışı oluşturulan rapor kuyruğa girince ayrıntıya değil listeye dönülür; e2e dosyaları ortak veritabanını paylaşır (site.e2e kendi etiketiyle sayar)
-
-### 03a-gunluk-rapor-api — tamam (86f5f00)
-- Ne var: site `DailyReport`, `DailyCrew`, `DailyEquipment` (göç 0022); belge `site.daily_report` (GNR); service `create_report`, `update_report`, `submit_report`, `get_report`, `list_reports`, `previous_report`, `report_photos`; hata `report_exists`, `temp_order`; ara rapor docs/reports/2026-12-12-faz-8-ara.md
-- Sonraki adımın kullanacağı: `POST/GET /api/v1/site/reports` (liste: project_id, date_from, date_to, status), `GET/PATCH /site/reports/{id}` (`DailyReportDetailOut`: report, document, crew, equipment, photos), `POST /site/reports/{id}/submit`, `GET /site/reports/previous?project_id=&before=` (şablon; yoksa null)
-- Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_daily_report.py
-- Karar: D-120
-- Açık/sorun: tek canlı rapor kuralı DB kısıtı değil, servis kontrolü; menü 03b'de
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

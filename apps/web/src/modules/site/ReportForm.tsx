@@ -13,6 +13,8 @@ import { Button, Card, DateInput, EmptyState, Field, Input, Select, Skeleton, Te
 import { useI18n } from "@/i18n";
 
 import { NONE } from "./parts";
+import { ProgressFields, type ProgressRow } from "./ProgressFields";
+import { compareDecimal, decimalInput, useProgress } from "./progress";
 import { WEATHER, useReport, wholeNumber, type ReportDetail } from "./reports";
 
 const temp = z.string().refine((v) => v.trim() === "" || (wholeNumber(v) !== null && Math.abs(wholeNumber(v)!) <= 60), "report.temp.invalid");
@@ -29,6 +31,16 @@ const schema = z
     note: z.string().max(4000, "form.too_long"),
     crew: z.array(z.object({ trade: z.string().trim().min(1, "form.required").max(100, "form.too_long"), party_id: z.string(), headcount: count })),
     equipment: z.array(z.object({ name: z.string().trim().min(1, "form.required").max(100, "form.too_long"), quantity: count })),
+    progress: z.array(
+      z
+        .object({ work_item_id: z.string().min(1, "form.required"), mode: z.enum(["quantity", "percent"]), value: z.string(), reason: z.string().max(300, "form.too_long") })
+        .superRefine((row, ctx) => {
+          const value = decimalInput(row.value, row.mode === "quantity" ? 3 : 2);
+          if (value === null || (row.mode === "percent" && compareDecimal(value, "100") > 0)) {
+            ctx.addIssue({ code: "custom", path: ["value"], message: row.mode === "quantity" ? "progress.quantity.invalid" : "progress.percent.invalid" });
+          }
+        }),
+    ),
   })
   .refine((v) => {
     const lo = wholeNumber(v.temp_min);
@@ -44,6 +56,15 @@ const crewValues = (rows: ReportDetail["crew"]): Crew[] =>
   rows.map((c) => ({ trade: c.trade, party_id: c.party_id ?? "", headcount: String(c.headcount) }));
 const equipmentValues = (rows: ReportDetail["equipment"]): Equipment[] =>
   rows.map((e) => ({ name: e.name, quantity: String(e.quantity) }));
+/** "60.000" → "60", "12.50" → "12.5" (only fraction zeros). */
+const trimZeros = (v: string) => (v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v);
+const progressValues = (rows: ReportDetail["progress"]): ProgressRow[] =>
+  rows.map((p) => ({
+    work_item_id: p.work_item_id,
+    mode: p.quantity !== null ? "quantity" : "percent",
+    value: trimZeros(p.quantity ?? p.percent ?? "0"),
+    reason: p.reason ?? "",
+  }));
 
 function FormBody({ detail }: { detail?: ReportDetail }) {
   const { t, tx } = useI18n();
@@ -53,6 +74,7 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
   const { current } = useProject();
   const parties = useParties();
   const report = detail?.report;
+  const progress = useProgress(report?.project_id ?? current?.id);
   const form = useForm(
     schema,
     {
@@ -65,8 +87,18 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
       note: report?.note ?? "",
       crew: detail ? crewValues(detail.crew) : [],
       equipment: detail ? equipmentValues(detail.equipment) : [],
+      progress: detail ? progressValues(detail.progress) : [],
     },
-    { readOnly: Boolean(report && report.status !== "draft"), codeFields: { report_exists: "report_date", temp_order: "temp_max" } },
+    {
+      readOnly: Boolean(report && report.status !== "draft"),
+      codeFields: {
+        report_exists: "report_date",
+        temp_order: "temp_max",
+        progress_backwards: "progress",
+        progress_no_plan: "progress",
+        progress_parent_item: "progress",
+      },
+    },
   );
   const [saving, setSaving] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -76,6 +108,15 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
   const setCrew = (i: number, patch: Partial<Crew>) => form.set("crew", v.crew.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const setEquipment = (i: number, patch: Partial<Equipment>) =>
     form.set("equipment", v.equipment.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+
+  // Approved completion before the report's day: the server's value for saved lines,
+  // otherwise the project state when it was reported earlier than this day.
+  const previousPercent = (workItemId: string): string | null => {
+    const saved = detail?.progress.find((p) => p.work_item_id === workItemId);
+    if (saved) return saved.previous_percent;
+    const item = progress.data?.items.find((i) => i.work_item_id === workItemId);
+    return item?.report_date && item.report_date < v.report_date ? item.completion : null;
+  };
 
   async function copyPrevious() {
     if (!current) return;
@@ -108,6 +149,10 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
       note: values.note.trim() || null,
       crew: values.crew.map((c) => ({ trade: c.trade.trim(), party_id: c.party_id || null, headcount: wholeNumber(c.headcount)! })),
       equipment: values.equipment.map((e) => ({ name: e.name.trim(), quantity: wholeNumber(e.quantity)! })),
+      progress: values.progress.map((p) => {
+        const value = decimalInput(p.value, p.mode === "quantity" ? 3 : 2)!;
+        return { work_item_id: p.work_item_id, [p.mode]: value, reason: p.reason.trim() || null };
+      }),
     };
     setSaving(true);
     try {
@@ -233,6 +278,16 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
           )}
         </div>
       </Card>
+
+      <ProgressFields
+        rows={v.progress}
+        onChange={(rows) => form.set("progress", rows)}
+        items={progress.data?.items ?? []}
+        previous={previousPercent}
+        disabled={disabled}
+        error={err}
+        formError={err("progress")}
+      />
 
       <Card title={t("report.form.work")}>
         <div className="grid gap-3">
