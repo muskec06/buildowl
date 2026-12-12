@@ -3,6 +3,17 @@ export { cn } from "./cn";
 export { Badge, StatusBadge, type Tone } from "./components/Badge";
 export { Button, DownloadLink, type ButtonProps } from "./components/Button";
 export { Chart, type ChartProps, type ChartSeries } from "./components/Chart";
+export {
+  Gantt,
+  addDays,
+  dayNumber,
+  ganttRange,
+  ganttTicks,
+  type GanttLink,
+  type GanttProps,
+  type GanttRow,
+  type GanttScale,
+} from "./components/Gantt";
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
 export { Checkbox, Field, Input, Textarea } from "./components/Field";
 export { FileButton, ImageGrid, ImageView, type ImageTile } from "./components/Media";

@@ -15,6 +15,11 @@ import {
   DialogClose,
   EmptyState,
   Field,
+  formatDate,
+  Gantt,
+  type GanttLink,
+  type GanttRow,
+  type GanttScale,
   FileButton,
   ImageGrid,
   Input,
@@ -329,6 +334,41 @@ function SampleDocumentHeader() {
   return <DocumentHeaderView title={t("showcase.doc.title")} document={doc} onAction={act} headingLevel={2} />;
 }
 
+/** Fictional plan for the Gantt sample. */
+const GANTT_ROWS: GanttRow[] = [
+  { id: "a", code: "A10", name: "Örnek kazı", start: "2027-01-04", finish: "2027-01-12", baselineStart: "2027-01-04", baselineFinish: "2027-01-11", actualStart: "2027-01-04", actualFinish: "2027-01-12", critical: true },
+  { id: "b", code: "A20", name: "Örnek temel betonu", start: "2027-01-13", finish: "2027-01-22", baselineStart: "2027-01-12", baselineFinish: "2027-01-21", actualStart: "2027-01-13", critical: true },
+  { id: "c", code: "A30", name: "Örnek tesisat altyapısı", start: "2027-01-14", finish: "2027-01-19", level: 1 },
+  { id: "d", code: "A40", name: "Örnek bodrum perdeleri", start: "2027-01-25", finish: "2027-02-03", critical: true },
+  { id: "m", code: "M1", name: "Örnek temel bitti", start: "2027-02-03", finish: "2027-02-03", milestone: true, critical: true },
+];
+const GANTT_LINKS: GanttLink[] = [
+  { id: "1", from: "a", to: "b", kind: "FS" },
+  { id: "2", from: "b", to: "c", kind: "SS" },
+  { id: "3", from: "b", to: "d", kind: "FS" },
+  { id: "4", from: "d", to: "m", kind: "FS" },
+];
+
+function SampleGantt() {
+  const { t, locale } = useI18n();
+  const [scale, setScale] = useState<GanttScale>("day");
+  const [selected, setSelected] = useState<string | null>(null);
+  const toast = useToast();
+  return (
+    <Gantt
+      label={t("showcase.gantt")}
+      rows={GANTT_ROWS}
+      links={GANTT_LINKS}
+      scale={scale}
+      onScaleChange={setScale}
+      today="2027-01-18"
+      selectedId={selected}
+      onSelect={setSelected}
+      onMove={(id, start) => toast({ title: `${GANTT_ROWS.find((r) => r.id === id)?.code ?? id} → ${formatDate(start, locale)}`, tone: "neutral" })}
+    />
+  );
+}
+
 export function Showcase() {
   const { t } = useI18n();
   return (
@@ -398,6 +438,10 @@ export function Showcase() {
         <Card>
           <SampleDocumentHeader />
         </Card>
+      </Section>
+
+      <Section title={t("showcase.gantt")}>
+        <SampleGantt />
       </Section>
 
       <Section title={t("showcase.media")}>

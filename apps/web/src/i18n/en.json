@@ -815,5 +815,16 @@
   "error.schedule_cycle": "This link makes a loop: the activity would wait for itself",
   "error.schedule_duplicate_dependency": "These two activities are already linked",
   "error.schedule_actual_dates": "Actual finish cannot be before actual start or entered without it",
-  "error.schedule_too_many": "A project can have at most 3000 activities"
+  "error.schedule_too_many": "A project can have at most 3000 activities",
+  "gantt.scale": "Scale",
+  "gantt.scale.day": "Day",
+  "gantt.scale.week": "Week",
+  "gantt.scale.month": "Month",
+  "gantt.activity": "Activity",
+  "gantt.planned": "Planned",
+  "gantt.critical": "Critical",
+  "gantt.baseline": "Baseline",
+  "gantt.actual": "Actual",
+  "gantt.today": "Today",
+  "showcase.gantt": "Gantt"
 }

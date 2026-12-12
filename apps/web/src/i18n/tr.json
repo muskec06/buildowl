@@ -815,5 +815,16 @@
   "error.schedule_cycle": "Bu bağımlılık döngü oluşturur: aktivite kendini beklemiş olur",
   "error.schedule_duplicate_dependency": "Bu iki aktivite arasında zaten bağımlılık var",
   "error.schedule_actual_dates": "Gerçekleşen bitiş, gerçekleşen başlangıçtan önce olamaz ve başlangıç olmadan girilemez",
-  "error.schedule_too_many": "Bir projede en fazla 3000 aktivite olabilir"
+  "error.schedule_too_many": "Bir projede en fazla 3000 aktivite olabilir",
+  "gantt.scale": "Ölçek",
+  "gantt.scale.day": "Gün",
+  "gantt.scale.week": "Hafta",
+  "gantt.scale.month": "Ay",
+  "gantt.activity": "Aktivite",
+  "gantt.planned": "Planlanan",
+  "gantt.critical": "Kritik",
+  "gantt.baseline": "Temel plan",
+  "gantt.actual": "Gerçekleşen",
+  "gantt.today": "Bugün",
+  "showcase.gantt": "Gantt"
 }

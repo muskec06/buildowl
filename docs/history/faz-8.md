@@ -28,6 +28,13 @@
 - Karar: D-122
 - Açık/sorun: menü ve ekranlar 05b'de; eksik iş olayı yayımlanmıyor (bildirim Faz 12)
 
+### 05b-eksik-is-ekranlari-kapanis — tamam (9a958ca)
+- Ne var: web `modules/site` (`PunchList` süzgeçli liste, `PunchForm`: `NewPunch` (`?photo=` ile fotoğraftan, kamera ile ek fotoğraf; kayıt `offlineQueue.send`), `PunchEdit`, `PunchDetail`: fotoğraflar (aşama), geçiş düğmeleri + not + düzeltme fotoğrafı, geçmiş; `punch.ts`); `PhotoDialog`'da "Eksik iş aç"; menü `site.menu.punch`; e2e site.e2e eksik iş aç → giderildi → kapat; Faz 8 raporu, Faz 9 adım dosyaları
+- Sonraki adımın kullanacağı: Faz 9/01 `WorkItem` yazma uçları (şimdi yalnız `GET /projects/{id}/work-items`); `useWorkItems`, `useLocations` (site/parts.ts)
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/site/punch.test.tsx ; bash scripts/e2e.sh
+- Karar: yok (D-122 uygulandı)
+- Açık/sorun: çevrimdışı çekilen fotoğraf eksik işe sonradan eklenir (kuyruktaki fotoğrafın kimliği yok); site.e2e küçük resim kontrolü beklemeli yapıldı (zamanlama)
+
 ## Faz 8 — Site + mobil
 
 | Adım | Dosya | Durum |
