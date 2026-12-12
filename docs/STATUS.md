@@ -43,7 +43,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05a-eksik-is-api — tamam (HASH)
+### 05a-eksik-is-api — tamam (b3c821e)
 - Ne var: site `PunchItem`, `PunchEvent`, `PunchPhoto` (göç 0024); `punch.py` (`create_item`, `update_item`, `transition`, `add_photos`, `list_items`, `get_item`, `TRANSITIONS`); izinler `site.punch.write`, `site.punch.close`; hata `punch_transition`, `punch_note_required`, `punch_closed`, `photo_linked`; ara rapor docs/reports/2026-12-12-faz-8-ara-2.md
 - Sonraki adımın kullanacağı: `GET/POST /api/v1/site/punch` (süzgeç: project_id, status, party_id, location_id, overdue), `GET/PATCH /site/punch/{id}` (`PunchDetailOut`: item (code, overdue, can_edit, transitions), photos[{stage, photo}], events), `POST /site/punch/{id}/transition` {to, note, photo_ids}, `POST /site/punch/{id}/photos`
 - Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_punch.py
