@@ -42,7 +42,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04b-is-plani-ice-aktarma-ekrani — tamam (HASH)
+### 04b-is-plani-ice-aktarma-ekrani — tamam (f9749f0)
 - Ne var: web `modules/schedule/ImportScreen.tsx` (`/schedule/import`: XML seç → önizleme (sayılar, tür/kod/ad/işlem/hata tablosu, döngü uyarısı) → Uygula → `/schedule`); iş programında "İçe aktar" düğmesi; `schedule_import_*` hata metinleri; e2e örnek XML aktarımı
 - Sonraki adımın kullanacağı: yok (05 contract modülünde)
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
