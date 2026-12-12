@@ -623,5 +623,7 @@
   "widget.cost.summary": "Project cost",
   "widget.cost.summary.open": "Cost details",
   "widget.cost.summary.no_budget": "No approved budget.",
-  "cost.summary.report": "Download Excel"
+  "cost.summary.report": "Download Excel",
+  "site.title": "Site",
+  "error.attachment_managed": "Delete this file from its own screen"
 }

@@ -7,6 +7,7 @@ file extension.
 from __future__ import annotations
 
 import io
+import unicodedata
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -124,3 +125,42 @@ def process_image(data: bytes, tz: str = "Europe/Istanbul") -> ImageInfo:
         thumb.save(out, format="JPEG", quality=82)
     lat, lon = _gps(dict(exif.get_ifd(0x8825)))
     return ImageInfo(width, height, out.getvalue(), _taken_at(exif, tz), lat, lon)
+
+
+def _ascii(text: str) -> str:
+    """EXIF ASCII tags: transliterate (ş → s, İ → I) and drop what is left."""
+    plain = unicodedata.normalize("NFKD", text.replace("ı", "i").replace("İ", "I"))
+    return plain.encode("ascii", "ignore").decode("ascii")
+
+
+def image_taken_at(data: bytes, tz: str = "Europe/Istanbul") -> datetime | None:
+    """EXIF capture time (UTC) of an image, None when absent or unreadable."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            return _taken_at(img.getexif(), tz)
+    except (OSError, ValueError):
+        return None
+
+
+def stamp_jpeg(
+    data: bytes, *, description: str, artist: str, taken_at: datetime, tz: str = "Europe/Istanbul"
+) -> bytes:
+    """Write who/what/when into a JPEG's EXIF so the file explains itself outside the app.
+
+    Existing tags are kept (an existing capture time wins); pixels are re-encoded with the
+    original quantization tables. Other formats are returned unchanged."""
+    with Image.open(io.BytesIO(data)) as img:
+        if img.format != "JPEG":
+            return data
+        exif = img.getexif()
+        exif[0x010E] = _ascii(description)  # ImageDescription
+        exif[0x013B] = _ascii(artist)  # Artist
+        exif[0x0131] = "BuildOwl"  # Software
+        sub = exif.get_ifd(0x8769)
+        if not sub.get(0x9003):
+            local = taken_at.astimezone(ZoneInfo(tz))
+            sub[0x9003] = local.strftime("%Y:%m:%d %H:%M:%S")  # DateTimeOriginal
+            sub[0x9011] = local.strftime("%z")[:3] + ":" + local.strftime("%z")[3:]
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality="keep", exif=exif.tobytes())
+    return out.getvalue()

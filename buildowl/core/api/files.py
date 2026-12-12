@@ -79,6 +79,7 @@ def _error(exc: Exception) -> HTTPException:
         (NotFound, 404, "not_found"),
         (PermissionDenied, 403, "forbidden"),
         (DocumentLocked, 409, "document_locked"),
+        (files.AttachmentManaged, 409, "attachment_managed"),
         (files.FileTooLarge, 413, "file_too_large"),
         (UnsupportedFile, 415, "unsupported_file"),
         (ValueError, 422, "invalid_request"),

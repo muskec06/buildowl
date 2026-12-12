@@ -125,12 +125,15 @@ class Attachable:
 
     `kind` is `<module>.<record>`; reading/attaching needs `read`/`write`; `owner` is
     "package.module:function", `async def f(session, ctx, entity_id) -> project_id | None`,
-    raising NotFound when the record is missing or belongs to another org."""
+    raising NotFound when the record is missing or belongs to another org. `managed` files
+    are removed only by their module (files.delete(by_owner=True)), never via /api/v1/files,
+    because the module's record points at them."""
 
     kind: str
     read: str
     write: str
     owner: str
+    managed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

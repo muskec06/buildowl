@@ -1315,6 +1315,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Photos */
+        get: operations["list_photos_api_v1_site_photos_get"];
+        put?: never;
+        /**
+         * Upload Photo
+         * @description Multipart: `file` plus the PhotoMeta fields (`tags` repeated). 200 when the same image
+         *     was already uploaded to the project, 201 when created.
+         */
+        post: operations["upload_photo_api_v1_site_photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Photo */
+        get: operations["get_photo_api_v1_site_photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Photo */
+        delete: operations["delete_photo_api_v1_site_photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Photo */
+        patch: operations["update_photo_api_v1_site_photos__photo_id__patch"];
+        trace?: never;
+    };
     "/api/v1/supplier/categories": {
         parameters: {
             query?: never;
@@ -1642,6 +1683,14 @@ export interface components {
             /** Project Id */
             project_id?: string | null;
         };
+        /** Body_upload_photo_api_v1_site_photos_post */
+        Body_upload_photo_api_v1_site_photos_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        } & components["schemas"]["PhotoMeta"];
         /**
          * BudgetCreate
          * @description A new budget; `revision_of` names the current approved budget it replaces.
@@ -3328,6 +3377,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[PhotoOut] */
+        Page_PhotoOut_: {
+            /** Items */
+            items: components["schemas"]["PhotoOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[RequestOut] */
         Page_RequestOut_: {
             /** Items */
@@ -3521,6 +3577,107 @@ export interface components {
             payment_date?: string | null;
             /** Reference */
             reference?: string | null;
+        };
+        /**
+         * PhotoMeta
+         * @description Upload form fields (multipart, next to `file`); `taken_at` is used when the image has
+         *     no EXIF capture time (the client resizes and so drops EXIF).
+         */
+        PhotoMeta: {
+            /** Cost Code Id */
+            cost_code_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Taken At */
+            taken_at?: string | null;
+            /** Work Item Id */
+            work_item_id?: string | null;
+        };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Attachment Id */
+            attachment_id: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Cost Code Id */
+            cost_code_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string | null;
+            /** Has Thumbnail */
+            has_thumbnail: boolean;
+            /** Height */
+            height: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Latitude */
+            latitude: string | null;
+            /** Location Id */
+            location_id: string | null;
+            /** Longitude */
+            longitude: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Tags */
+            tags: string[];
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Uploaded By */
+            uploaded_by: string | null;
+            /** Uploader Name */
+            uploader_name: string | null;
+            /** Width */
+            width: number | null;
+            /** Work Item Id */
+            work_item_id: string | null;
+        };
+        /**
+         * PhotoUpdate
+         * @description Only the fields sent change; null clears an optional link or the note.
+         */
+        PhotoUpdate: {
+            /** Cost Code Id */
+            cost_code_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            /** Work Item Id */
+            work_item_id?: string | null;
         };
         /** PreferenceIn */
         PreferenceIn: {
@@ -7302,6 +7459,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShellOut"];
+                };
+            };
+        };
+    };
+    list_photos_api_v1_site_photos_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                location_id?: string | null;
+                work_item_id?: string | null;
+                cost_code_id?: string | null;
+                tag?: string | null;
+                uploaded_by?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PhotoOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_api_v1_site_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_photo_api_v1_site_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_photo_api_v1_site_photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_photo_api_v1_site_photos__photo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_photo_api_v1_site_photos__photo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

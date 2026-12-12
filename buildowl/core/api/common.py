@@ -134,13 +134,32 @@ class Idempotency:
         return response
 
 
+async def _body(request: Request) -> bytes:
+    """Raw body, or for multipart (parsed before dependencies run) a digest of the form."""
+    content_type = request.headers.get("content-type", "")
+    if not content_type.startswith("multipart/form-data"):
+        return await request.body()
+    form = await request.form()  # cached by Starlette: the endpoint's parse
+    parts = hashlib.sha256()
+    for name, value in sorted(form.multi_items(), key=lambda item: item[0]):
+        parts.update(name.encode() + b"=")
+        if isinstance(value, str):
+            parts.update(value.encode())
+        else:
+            parts.update((value.filename or "").encode() + b":")
+            parts.update(await value.read())
+            await value.seek(0)
+        parts.update(b"\n")
+    return parts.hexdigest().encode()
+
+
 async def idempotency(request: Request, session: SessionDep, user: UserDep) -> Idempotency:
     key = request.headers.get("Idempotency-Key")
     if not key:
         return Idempotency(None, session)
     if len(key) > 128:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_idempotency_key")
-    body = await request.body()
+    body = await _body(request)
     digest = hashlib.sha256(
         request.method.encode() + b" " + request.url.path.encode() + b"\n" + body
     ).hexdigest()

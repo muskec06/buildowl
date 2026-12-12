@@ -14,6 +14,13 @@
 - Karar: D-115
 - Açık/sorun: finance `Cheque` modelinde yanlışlıkla duran dağıtım kısıtı kaldırıldı (veritabanında yoktu); nakit akışı gider ödemelerini ayrı satırda göstermiyor
 
+### 03-proje-maliyet-ozeti — tamam (323d0a1)
+- Ne var: calc `cost.py` (`CostFigures`, `SourceLine`, `CostSource`, `cost_figures`, `rollup_figures`, `remaining_commitment`, `split`); sağlayıcılar `cost.sources` (contract `cost_sources`, procurement `cost_sources`) ve `cost.paid` (finance `cost_paid`); cost `project_cost` → `ProjectCost` (own, rolled, unassigned, totals, sources); uç `GET /api/v1/cost/summary?project_id=` (`ProjectCostOut`: satırlar kod sırasında `parent_id` ile ağaç); `tests/integration/test_cost_summary.py` (elle hesaplanan rakamlar)
+- Sonraki adımın kullanacağı: `ProjectCostOut` (rows[].own/total, unassigned, totals, sources), `/cost/budgets`, `/cost/expenses`, `/cost/budget`
+- Çalıştır: uv run pytest -q tests/integration/test_cost_summary.py tests/calc/test_cost.py
+- Karar: D-116
+- Açık/sorun: Excel dışa aktarma 04'e taşındı (adım dosyası güncellendi); nakit akışına sipariş/gider satırı yok
+
 ## Faz 7 — Cost
 
 | Adım | Dosya | Durum |

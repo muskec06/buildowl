@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.core import documents as docs
 from buildowl.core.config import max_upload_bytes
-from buildowl.core.context import NotFound, ServiceContext, check_org, require
+from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.filetypes import IMAGE_TYPES, UnsupportedFile, process_image, sniff
 from buildowl.core.models import Attachment, Document, Org, Project
 from buildowl.core.modules import enabled_modules
@@ -28,6 +28,12 @@ from buildowl.core.storage import ObjectStore
 
 class FileTooLarge(ValueError):
     pass
+
+
+class AttachmentManaged(Conflict):
+    """The file belongs to a module record (Attachable.managed): remove it there."""
+
+    code = "attachment_managed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,10 +205,17 @@ async def read(
     return row, await store.get(key)
 
 
-async def delete(session: AsyncSession, ctx: ServiceContext, attachment_id: uuid.UUID) -> list[str]:
+async def delete(
+    session: AsyncSession, ctx: ServiceContext, attachment_id: uuid.UUID, *,
+    by_owner: bool = False, reg: Registry = registry,
+) -> list[str]:  # fmt: skip
     """Delete the attachment row. Returns object keys no longer referenced in the org: the
     caller removes them from the store after commit (a rollback must not lose bytes)."""
     row = await get_attachment(session, ctx, attachment_id, write=True)
+    if row.entity is not None and not by_owner:
+        kind = reg.attachable(row.entity)
+        if kind is not None and kind.managed:
+            raise AttachmentManaged(f"{row.entity} files are removed by their module")
     if row.document_id is not None:
         doc = await session.get(Document, row.document_id)
         if doc is not None:

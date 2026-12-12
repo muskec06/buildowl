@@ -623,5 +623,7 @@
   "widget.cost.summary": "Proje maliyeti",
   "widget.cost.summary.open": "Maliyet ayrıntısı",
   "widget.cost.summary.no_budget": "Onaylı bütçe yok.",
-  "cost.summary.report": "Excel indir"
+  "cost.summary.report": "Excel indir",
+  "site.title": "Şantiye",
+  "error.attachment_managed": "Bu dosya kendi ekranından silinir"
 }
