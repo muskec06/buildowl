@@ -33,6 +33,7 @@ from buildowl.modules.contract.service import (
     CONTRACT_DOC,
     _result,
     _terms,
+    extra_orders,
     payments_by_contract,
 )
 
@@ -179,12 +180,13 @@ async def load_project(
     ):
         claims[claim.contract_id].append(claim)
     payments = await payments_by_contract(session, ctx, [c.id for c in contracts], statuses)
+    extras = await extra_orders(session, [c.id for c in contracts], statuses)
     return [
         (
             c,
             claims[c.id],
             summarize_contract(
-                _terms(c), [_result(x) for x in claims[c.id]], payments[c.id], today
+                _terms(c, extras[c.id]), [_result(x) for x in claims[c.id]], payments[c.id], today
             ),
         )
         for c in contracts
@@ -294,9 +296,11 @@ async def warnings(session: AsyncSession, ctx: ServiceContext, query: WarningsQu
     today = await resolve_today(session, ctx, query.today)
     rows = await _contracts(session, ctx, query.project_id, query.basis, today)
     parties = await names(session, Party, {c.party_id for c, _ in rows})
+    extras = await extra_orders(session, [c.id for c, _ in rows], BASIS_STATUSES[query.basis])
     found: list[ContractWarningOut] = []
     for contract, summary in rows:
-        codes = [str(w) for w in contract_warnings(_terms(contract), summary)]
+        terms = _terms(contract, extras[contract.id])
+        codes = [str(w) for w in contract_warnings(terms, summary)]
         if summary.duration_status is DurationStatus.OVERDUE:
             codes.append(OVERDUE)
         if codes:

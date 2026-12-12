@@ -19,6 +19,7 @@ class PaymentKind(StrEnum):
     OTHER = "other"
     PURCHASE_ORDER = "purchase_order"  # an approved purchase order (procurement)
     EXPENSE = "expense"  # an approved expense without contract or order (cost)
+    RETENTION = "retention"  # an approved retention release of a contract (contract)
 
 
 class DurationStatus(StrEnum):

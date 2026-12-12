@@ -4,7 +4,7 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/05-ek-is-teminat-iadesi-kesin-hesap (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Sıradaki adım:** faz-9/05b-kapanis-ekranlari-faz-sonu (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
 **Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-12-faz-9-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12)
@@ -22,7 +22,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 6 | Procurement + Supplier | 9 | tamam |
 | 7 | Cost | 5 | tamam |
 | 8 | Site + mobil | 5 | tamam |
-| 9 | Schedule + Contract+ | 5 | aktif |
+| 9 | Schedule + Contract+ | 9 | aktif |
 | 10 | Ops+ | 3 | bekliyor |
 | 11 | Assistant | 4 | bekliyor |
 | 12 | Mobil paket | 3 | bekliyor |
@@ -38,9 +38,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 03-planlanan-gerceklesen | steps/faz-9/03-planlanan-gerceklesen.md | tamam |
 | 04a-is-plani-ice-aktarma-api | steps/faz-9/04a-is-plani-ice-aktarma-api.md | tamam |
 | 04b-is-plani-ice-aktarma-ekrani | steps/faz-9/04b-is-plani-ice-aktarma-ekrani.md | tamam |
-| 05-ek-is-teminat-iadesi-kesin-hesap | steps/faz-9/05-ek-is-teminat-iadesi-kesin-hesap.md | bekliyor |
+| 05a-ek-is-teminat-kesin-hesap-api | steps/faz-9/05a-ek-is-teminat-kesin-hesap-api.md | tamam |
+| 05b-kapanis-ekranlari-faz-sonu | steps/faz-9/05b-kapanis-ekranlari-faz-sonu.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05a-ek-is-teminat-kesin-hesap-api — tamam (HASH)
+- Ne var: calc/closeout.py (`final_account`, `releasable`, `total_extra_work`); contract/closeout.py (EKI/TIA/KHS oluştur/gönder, `get_closeout`, vetolar); göç 0026; `PaymentKind.RETENTION` + finance `on_release_cancelled`
+- Sonraki adımın kullanacağı: `GET /contract/contracts/{id}/closeout` (CloseoutOut), POST `.../extra-works|retention-releases|final-account`, `/extra-works|retention-releases|final-accounts/{id}/submit`
+- Çalıştır: uv run pytest -q tests/integration/test_contract_closeout.py
+- Karar: D-127 (kapanış belgeleri, "kapandı" türetilir); rapor sayacı 4/4 — rapor 05b faz sonu raporuyla birleşir
+- Açık/sorun: yeni belge türlerinde web_path yok (05b sözleşme sayfasına bağlar); hata kodları `contract_closed|not_approved|open_items|release_exceeds` i18n'i 05b'de
 
 ### 04b-is-plani-ice-aktarma-ekrani — tamam (f9749f0)
 - Ne var: web `modules/schedule/ImportScreen.tsx` (`/schedule/import`: XML seç → önizleme (sayılar, tür/kod/ad/işlem/hata tablosu, döngü uyarısı) → Uygula → `/schedule`); iş programında "İçe aktar" düğmesi; `schedule_import_*` hata metinleri; e2e örnek XML aktarımı
@@ -55,13 +63,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/schedule/tests/test_import.py
 - Karar: D-126; 04 adımı 04a (arka uç) / 04b (ekran) bölündü; yeni bağımlılık defusedxml
 - Açık/sorun: hata satırları atlanır (kısmi aktarım); dosyada artık olmayan aktiviteler silinmez
-
-### 03-planlanan-gerceklesen — tamam (0cd6e0f)
-- Ne var: calc `curve.py` (`period_ends` gün/hafta/ay, `planned_curve`: ağırlık × iş günü doğrusal dağılım); site sağlayıcısı `schedule.actual_progress` (`progress.progress_series`, onaylı girişlerden tarih başına fiziksel %); schedule `curve.py` (`project_curve`, eşik parametresi `schedule.delay_threshold`, varsayılan 5 puan); `GET /schedule/curve?project_id=&basis=`; design `Chart` artık `kind="line"`, `max`, `reference` (kesikli temel plan); web `curve.tsx` (`CurveView`, `CurveBlock`), `/schedule`'da eğri kartı, pano `schedule.curve` (tam genişlik)
-- Sonraki adımın kullanacağı: aktiviteler `POST /schedule/activities` + `/dependencies` (içe aktarma bunları veya servis fonksiyonlarını kullanır)
-- Çalıştır: uv run pytest -q tests/calc/test_curve.py buildowl/modules/schedule ; cd apps/web && pnpm vitest run src/modules/schedule
-- Karar: D-125
-- Açık/sorun: gerçekleşen eğri dönem sonlarında çizilir (bugünkü değer kartta); hiç ilerleme girilmemiş projede "plan gerisinde" görünür
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

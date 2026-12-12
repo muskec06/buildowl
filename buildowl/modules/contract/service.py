@@ -27,6 +27,7 @@ from buildowl.calc import (
     money,
     summarize_contract,
 )
+from buildowl.calc.closeout import total_extra_work
 from buildowl.calc.cost import CostSource, SourceLine
 from buildowl.calc.money import ZERO
 from buildowl.core import documents
@@ -38,7 +39,13 @@ from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import mask_amounts
 from buildowl.core.providers import gather
 from buildowl.modules.contract import events
-from buildowl.modules.contract.models import Claim, Contract
+from buildowl.modules.contract.models import (
+    Claim,
+    Contract,
+    ExtraWork,
+    FinalAccount,
+    RetentionRelease,
+)
 from buildowl.modules.contract.schemas import (
     ClaimCreate,
     ClaimFilter,
@@ -53,6 +60,10 @@ from buildowl.modules.contract.schemas import (
 RATE_KEYS = ("retention", "overhead", "vat", "withholding", "stamp")
 CONTRACT_DOC = "contract.contract"
 CLAIM_DOC = "contract.claim"
+EXTRA_DOC = "contract.extra_work"
+RELEASE_DOC = "contract.retention_release"
+FINAL_DOC = "contract.final_account"
+APPROVED = (documents.Status.APPROVED,)
 PAYMENTS = "contract.payments"  # answered by a payments module (finance), D-103
 LIVE_STATUSES = ("draft", "pending", "approved")
 
@@ -105,10 +116,62 @@ async def claim_rates(session: AsyncSession, contract: Contract) -> ClaimRates:
     return ClaimRates(advance=advance_rate(contract.advance, contract.amount), **values)
 
 
-def _terms(contract: Contract) -> ContractTerms:
+async def extra_orders(
+    session: AsyncSession, contract_ids: Sequence[uuid.UUID], statuses: Sequence[str] = APPROVED
+) -> dict[uuid.UUID, list[Decimal]]:
+    """Amounts of the extra work orders of each contract whose document is in `statuses`."""
+    found: dict[uuid.UUID, list[Decimal]] = {i: [] for i in contract_ids}
+    if not contract_ids:
+        return found
+    rows = await session.execute(
+        select(ExtraWork.contract_id, ExtraWork.amount)
+        .join(Document, (Document.entity_id == ExtraWork.id) & (Document.doc_type == EXTRA_DOC))
+        .where(ExtraWork.contract_id.in_(contract_ids), Document.status.in_(statuses))
+    )
+    for contract_id, amount in rows.all():
+        found[contract_id].append(amount)
+    return found
+
+
+async def contract_terms(session: AsyncSession, contract: Contract) -> ContractTerms:
+    return _terms(contract, (await extra_orders(session, [contract.id]))[contract.id])
+
+
+class ContractClosed(Conflict):
+    """A final account is under way or approved: no new claims or extra work."""
+
+    code = "contract_closed"
+
+
+async def live_final_account(
+    session: AsyncSession, contract_id: uuid.UUID
+) -> tuple[FinalAccount, Document] | None:
+    row = (
+        await session.execute(
+            select(FinalAccount, Document)
+            .join(
+                Document,
+                (Document.entity_id == FinalAccount.id) & (Document.doc_type == FINAL_DOC),
+            )
+            .where(
+                FinalAccount.contract_id == contract_id,
+                Document.status != documents.Status.CANCELLED,
+            )
+            .limit(1)
+        )
+    ).first()
+    return None if row is None else (row[0], row[1])
+
+
+async def ensure_open(session: AsyncSession, contract: Contract) -> None:
+    if await live_final_account(session, contract.id) is not None:
+        raise ContractClosed(str(contract.id))
+
+
+def _terms(contract: Contract, extra: Sequence[Decimal] = ()) -> ContractTerms:
     return ContractTerms(
         amount=contract.amount,
-        extra_work=contract.extra_work,
+        extra_work=total_extra_work(contract.extra_work, extra),
         advance=contract.advance,
         barter_amount=contract.barter_amount,
         end_date=contract.end_date,
@@ -374,6 +437,7 @@ async def _insert_claim(
     doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
     if doc.status == documents.Status.CANCELLED:
         raise ContractCancelled(str(contract.id))
+    await ensure_open(session, contract)
     claim = Claim(org_id=ctx.org_id, project_id=contract.project_id, contract_id=contract.id)
     _apply(claim, data, await _calculate(session, contract, data))
     with ctx.acting():
@@ -438,15 +502,15 @@ async def preview_claim(
     result = await _calculate(session, contract, data)
     others = [c for c in await _live_claims(session, contract.id) if c.id != replaces]
     payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
-    return result, _claim_warnings(contract, others, data.period_end, result, today, payments)
+    terms = await contract_terms(session, contract)
+    return result, _claim_warnings(terms, others, data.period_end, result, today, payments)
 
 
 def _claim_warnings(
-    contract: Contract, others: Sequence[Claim], period_end: date, result: ClaimResult,
+    terms: ContractTerms, others: Sequence[Claim], period_end: date, result: ClaimResult,
     today: date, payments: Sequence[Payment],
 ) -> list[str]:  # fmt: skip
     """Contract warnings (calc) with this claim included, then claim-order warnings (D-079)."""
-    terms = _terms(contract)
     summary = summarize_contract(terms, [*map(_result, others), result], payments, today)
     found: list[str] = [str(w) for w in contract_warnings(terms, summary)]
     if any(c.period_end == period_end for c in others):
@@ -462,7 +526,8 @@ async def claim_warnings(
     contract = await _get_contract(session, ctx, claim.contract_id, "contract.read")
     others = [c for c in await _live_claims(session, contract.id) if c.id != claim.id]
     payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
-    return _claim_warnings(contract, others, claim.period_end, _result(claim), today, payments)
+    terms = await contract_terms(session, contract)
+    return _claim_warnings(terms, others, claim.period_end, _result(claim), today, payments)
 
 
 async def update_claim(
@@ -577,7 +642,7 @@ async def contract_summary(
     claims = [_result(c) for c in await _live_claims(session, contract.id)]
     if payments is None:
         payments = (await payments_by_contract(session, ctx, [contract.id]))[contract.id]
-    terms = _terms(contract)
+    terms = await contract_terms(session, contract)
     summary = summarize_contract(terms, claims, payments, today)
     out = ContractSummaryOut(
         contract_id=contract.id,
@@ -590,8 +655,9 @@ async def contract_summary(
 async def payment_targets(
     session: AsyncSession, ctx: ServiceContext, *, keys: Sequence[tuple[str, uuid.UUID]]
 ) -> dict[tuple[str, uuid.UUID], PaymentTarget]:
-    """Provider `finance.payment_targets`: claims (due = payable) and contract advances
-    (due = contract advance) a payment can settle. Unknown or other-org ids are left out."""
+    """Provider `finance.payment_targets`: claims (due = payable), contract advances
+    (due = contract advance) and approved retention releases a payment can
+    settle. Unknown or other-org ids are left out."""
     found: dict[tuple[str, uuid.UUID], PaymentTarget] = {}
     claim_ids = [i for k, i in keys if k == PaymentKind.CLAIM]
     contract_ids = [i for k, i in keys if k == PaymentKind.ADVANCE]
@@ -631,6 +697,31 @@ async def payment_targets(
                 due=money(contract.advance), live=contract_status != documents.Status.CANCELLED,
                 contract_no=contract.number,
             )  # fmt: skip
+    release_ids = [i for k, i in keys if k == PaymentKind.RETENTION]
+    if release_ids:
+        rows3 = await session.execute(
+            select(RetentionRelease, Contract, Document.status, contract_doc.c.status)
+            .join(Contract, Contract.id == RetentionRelease.contract_id)
+            .join(
+                Document,
+                (Document.entity_id == RetentionRelease.id) & (Document.doc_type == RELEASE_DOC),
+            )
+            .join(
+                contract_doc,
+                (contract_doc.c.entity_id == Contract.id)
+                & (contract_doc.c.doc_type == CONTRACT_DOC),
+            )
+            .where(RetentionRelease.id.in_(release_ids), RetentionRelease.org_id == ctx.org_id)
+        )
+        for release, contract, release_status, contract_status in rows3.all():
+            found[(PaymentKind.RETENTION, release.id)] = PaymentTarget(
+                kind=PaymentKind.RETENTION, id=release.id, contract_id=contract.id,
+                project_id=release.project_id, party_id=contract.party_id,
+                due=money(release.amount),
+                live=release_status == documents.Status.APPROVED
+                and contract_status != documents.Status.CANCELLED,
+                contract_no=contract.number, period_end=release.release_date,
+            )  # fmt: skip
     return found
 
 
@@ -662,7 +753,8 @@ async def open_targets(
     session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID, party_id: uuid.UUID
 ) -> list[PaymentTarget]:
     """Provider `finance.open_targets`: what a payment to `party_id` in the project can settle:
-    the advance of each live contract that has one, and every live claim of those contracts."""
+    the advance of each live contract that has one, every live claim of those contracts and
+    their approved retention releases."""
     keys: list[tuple[str, uuid.UUID]] = []
     contracts = (
         await session.execute(
@@ -689,10 +781,26 @@ async def open_targets(
             )
         )
         keys += [(PaymentKind.CLAIM, i) for i in claims]
+        releases = await session.scalars(
+            select(RetentionRelease.id)
+            .join(
+                Document,
+                (Document.entity_id == RetentionRelease.id) & (Document.doc_type == RELEASE_DOC),
+            )
+            .where(
+                RetentionRelease.contract_id.in_([cid for cid, _ in contracts]),
+                Document.status == documents.Status.APPROVED,
+            )
+        )
+        keys += [(PaymentKind.RETENTION, i) for i in releases]
     found = await payment_targets(session, ctx, keys=keys)
     return sorted(
         found.values(),
-        key=lambda t: (t.contract_no, t.kind != PaymentKind.ADVANCE, t.period_end or date.min),
+        key=lambda t: (
+            t.contract_no,
+            [PaymentKind.ADVANCE, PaymentKind.CLAIM, PaymentKind.RETENTION].index(t.kind),
+            t.period_end or date.min,
+        ),
     )
 
 
@@ -726,11 +834,13 @@ async def cost_sources(
         )
         for contract_id, claim_id, gross, status in rows.all():
             claims[contract_id].append((claim_id, gross, status))
+    extras = await extra_orders(session, ids)
     sources: list[CostSource] = []
     for contract in contracts:
         own = claims[contract.id]
         actual = sum((money(g) for _, g, st in own if st == documents.Status.APPROVED), ZERO)
-        current = money(contract.amount) + money(contract.extra_work)
+        extra = total_extra_work(contract.extra_work, extras[contract.id])
+        current = money(contract.amount) + extra
         keys = [(str(PaymentKind.ADVANCE), contract.id)]
         keys += [(str(PaymentKind.CLAIM), cid) for cid, _, _ in own]
         sources.append(

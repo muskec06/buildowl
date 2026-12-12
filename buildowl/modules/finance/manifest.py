@@ -48,6 +48,7 @@ MANIFEST = Manifest(
         # cannot be cancelled
         Subscription("contract.claim.cancelled", f"{_SERVICE}:on_claim_cancelled"),
         Subscription("contract.contract.cancelled", f"{_SERVICE}:on_contract_cancelled"),
+        Subscription("contract.retention_release.cancelled", f"{_SERVICE}:on_release_cancelled"),
         Subscription("procurement.order.cancelled", f"{_SERVICE}:on_order_cancelled"),
         Subscription("cost.expense.cancelled", f"{_SERVICE}:on_expense_cancelled"),
     ),

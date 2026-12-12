@@ -23,6 +23,7 @@ class PaymentMethod(StrEnum):
 ALLOCATABLE = (
     PaymentKind.CLAIM,
     PaymentKind.ADVANCE,
+    PaymentKind.RETENTION,
     PaymentKind.PURCHASE_ORDER,
     PaymentKind.EXPENSE,
 )
@@ -33,6 +34,7 @@ class PaymentTarget:
     """Something a payment can settle, as its owner module reports it.
 
     `due`: VAT-included amount owed (claim: payable; advance: the contract's advance;
+    retention: the approved release amount;
     purchase order / expense: its VAT-included total). `live`: payable now (not cancelled;
     an order or expense only once approved). `contract_id`: the contract the target belongs
     to (None: order, expense)."""

@@ -13,6 +13,7 @@ from buildowl.core.registry import (
 from buildowl.modules.contract import events
 
 _SUMMARY = "buildowl.modules.contract.summary"
+_CLOSEOUT = "buildowl.modules.contract.closeout"
 
 MANIFEST = Manifest(
     name="contract",
@@ -51,6 +52,31 @@ MANIFEST = Manifest(
             table="contract_claim",
             web_path="/contract/claims/{entity_id}",
         ),
+        # closeout (D-127): the web path is the contract's page (entity -> contract)
+        DocumentType(
+            code="contract.extra_work",
+            prefix="EKI",
+            label_key="contract.doc.extra_work",
+            table="contract_extra_work",
+            write_permission="contract.write",
+            approve_permission="contract.approve",
+        ),
+        DocumentType(
+            code="contract.retention_release",
+            prefix="TIA",
+            label_key="contract.doc.retention_release",
+            table="contract_retention_release",
+            write_permission="contract.claim.write",
+            approve_permission="contract.claim.approve",
+        ),
+        DocumentType(
+            code="contract.final_account",
+            prefix="KHS",
+            label_key="contract.doc.final_account",
+            table="contract_final_account",
+            write_permission="contract.write",
+            approve_permission="contract.approve",
+        ),
     ),
     widgets=(
         DashboardWidget("contract.totals", "contract.read", order=10, size="full"),
@@ -70,6 +96,11 @@ MANIFEST = Manifest(
         Subscription(
             "contract.contract.cancelled", "buildowl.modules.contract.service:on_contract_cancelled"
         ),
+        # veto: closeout records keep their contract; a live final account freezes claims
+        # and extra work (D-127)
+        Subscription("contract.contract.cancelled", f"{_CLOSEOUT}:on_contract_cancelled"),
+        Subscription("contract.claim.cancelled", f"{_CLOSEOUT}:on_claim_cancelled"),
+        Subscription("contract.extra_work.cancelled", f"{_CLOSEOUT}:on_extra_work_cancelled"),
     ),
     assistant_tools=tuple(
         AssistantTool(

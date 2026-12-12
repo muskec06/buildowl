@@ -372,6 +372,14 @@ async def on_claim_cancelled(event: Event, session: AsyncSession) -> None:
     )
 
 
+async def on_release_cancelled(event: Event, session: AsyncSession) -> None:
+    """Veto: a retention release that live payments settle stays (cancel the payment first)."""
+    release_id = uuid.UUID(str(event.payload["entity_id"]))
+    await _veto(
+        session, event, Allocation.kind == PaymentKind.RETENTION, Allocation.target_id == release_id
+    )
+
+
 async def on_contract_cancelled(event: Event, session: AsyncSession) -> None:
     """Veto: a contract with live payments (advance or claims) stays."""
     contract_id = uuid.UUID(str(event.payload["entity_id"]))

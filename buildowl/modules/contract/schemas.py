@@ -241,3 +241,92 @@ class ClaimOut(ClaimCalcOut):
 class ClaimPreviewOut(BaseModel):
     result: ClaimCalcOut
     warnings: list[str]
+
+
+# --- closeout: extra work orders, retention releases, final account (D-127) -------------
+
+SignedMoney = Annotated[Decimal, BeforeValidator(_no_float), Field(max_digits=18, decimal_places=2)]
+
+
+class ExtraWorkCreate(_Input):
+    order_date: date
+    amount: SignedMoney  # negative: work removed; never zero
+    description: Annotated[str, Field(min_length=1, max_length=2000)]
+
+    @model_validator(mode="after")
+    def _not_zero(self) -> ExtraWorkCreate:
+        if self.amount == 0:
+            raise ValueError("amount must not be zero")
+        return self
+
+
+class RetentionReleaseCreate(_Input):
+    release_date: date
+    amount: Annotated[Money, Field(gt=0)]
+    note: Annotated[str | None, Field(max_length=2000)] = None
+
+
+class FinalAccountCreate(_Input):
+    account_date: date
+    note: Annotated[str | None, Field(max_length=2000)] = None
+
+
+class _DocFields(BaseModel):
+    document_id: uuid.UUID
+    number_series: str | None
+    status: str
+
+
+class ExtraWorkOut(_DocFields):
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    order_date: date
+    amount: AmountOut
+    description: str
+
+
+class RetentionReleaseOut(_DocFields):
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    release_date: date
+    amount: AmountOut
+    note: str | None
+
+
+class FinalAccountOut(_DocFields):
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    account_date: date
+    note: str | None
+    current_amount: AmountOut
+    total_gross: AmountOut
+    unbilled: AmountOut
+    total_retention: AmountOut
+    retention_released: AmountOut
+    retention_held: AmountOut
+    remaining_advance: AmountOut
+    remaining_barter: AmountOut
+    total_payable: AmountOut
+    claim_payments: AmountOut
+    remaining_debt: AmountOut
+    release_payments: AmountOut
+    release_debt: AmountOut
+    balance: AmountOut
+    notes: list[str]
+
+
+class CloseoutTotals(BaseModel):
+    extra_work: AmountOut  # approved orders (the contract's own extra_work field excluded)
+    releasable: AmountOut  # approved claims' retention minus live releases
+
+
+class CloseoutOut(BaseModel):
+    """Everything after the contract: orders and releases (all statuses), the live final
+    account if any, and `closed` (an approved final account exists)."""
+
+    contract_id: uuid.UUID
+    extra_works: list[ExtraWorkOut]
+    releases: list[RetentionReleaseOut]
+    final_account: FinalAccountOut | None
+    totals: CloseoutTotals
+    closed: bool

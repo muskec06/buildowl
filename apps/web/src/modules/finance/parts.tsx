@@ -3,13 +3,14 @@ import { useI18n, type Locale, type MessageKey } from "@/i18n";
 
 type Translate = (key: MessageKey) => string;
 
-/** "Sözleşme 12 — Hakediş 30.11.2026 (3)" / "Sözleşme 12 — Avans" / "Sipariş SPR-2026-0001" /
+/** "Sözleşme 12 — Hakediş 30.11.2026 (3)" / "Sözleşme 12 — Avans" /
+ * "Sözleşme 12 — Teminat iadesi 10.12.2026" / "Sipariş SPR-2026-0001" /
  * "Gider GDR-2026-0001". */
 export function targetLabel(
   t: Translate,
   locale: Locale,
   x: {
-    kind: "claim" | "advance" | "purchase_order" | "expense";
+    kind: "claim" | "advance" | "retention" | "purchase_order" | "expense";
     contract_no?: string | null;
     period_end?: string | null;
     claim_no?: string | null;
@@ -22,6 +23,7 @@ export function targetLabel(
   const contract = `${t("contract.doc.contract")} ${x.contract_no ?? "?"}`;
   if (x.kind === "advance") return `${contract} — ${t("payment.alloc.advance")}`;
   const period = x.period_end ? ` ${formatDate(x.period_end, locale)}` : "";
+  if (x.kind === "retention") return `${contract} — ${t("payment.alloc.retention")}${period}`;
   const no = x.claim_no ? ` (${x.claim_no})` : "";
   return `${contract} — ${t("payment.alloc.claim")}${period}${no}`;
 }

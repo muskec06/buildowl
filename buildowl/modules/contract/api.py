@@ -29,7 +29,7 @@ from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
 from buildowl.core.xlsx import XLSX_MEDIA_TYPE, ExportTooLarge
-from buildowl.modules.contract import list_export, service, summary, xlsx_export
+from buildowl.modules.contract import closeout, list_export, service, summary, xlsx_export
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
     ClaimCalcOut,
@@ -38,11 +38,15 @@ from buildowl.modules.contract.schemas import (
     ClaimOut,
     ClaimPreviewOut,
     ClaimUpdate,
+    CloseoutOut,
     ContractCreate,
     ContractFilter,
     ContractOut,
     ContractSummaryOut,
     ContractUpdate,
+    ExtraWorkCreate,
+    FinalAccountCreate,
+    RetentionReleaseCreate,
 )
 
 router = APIRouter(prefix="/api/v1/contract", tags=["contract"])
@@ -178,6 +182,65 @@ def _claim_out(
 def _calc_out(ctx: ServiceContext, result: ClaimResult, project_id: uuid.UUID) -> ClaimCalcOut:
     out = ClaimCalcOut(**{f: getattr(result, f) for f in ClaimCalcOut.model_fields})
     return mask_amounts(out, ctx, project_id)
+
+
+# --- closeout (D-127) ------------------------------------------------------------------
+
+
+@router.get("/contracts/{contract_id}/closeout")
+async def get_closeout(contract_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> CloseoutOut:
+    return await closeout.get_closeout(session, ctx, contract_id)
+
+
+@router.post("/contracts/{contract_id}/extra-works", status_code=status.HTTP_201_CREATED)
+async def create_extra_work(
+    contract_id: uuid.UUID, data: ExtraWorkCreate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> CloseoutOut:  # fmt: skip
+    await closeout.create_extra_work(session, ctx, contract_id, data)
+    return await idem.remember(201, await closeout.get_closeout(session, ctx, contract_id))
+
+
+@router.post("/extra-works/{extra_id}/submit")
+async def submit_extra_work(
+    extra_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await closeout.submit_extra_work(session, ctx, extra_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+@router.post("/contracts/{contract_id}/retention-releases", status_code=status.HTTP_201_CREATED)
+async def create_release(
+    contract_id: uuid.UUID, data: RetentionReleaseCreate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> CloseoutOut:  # fmt: skip
+    await closeout.create_release(session, ctx, contract_id, data)
+    return await idem.remember(201, await closeout.get_closeout(session, ctx, contract_id))
+
+
+@router.post("/retention-releases/{release_id}/submit")
+async def submit_release(
+    release_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await closeout.submit_release(session, ctx, release_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+@router.post("/contracts/{contract_id}/final-account", status_code=status.HTTP_201_CREATED)
+async def create_final_account(
+    contract_id: uuid.UUID, data: FinalAccountCreate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> CloseoutOut:  # fmt: skip
+    await closeout.create_final_account(session, ctx, contract_id, data)
+    return await idem.remember(201, await closeout.get_closeout(session, ctx, contract_id))
+
+
+@router.post("/final-accounts/{account_id}/submit")
+async def submit_final_account(
+    account_id: uuid.UUID, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DocumentOut:
+    doc = await closeout.submit_final_account(session, ctx, account_id)
+    return await idem.remember(200, await document_out(session, ctx, doc))
 
 
 @router.get("/claims")

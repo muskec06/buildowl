@@ -305,6 +305,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contract/contracts/{contract_id}/closeout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Closeout */
+        get: operations["get_closeout_api_v1_contract_contracts__contract_id__closeout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contract/contracts/{contract_id}/correct": {
         parameters: {
             query?: never;
@@ -316,6 +333,57 @@ export interface paths {
         put?: never;
         /** Correct Contract */
         post: operations["correct_contract_api_v1_contract_contracts__contract_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/contracts/{contract_id}/extra-works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Extra Work */
+        post: operations["create_extra_work_api_v1_contract_contracts__contract_id__extra_works_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/contracts/{contract_id}/final-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Final Account */
+        post: operations["create_final_account_api_v1_contract_contracts__contract_id__final_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/contracts/{contract_id}/retention-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Release */
+        post: operations["create_release_api_v1_contract_contracts__contract_id__retention_releases_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -373,6 +441,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contract/extra-works/{extra_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Extra Work */
+        post: operations["submit_extra_work_api_v1_contract_extra_works__extra_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/final-accounts/{account_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Final Account */
+        post: operations["submit_final_account_api_v1_contract_final_accounts__account_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contract/report.xlsx": {
         parameters: {
             query?: never;
@@ -387,6 +489,23 @@ export interface paths {
         get: operations["tracking_report_api_v1_contract_report_xlsx_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract/retention-releases/{release_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Release */
+        post: operations["submit_release_api_v1_contract_retention_releases__release_id__submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2037,7 +2156,8 @@ export interface components {
         };
         /**
          * AllocationIn
-         * @description `target_id`: a claim id (kind claim), a contract id (kind advance) or a purchase order
+         * @description `target_id`: a claim id (kind claim), a contract id (kind advance), a retention release
+         *     id (kind retention), a purchase order
          *     id (kind purchase_order) or an expense id (kind expense).
          */
         AllocationIn: {
@@ -2047,7 +2167,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order" | "expense";
+            kind: "claim" | "advance" | "retention" | "purchase_order" | "expense";
             /**
              * Target Id
              * Format: uuid
@@ -2078,7 +2198,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order" | "expense";
+            kind: "claim" | "advance" | "retention" | "purchase_order" | "expense";
             /** Open */
             open: string | null;
             /** Order No */
@@ -2632,6 +2752,33 @@ export interface components {
             vat_manual?: (number | string) | null;
             /** Withholding Manual */
             withholding_manual?: (number | string) | null;
+        };
+        /**
+         * CloseoutOut
+         * @description Everything after the contract: orders and releases (all statuses), the live final
+         *     account if any, and `closed` (an approved final account exists).
+         */
+        CloseoutOut: {
+            /** Closed */
+            closed: boolean;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Extra Works */
+            extra_works: components["schemas"]["ExtraWorkOut"][];
+            final_account: components["schemas"]["FinalAccountOut"] | null;
+            /** Releases */
+            releases: components["schemas"]["RetentionReleaseOut"][];
+            totals: components["schemas"]["CloseoutTotals"];
+        };
+        /** CloseoutTotals */
+        CloseoutTotals: {
+            /** Extra Work */
+            extra_work: string | null;
+            /** Releasable */
+            releasable: string | null;
         };
         /** CodeIn */
         CodeIn: {
@@ -3657,6 +3804,118 @@ export interface components {
             reference?: string | null;
             /** Vat Rate */
             vat_rate?: (number | string) | null;
+        };
+        /** ExtraWorkCreate */
+        ExtraWorkCreate: {
+            /** Amount */
+            amount: number | string;
+            /** Description */
+            description: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+        };
+        /** ExtraWorkOut */
+        ExtraWorkOut: {
+            /** Amount */
+            amount: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Status */
+            status: string;
+        };
+        /** FinalAccountCreate */
+        FinalAccountCreate: {
+            /**
+             * Account Date
+             * Format: date
+             */
+            account_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** FinalAccountOut */
+        FinalAccountOut: {
+            /**
+             * Account Date
+             * Format: date
+             */
+            account_date: string;
+            /** Balance */
+            balance: string | null;
+            /** Claim Payments */
+            claim_payments: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Current Amount */
+            current_amount: string | null;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Notes */
+            notes: string[];
+            /** Number Series */
+            number_series: string | null;
+            /** Release Debt */
+            release_debt: string | null;
+            /** Release Payments */
+            release_payments: string | null;
+            /** Remaining Advance */
+            remaining_advance: string | null;
+            /** Remaining Barter */
+            remaining_barter: string | null;
+            /** Remaining Debt */
+            remaining_debt: string | null;
+            /** Retention Held */
+            retention_held: string | null;
+            /** Retention Released */
+            retention_released: string | null;
+            /** Status */
+            status: string;
+            /** Total Gross */
+            total_gross: string | null;
+            /** Total Payable */
+            total_payable: string | null;
+            /** Total Retention */
+            total_retention: string | null;
+            /** Unbilled */
+            unbilled: string | null;
         };
         /** GroupOut */
         GroupOut: {
@@ -5142,6 +5401,49 @@ export interface components {
             /** Request Date */
             request_date?: string | null;
         };
+        /** RetentionReleaseCreate */
+        RetentionReleaseCreate: {
+            /** Amount */
+            amount: number | string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+        };
+        /** RetentionReleaseOut */
+        RetentionReleaseOut: {
+            /** Amount */
+            amount: string | null;
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Number Series */
+            number_series: string | null;
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+            /** Status */
+            status: string;
+        };
         /**
          * RolledUpOut
          * @description A cost code with its own budget and the sum including its descendants.
@@ -5305,7 +5607,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "claim" | "advance" | "purchase_order" | "expense";
+            kind: "claim" | "advance" | "retention" | "purchase_order" | "expense";
             /** Open */
             open: string | null;
             /** Order No */
@@ -6155,6 +6457,37 @@ export interface operations {
             };
         };
     };
+    get_closeout_api_v1_contract_contracts__contract_id__closeout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     correct_contract_api_v1_contract_contracts__contract_id__correct_post: {
         parameters: {
             query?: never;
@@ -6177,6 +6510,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_extra_work_api_v1_contract_contracts__contract_id__extra_works_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraWorkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_final_account_api_v1_contract_contracts__contract_id__final_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalAccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_release_api_v1_contract_contracts__contract_id__retention_releases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionReleaseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseoutOut"];
                 };
             };
             /** @description Validation Error */
@@ -6304,6 +6742,68 @@ export interface operations {
             };
         };
     };
+    submit_extra_work_api_v1_contract_extra_works__extra_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extra_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_final_account_api_v1_contract_final_accounts__account_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tracking_report_api_v1_contract_report_xlsx_get: {
         parameters: {
             query: {
@@ -6324,6 +6824,37 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_release_api_v1_contract_retention_releases__release_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                release_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */
