@@ -1438,6 +1438,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schedule/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Plan
+         * @description MS Project XML: preview by default; `dry_run=false` applies (rows matched by code).
+         */
+        post: operations["import_plan_api_v1_schedule_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedule/plan": {
         parameters: {
             query?: never;
@@ -2113,6 +2133,14 @@ export interface components {
             uploaded_by: string | null;
             /** Width */
             width: number | null;
+        };
+        /** Body_import_plan_api_v1_schedule_import_post */
+        Body_import_plan_api_v1_schedule_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_api_v1_files_post */
         Body_upload_api_v1_files_post: {
@@ -3697,6 +3725,40 @@ export interface components {
             entity: string;
             /** User Id */
             user_id: string | null;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Cycle */
+            cycle: boolean;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Rows */
+            rows: components["schemas"]["ImportRow"][];
+            /** Start Date */
+            start_date: string | null;
+        };
+        /** ImportRow */
+        ImportRow: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "delete" | "error";
+            /** Code */
+            code: string;
+            /** Error */
+            error?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "work_item" | "activity" | "dependency";
+            /** Name */
+            name: string;
         };
         /** LocationIn */
         LocationIn: {
@@ -8930,6 +8992,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_plan_api_v1_schedule_import_post: {
+        parameters: {
+            query: {
+                project_id: string;
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_plan_api_v1_schedule_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
             };
             /** @description Validation Error */
             422: {

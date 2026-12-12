@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
 
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
+from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
-from buildowl.modules.schedule import curve, service
+from buildowl.modules.schedule import curve, importer, service
 from buildowl.modules.schedule.models import Activity, Dependency
 from buildowl.modules.schedule.schemas import (
     ActivityIn,
@@ -118,3 +119,15 @@ async def get_curve(
     project_id: uuid.UUID, session: SessionDep, ctx: ContextDep, basis: Basis = "week"
 ) -> CurveOut:
     return await curve.project_curve(session, ctx, project_id, basis)
+
+
+@router.post("/import")
+async def import_plan(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep,
+    file: Annotated[UploadFile, File()], dry_run: bool = True,
+) -> importer.ImportResult:  # fmt: skip
+    """MS Project XML: preview by default; `dry_run=false` applies (rows matched by code)."""
+    data = await file.read(max_upload_bytes() + 1)
+    if len(data) > max_upload_bytes():
+        raise HTTPException(413, detail={"code": "file_too_large"})
+    return await importer.import_xml(session, ctx, project_id, data, dry_run=dry_run)

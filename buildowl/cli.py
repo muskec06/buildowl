@@ -199,6 +199,59 @@ def _create_user(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _import_project_xml(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from sqlalchemy import select
+
+    from buildowl.core import audit  # noqa: F401  (register audit listener)
+    from buildowl.core.context import Conflict, ServiceContext
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.models import Org, Project
+    from buildowl.core.modules import load_modules
+    from buildowl.core.permissions import STRUCTURE_WRITE
+    from buildowl.modules.schedule.importer import import_xml
+
+    load_modules()
+    try:
+        data = Path(args.path).read_bytes()
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session, session.begin():
+                org = await session.scalar(select(Org).where(Org.slug == args.org))
+                project = org and await session.scalar(
+                    select(Project).where(Project.org_id == org.id, Project.code == args.project)
+                )
+                if org is None or project is None:
+                    print("org or project not found (run: buildowl seed)", file=sys.stderr)
+                    return 1
+                ctx = ServiceContext(
+                    org_id=org.id,
+                    org_permissions=frozenset({STRUCTURE_WRITE, "schedule.read", "schedule.write"}),
+                )
+                result = await import_xml(session, ctx, project.id, data, dry_run=args.dry_run)
+                for row in result.rows:
+                    if row.action == "error":
+                        print(f"error: {row.kind} {row.code}: {row.error}", file=sys.stderr)
+                counts = ", ".join(f"{k}={v}" for k, v in sorted(result.counts.items()))
+                print(f"{args.path}: {counts}" + (" (dry run)" if args.dry_run else ""))
+                if result.cycle:
+                    print("error: dependency cycle", file=sys.stderr)
+        except Conflict as exc:
+            print(f"error: {exc.code}: {exc}", file=sys.stderr)
+            return 1
+        finally:
+            await engine.dispose()
+        return 0
+
+    return asyncio.run(run())
+
+
 def _approval_rules(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -323,6 +376,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--approve", action="store_true", help="record new records as approved history"
     )
     imp.set_defaults(handler=_import_xlsx)
+
+    mx = sub.add_parser("import-mpp-xml", help="import a schedule from MS Project XML")
+    mx.add_argument("path", help="path to the .xml file (MS Project: Save As > XML)")
+    mx.add_argument("--org", default="default", help="org slug (default: default)")
+    mx.add_argument("--project", default="P001", help="project code (default: P001)")
+    mx.add_argument("--dry-run", action="store_true", help="preview only, change nothing")
+    mx.set_defaults(handler=_import_project_xml)
 
     bk = sub.add_parser("backup", help="dump database + files, verify, write manifest")
     bk.add_argument("--dir", default="backups", help="backup root (default: ./backups)")
