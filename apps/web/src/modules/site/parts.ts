@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, call, type Schemas } from "@/api/client";
+import { offlineQueue, type FormField } from "@/app/offline/queue";
 
 export type Photo = Schemas["PhotoOut"];
 /** Select value for "no choice" (Radix Select has no empty value). */
@@ -87,7 +88,14 @@ export async function shrinkImage(file: File): Promise<Blob> {
   return blob ?? file;
 }
 
-/** Upload one photo; a fresh Idempotency-Key per file makes a retry safe. */
+/** Result of handing a photo to the offline queue (D-119). */
+export type UploadResult = { state: "done" | "duplicate"; photo: Photo } | { state: "queued"; entryId: string };
+
+/**
+ * Upload one photo through the offline queue: sent at once when online, otherwise kept on the
+ * device (shrunk, as a Blob) and sent when the connection is back. One Idempotency-Key per file
+ * makes every resend safe. A refusal (4xx) while online throws ApiError.
+ */
 export async function uploadPhoto(
   file: File,
   meta: {
@@ -99,23 +107,27 @@ export async function uploadPhoto(
     note: string;
   },
   key: string,
-): Promise<{ photo: Photo; created: boolean }> {
+): Promise<UploadResult> {
   const blob = await shrinkImage(file);
-  const form = new FormData();
   const name = blob === file ? file.name : `${file.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`;
-  form.append("file", blob, name);
-  form.append("project_id", meta.project_id);
-  form.append("taken_at", new Date(file.lastModified || Date.now()).toISOString());
-  if (meta.location_id) form.append("location_id", meta.location_id);
-  if (meta.work_item_id) form.append("work_item_id", meta.work_item_id);
-  if (meta.cost_code_id) form.append("cost_code_id", meta.cost_code_id);
-  for (const tag of meta.tags) form.append("tags", tag);
-  if (meta.note.trim()) form.append("note", meta.note.trim());
-  const { data, error, response } = await api.POST("/api/v1/site/photos", {
-    body: form as never,
-    bodySerializer: (b: unknown) => b as FormData,
-    headers: { "Idempotency-Key": key },
+  const fields: FormField[] = [
+    { name: "file", blob, filename: name },
+    { name: "project_id", value: meta.project_id },
+    { name: "taken_at", value: new Date(file.lastModified || Date.now()).toISOString() },
+  ];
+  if (meta.location_id) fields.push({ name: "location_id", value: meta.location_id });
+  if (meta.work_item_id) fields.push({ name: "work_item_id", value: meta.work_item_id });
+  if (meta.cost_code_id) fields.push({ name: "cost_code_id", value: meta.cost_code_id });
+  for (const tag of meta.tags) fields.push({ name: "tags", value: tag });
+  if (meta.note.trim()) fields.push({ name: "note", value: meta.note.trim() });
+  const result = await offlineQueue.send({
+    method: "POST",
+    path: "/api/v1/site/photos",
+    body: { kind: "form", fields },
+    key,
+    label: name,
+    invalidate: [["site", "photos"]],
   });
-  const photo = await call(Promise.resolve({ data, error, response }));
-  return { photo, created: response.status === 201 };
+  if (result.state === "queued") return { state: "queued", entryId: result.id };
+  return { state: result.status === 201 ? "done" : "duplicate", photo: result.data as Photo };
 }

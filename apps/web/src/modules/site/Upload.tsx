@@ -1,9 +1,10 @@
-import { ArrowLeft, Camera, CheckCircle2, Images, Loader2, XCircle } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle2, CloudUpload, Images, Loader2, XCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { ApiError, idempotencyKey } from "@/api/client";
+import { useQueueEvents } from "@/app/offline/hooks";
 import { useProject } from "@/app/project";
 import { useCostCodes } from "@/app/reference";
 import { Button, Card, EmptyState, Field, FileButton, Input, Select, Textarea } from "@/design";
@@ -16,8 +17,10 @@ type Item = {
   name: string;
   file: File;
   key: string;
-  state: "waiting" | "sending" | "done" | "duplicate" | "failed";
+  state: "waiting" | "sending" | "queued" | "done" | "duplicate" | "failed";
   error?: string;
+  /** Offline queue entry while the photo waits for the connection. */
+  entryId?: string;
 };
 
 /**
@@ -34,6 +37,13 @@ export function Upload() {
   const costCodes = useCostCodes();
   const [meta, setMeta] = useState({ location_id: NONE, work_item_id: NONE, cost_code_id: NONE, tags: "", note: "" });
   const [items, setItems] = useState<Item[]>([]);
+  // A queued photo that got through later (still on this screen).
+  useQueueEvents((event) => {
+    if (event.type !== "sent") return;
+    setItems((list) =>
+      list.map((i) => (i.entryId === event.entry.id ? { ...i, state: event.status === 201 ? "done" : "duplicate" } : i)),
+    );
+  });
 
   if (!current) return <EmptyState title={t("site.no_project")} />;
   if (!can("site.photo.upload")) return <EmptyState title={t("site.upload.forbidden")} />;
@@ -46,7 +56,7 @@ export function Upload() {
     for (const item of list) {
       update(item.id, { state: "sending", error: undefined });
       try {
-        const { created } = await uploadPhoto(
+        const result = await uploadPhoto(
           item.file,
           {
             project_id: projectId,
@@ -58,7 +68,7 @@ export function Upload() {
           },
           item.key,
         );
-        update(item.id, { state: created ? "done" : "duplicate" });
+        update(item.id, result.state === "queued" ? { state: "queued", entryId: result.entryId } : { state: result.state });
       } catch (e) {
         update(item.id, { state: "failed", error: e instanceof ApiError ? e.code : "network" });
       }
@@ -127,6 +137,8 @@ export function Upload() {
                 <span className="flex shrink-0 items-center gap-1 text-xs text-fg-muted">
                   {i.state === "sending" || i.state === "waiting" ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden />
+                  ) : i.state === "queued" ? (
+                    <CloudUpload className="size-4" aria-hidden />
                   ) : i.state === "failed" ? (
                     <XCircle className="size-4 text-danger" aria-hidden />
                   ) : (

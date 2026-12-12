@@ -662,5 +662,15 @@
   "site.upload.state.failed": "Gönderilemedi",
   "showcase.media": "Görsel ızgarası",
   "showcase.media.pick": "Dosya seç",
-  "shell.menu.open": "Menüyü aç"
+  "shell.menu.open": "Menüyü aç",
+  "offline.offline": "Çevrimdışı",
+  "offline.offline_hint": "Bağlantı yok: kayıtlar bu cihazda bekliyor, bağlantı gelince gönderilecek",
+  "offline.queue.title": "Gönderilmeyi bekleyenler",
+  "offline.queue.waiting": "{count} kayıt bekliyor",
+  "offline.queue.empty": "Bekleyen kayıt yok",
+  "offline.queue.pending": "Bağlantı gelince gönderilecek",
+  "offline.queue.retry": "Şimdi gönder",
+  "offline.queue.discard": "Vazgeç",
+  "site.upload.state.queued": "Bağlantı gelince gönderilecek",
+  "error.unauthenticated": "Oturum kapalı, yeniden giriş yapın"
 }

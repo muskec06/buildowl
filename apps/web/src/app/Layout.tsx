@@ -8,6 +8,8 @@ import { useI18n } from "@/i18n";
 
 import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
+import { useOfflineQueue } from "./offline/hooks";
+import { QueueIndicator } from "./offline/QueueIndicator";
 import { useProject } from "./project";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -67,6 +69,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const logout = useLogout();
   const { pathname } = useLocation();
   const pending = usePendingApprovals();
+  useOfflineQueue(me.id);
   // Below md the menu is a drawer over the page (phones on site), open for the page it was
   // opened on: navigating elsewhere closes it.
   const [menuAt, setMenuAt] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
             >
               {theme === "light" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
             </button>
+            <QueueIndicator />
             <NotificationBell />
             <span className="hidden px-2 text-sm text-fg sm:inline" aria-label={t("shell.user")}>
               {me.display_name}

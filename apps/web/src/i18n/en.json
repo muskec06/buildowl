@@ -662,5 +662,15 @@
   "site.upload.state.failed": "Not sent",
   "showcase.media": "Image grid",
   "showcase.media.pick": "Choose file",
-  "shell.menu.open": "Open menu"
+  "shell.menu.open": "Open menu",
+  "offline.offline": "Offline",
+  "offline.offline_hint": "No connection: records wait on this device and are sent when it is back",
+  "offline.queue.title": "Waiting to be sent",
+  "offline.queue.waiting": "{count} waiting",
+  "offline.queue.empty": "Nothing waiting",
+  "offline.queue.pending": "Will be sent when online",
+  "offline.queue.retry": "Send now",
+  "offline.queue.discard": "Discard",
+  "site.upload.state.queued": "Will be sent when online",
+  "error.unauthenticated": "Signed out, please sign in again"
 }

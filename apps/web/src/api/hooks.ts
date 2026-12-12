@@ -29,7 +29,11 @@ export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),
-    onSettled: () => client.resetQueries(),
+    onSettled: () => {
+      // Drop cached reference answers (service worker) so the next user starts clean.
+      navigator.serviceWorker?.controller?.postMessage({ type: "clear-api" });
+      return client.resetQueries();
+    },
   });
 }
 

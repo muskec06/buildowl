@@ -1,5 +1,7 @@
 // Site photos on a phone: take/choose photos (one large, shrunk by the client) → gallery →
-// large view, tag edit → filter by tag. Runs after procurement.e2e.mjs (alphabetical).
+// large view, tag edit → filter by tag; then offline: a photo taken without connection waits on
+// the device (survives a reload), and is uploaded exactly once when the connection is back.
+// Runs after procurement.e2e.mjs (alphabetical).
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -90,6 +92,35 @@ try {
   await grid.getByText(/döşeme/).waitFor();
   check((await grid.getByRole("img").count()) === 1, "gallery filters by tag");
   await page.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-gallery.png` });
+
+  // --- offline -----------------------------------------------------------------------
+  await page.getByRole("button", { name: "Süzgeci temizle" }).click();
+  await page.getByRole("button", { name: "Fotoğraf yükle" }).click();
+  await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const offlinePhoto = await jpeg(page, 640, 480, "#27ae60");
+  const before = posts.length;
+  await context.setOffline(true);
+  await page.getByLabel("Fotoğraf çek").setInputFiles([{ name: "IMG_0003.jpg", mimeType: "image/jpeg", buffer: offlinePhoto }]);
+  await page.getByText("Bağlantı gelince gönderilecek").waitFor();
+  check(posts.length === before, "nothing sent while offline");
+  await page.getByRole("button", { name: /Çevrimdışı · 1 kayıt bekliyor/ }).waitFor();
+  check(true, "header shows the offline queue");
+
+  await page.reload();
+  await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
+  await page.getByRole("button", { name: /Çevrimdışı · 1 kayıt bekliyor/ }).waitFor();
+  check(true, "app opens offline and the queue survives a reload");
+
+  const uploaded = page.waitForResponse((r) => r.url().endsWith("/api/v1/site/photos") && r.request().method() === "POST");
+  await context.setOffline(false);
+  check((await uploaded).status() === 201, "queued photo uploaded when back online");
+  await page.getByRole("button", { name: /kayıt bekliyor/ }).waitFor({ state: "detached" });
+  check(posts.length === before + 1, "queued photo sent exactly once");
+  await page.goto(`${base}/site/photos`);
+  await grid.getByRole("img").nth(2).waitFor();
+  check((await grid.getByRole("img").count()) === 3, "gallery shows the photo taken offline");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-failure.png` }).catch(() => {});
