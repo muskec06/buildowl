@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/04b-is-plani-ice-aktarma-ekrani (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-9/05-ek-is-teminat-iadesi-kesin-hesap (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-12-faz-9-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12)
 
@@ -37,10 +37,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 02b-gantt-ekrani | steps/faz-9/02b-gantt-ekrani.md | tamam |
 | 03-planlanan-gerceklesen | steps/faz-9/03-planlanan-gerceklesen.md | tamam |
 | 04a-is-plani-ice-aktarma-api | steps/faz-9/04a-is-plani-ice-aktarma-api.md | tamam |
-| 04b-is-plani-ice-aktarma-ekrani | steps/faz-9/04b-is-plani-ice-aktarma-ekrani.md | bekliyor |
+| 04b-is-plani-ice-aktarma-ekrani | steps/faz-9/04b-is-plani-ice-aktarma-ekrani.md | tamam |
 | 05-ek-is-teminat-iadesi-kesin-hesap | steps/faz-9/05-ek-is-teminat-iadesi-kesin-hesap.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 04b-is-plani-ice-aktarma-ekrani — tamam (HASH)
+- Ne var: web `modules/schedule/ImportScreen.tsx` (`/schedule/import`: XML seç → önizleme (sayılar, tür/kod/ad/işlem/hata tablosu, döngü uyarısı) → Uygula → `/schedule`); iş programında "İçe aktar" düğmesi; `schedule_import_*` hata metinleri; e2e örnek XML aktarımı
+- Sonraki adımın kullanacağı: yok (05 contract modülünde)
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
+- Karar: yok (D-126 uygulandı)
+- Açık/sorun: içe aktarma ekranı `schedule.write` + `core.structure.write` ister (editor, admin)
 
 ### 04a-is-plani-ice-aktarma-api — tamam (009ab12)
 - Ne var: schedule `msproject.py` (`parse` → `XmlPlan`: görevler WBS kodlu, özet → üst kalem, süre/gecikme iş gününe, temel plan 0, FS/SS/FF; SF ve kodsuz görev hata satırı; defusedxml), `importer.py` (`import_xml`: kod üzerinden ekle/güncelle, öncülsüz görevde başlangıç = en erken başlangıç, dosyadaki ardıllar için bağlar eşitlenir, döngü tümden reddedilir); `POST /schedule/import?project_id=&dry_run=` (multipart `file`, `ImportResult`: rows[kind, code, name, action, error], counts, cycle); CLI `buildowl import-mpp-xml <xml> [--project P001] [--dry-run]`; örnek `tests/fixtures/ornek_is_plani.xml`
@@ -55,13 +62,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/calc/test_curve.py buildowl/modules/schedule ; cd apps/web && pnpm vitest run src/modules/schedule
 - Karar: D-125
 - Açık/sorun: gerçekleşen eğri dönem sonlarında çizilir (bugünkü değer kartta); hiç ilerleme girilmemiş projede "plan gerisinde" görünür
-
-### 02b-gantt-ekrani — tamam (d5ebe0c)
-- Ne var: web `modules/schedule` (`PlanScreen`: Gantt + aktivite tablosu, sürükle/←→ → onay → `not_before`, temel planı kaydet (üzerine yazmada onay), silme onayı; `ActivityDialog` + öncüller (FS/SS/FF, gecikme); `CalendarDialog` (`parseHolidays`); `schedule.ts` `usePlan`, `ganttRows`, `ganttLinks`); menü `schedule.menu` (/schedule, order 36); e2e `schedule.e2e.mjs`; ara rapor docs/reports/2026-12-12-faz-9-ara.md
-- Sonraki adımın kullanacağı: `usePlan(projectId)` (activities: planned/baseline/actual, weight, work_item_id), `GET /schedule/plan`
-- Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
-- Karar: yok (D-124 uygulandı)
-- Açık/sorun: öncüller yalnız kayıtlı aktivitede düzenlenir; Gantt tatilleri gölgelemez
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

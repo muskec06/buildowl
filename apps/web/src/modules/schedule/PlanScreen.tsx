@@ -1,5 +1,6 @@
-import { CalendarDays, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { CalendarDays, FileUp, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 
 import { ApiError, api, call, idempotencyKey } from "@/api/client";
 import { useProject } from "@/app/project";
@@ -18,6 +19,7 @@ function Body({ projectId, plan }: { projectId: string; plan: Plan }) {
   const toast = useToast();
   const refresh = useRefreshPlan(projectId);
   const editable = plan.can_write;
+  const navigate = useNavigate();
   const [scale, setScale] = useState<GanttScale>("week");
   const [basis, setBasis] = useState<CurveBasis>("week");
   const [selected, setSelected] = useState<string | null>(null);
@@ -72,6 +74,9 @@ function Body({ projectId, plan }: { projectId: string; plan: Plan }) {
         </span>
         {editable && (
           <span className="ml-auto flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" icon={<FileUp className="size-4" aria-hidden />} onClick={() => navigate("/schedule/import")}>
+              {t("schedule.import.title")}
+            </Button>
             <Button size="sm" variant="secondary" icon={<CalendarDays className="size-4" aria-hidden />} onClick={() => setCalendar(true)}>
               {t("schedule.calendar")}
             </Button>

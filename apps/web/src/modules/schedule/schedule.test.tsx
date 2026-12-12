@@ -48,11 +48,13 @@ function serve(plan: object = PLAN) {
     "fetch",
     vi.fn(async (request: Request) => {
       const url = new URL(request.url);
-      const text = request.method === "GET" ? "" : await request.text();
+      const json_ = (request.headers.get("content-type") ?? "").includes("json");
+      const text = request.method === "GET" || !json_ ? "" : await request.text();
       calls.push({ method: request.method, path: url.pathname, query: url.search, body: text ? JSON.parse(text) : undefined });
       if (url.pathname === "/api/v1/schedule/plan") return json(plan);
       if (url.pathname === "/api/v1/schedule/plan/baseline") return json(plan);
       if (url.pathname === "/api/v1/schedule/curve") return json(CURVE);
+      if (url.pathname === "/api/v1/schedule/import") return json({ ...IMPORT, dry_run: url.searchParams.get("dry_run") !== "false" });
       if (url.pathname.startsWith("/api/v1/schedule/activities")) return json(PLAN.activities[0], request.method === "POST" ? 201 : 200);
       if (url.pathname === "/api/v1/schedule/dependencies") return json(PLAN.dependencies[0], 201);
       return json([]);
@@ -61,14 +63,24 @@ function serve(plan: object = PLAN) {
   return calls;
 }
 
-function renderPlan(permissions = ["schedule.read", "schedule.write"]) {
+const IMPORT = {
+  dry_run: true, start_date: "2027-01-04", cycle: false, counts: { create: 3, error: 1 },
+  rows: [
+    { kind: "work_item", code: "1.1", name: "Örnek kazı", action: "create", error: null },
+    { kind: "activity", code: "1.1", name: "Örnek kazı", action: "create", error: null },
+    { kind: "dependency", code: "1.1 → 1.2", name: "FS +0", action: "create", error: null },
+    { kind: "dependency", code: "1.3", name: "", action: "error", error: "schedule_import_sf_link" },
+  ],
+};
+
+function renderPlan(permissions = ["schedule.read", "schedule.write"], path = "/schedule") {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
         <DesignProvider theme="light">
         <ToastProvider>
           <ProjectProvider projects={[{ id: "p1", code: "P-01", name: "Örnek Proje", permissions }]}>
-            <MemoryRouter initialEntries={["/schedule"]}>
+            <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route path="/schedule/*" element={<ScheduleRoutes />} />
               </Routes>
@@ -152,6 +164,28 @@ describe("plan screen", () => {
     expect(screen.getAllByText("%60,00").length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Ay" }).at(-1)!); // the curve card follows the Gantt
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/schedule/curve" && c.query.includes("basis=month"))).toBe(true));
+  });
+
+  it("previews an XML import, then applies it", async () => {
+    const calls = serve();
+    renderPlan(["schedule.read", "schedule.write", "core.structure.write"], "/schedule/import");
+    const xml = new File(["<Project/>"], "ornek.xml", { type: "application/xml" });
+    fireEvent.change(await screen.findByLabelText("XML dosyası seç"), { target: { files: [xml] } });
+    const table = await screen.findByRole("table", { name: "Önizleme" });
+    expect(within(table).getAllByRole("row")).toHaveLength(5);
+    expect(screen.getByText("Eklenecek: 3")).toBeTruthy();
+    expect(within(table).getByText(/SF\) bağı desteklenmiyor/)).toBeTruthy();
+    const preview = calls.find((c) => c.path === "/api/v1/schedule/import")!;
+    expect(preview.query).toContain("dry_run=true");
+    fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/schedule/import" && c.query.includes("dry_run=false"))).toBe(true));
+    expect(await screen.findByRole("table", { name: "Aktiviteler" })).toBeTruthy(); // back on the plan
+  });
+
+  it("refuses the import screen without structure rights", async () => {
+    serve();
+    renderPlan(["schedule.read", "schedule.write"], "/schedule/import");
+    expect(await screen.findByText(/proje yapısı yazma yetkisi/)).toBeTruthy();
   });
 
   it("is read only without the write permission", async () => {

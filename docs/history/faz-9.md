@@ -1,5 +1,12 @@
 # Faz 9 — devir notu arşivi
 
+### 02b-gantt-ekrani — tamam (d5ebe0c)
+- Ne var: web `modules/schedule` (`PlanScreen`: Gantt + aktivite tablosu, sürükle/←→ → onay → `not_before`, temel planı kaydet (üzerine yazmada onay), silme onayı; `ActivityDialog` + öncüller (FS/SS/FF, gecikme); `CalendarDialog` (`parseHolidays`); `schedule.ts` `usePlan`, `ganttRows`, `ganttLinks`); menü `schedule.menu` (/schedule, order 36); e2e `schedule.e2e.mjs`; ara rapor docs/reports/2026-12-12-faz-9-ara.md
+- Sonraki adımın kullanacağı: `usePlan(projectId)` (activities: planned/baseline/actual, weight, work_item_id), `GET /schedule/plan`
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
+- Karar: yok (D-124 uygulandı)
+- Açık/sorun: öncüller yalnız kayıtlı aktivitede düzenlenir; Gantt tatilleri gölgelemez
+
 ### 02a-gantt-bileseni — tamam (7ffc689)
 - Ne var: design `components/Gantt.tsx` (`Gantt`: planlanan çubuk, temel plan çizgisi, gerçekleşen dolgu, kritik = danger tonu, kilometre taşı elmas, FS/SS/FF okları, bugün çizgisi, gün/hafta/ay ölçeği, hafta sonu gölgesi; satırlar dolaşan odak ↑/↓/Home/End, Enter `onOpen`, ←/→ ve sürükleme `onMove(id, yeniBaşlangıç)`), yardımcılar `dayNumber`, `addDays`, `ganttRange`, `ganttTicks`; vitrinde "Gantt" örneği (kurgusal)
 - Sonraki adımın kullanacağı: `<Gantt label rows links scale onScaleChange today selectedId onSelect onOpen onMove />`, `GanttRow` (start/finish, baseline*, actual*, critical, milestone, level)

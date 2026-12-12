@@ -1,5 +1,5 @@
 // Schedule: two activities → a finish-to-start link → the Gantt shows the arrow and the
-// critical path → moving a bar asks first → baseline saved and drawn.
+// critical path → moving a bar asks first → baseline saved and drawn → MS Project XML import.
 // Independent of the other files.
 import { createRequire } from "node:module";
 
@@ -82,6 +82,18 @@ try {
   await page.goto(`${base}/`);
   await page.locator('[data-widget="schedule.curve"]').getByText("Bugün planlanan").waitFor();
   check(true, "dashboard shows the schedule curve tile");
+  // MS Project XML import: preview, apply, the tasks show on the Gantt.
+  await page.goto(`${base}/schedule`);
+  await page.getByRole("button", { name: "İçe aktar" }).click();
+  await page.getByRole("heading", { name: "İçe aktar" }).waitFor();
+  const sample = new URL("../../../tests/fixtures/ornek_is_plani.xml", import.meta.url);
+  await page.locator('input[type="file"]').setInputFiles(sample.pathname);
+  const preview = page.getByRole("table", { name: "Önizleme" });
+  await preview.getByText("Örnek perde duvarı").first().waitFor();
+  check((await preview.getByText("Hatalı").count()) === 2, "import preview lists changes and skipped rows");
+  await page.getByRole("button", { name: "Uygula" }).click();
+  await page.getByTestId("gantt-bar-1.3").waitFor();
+  check((await page.getByTestId("gantt-baseline-1.1").count()) === 1, "imported plan shows on the Gantt with its baseline");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/schedule-failure.png` }).catch(() => {});
