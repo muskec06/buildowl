@@ -4,9 +4,9 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/05-eksik-is-listesi (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-12-faz-8-ara.md
+**Sıradaki adım:** faz-8/05b-eksik-is-ekranlari-kapanis (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-12-faz-8-ara-2.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11)
 
 ## Fazlar
@@ -38,9 +38,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 03b-gunluk-rapor-ekranlari | steps/faz-8/03b-gunluk-rapor-ekranlari.md | tamam |
 | 04a-ilerleme-api | steps/faz-8/04a-ilerleme-api.md | tamam |
 | 04b-ilerleme-ekranlari | steps/faz-8/04b-ilerleme-ekranlari.md | tamam |
-| 05-eksik-is-listesi | steps/faz-8/05-eksik-is-listesi.md | bekliyor |
+| 05a-eksik-is-api | steps/faz-8/05a-eksik-is-api.md | tamam |
+| 05b-eksik-is-ekranlari-kapanis | steps/faz-8/05b-eksik-is-ekranlari-kapanis.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05a-eksik-is-api — tamam (HASH)
+- Ne var: site `PunchItem`, `PunchEvent`, `PunchPhoto` (göç 0024); `punch.py` (`create_item`, `update_item`, `transition`, `add_photos`, `list_items`, `get_item`, `TRANSITIONS`); izinler `site.punch.write`, `site.punch.close`; hata `punch_transition`, `punch_note_required`, `punch_closed`, `photo_linked`; ara rapor docs/reports/2026-12-12-faz-8-ara-2.md
+- Sonraki adımın kullanacağı: `GET/POST /api/v1/site/punch` (süzgeç: project_id, status, party_id, location_id, overdue), `GET/PATCH /site/punch/{id}` (`PunchDetailOut`: item (code, overdue, can_edit, transitions), photos[{stage, photo}], events), `POST /site/punch/{id}/transition` {to, note, photo_ids}, `POST /site/punch/{id}/photos`
+- Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_punch.py
+- Karar: D-122
+- Açık/sorun: menü ve ekranlar 05b'de; eksik iş olayı yayımlanmıyor (bildirim Faz 12)
 
 ### 04b-ilerleme-ekranlari — tamam (565ef9f)
 - Ne var: web `modules/site` (`ProgressFields`: rapor formunda ilerleme satırları, miktar | yüzde, geri gidişte uyarı + gerekçe; `ReportDetail` ilerleme tablosu; `ProgressSummary` `/site/progress`; `widgets.tsx` `SiteProgress`; `progress.ts`: `useProgress`, `percentRatio`, `decimalInput`, `quantityPercent`); menü `site.menu.progress`, pano `site.progress` (tüm roller, order 58)
@@ -55,13 +63,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_progress.py tests/calc/test_progress.py
 - Karar: D-121
 - Açık/sorun: hatalar `progress_backwards`, `progress_no_plan`, `progress_parent_item` (i18n eklendi); iş kalemi yönetim ekranı yok (iş kalemleri içe aktarma/tohumdan)
-
-### 03b-gunluk-rapor-ekranlari — tamam (44da695)
-- Ne var: web `modules/site` (`ReportList`, `ReportForm`: `NewReport`/`ReportEdit`, ekip/makine satırları, "Önceki günden kopyala", kayıt `offlineQueue.send` ile; `ReportDetail`: belge başlığı, ekip/makine tabloları, günün fotoğrafları + `PhotoDialog`; `reports.ts`: `useReport`, `wholeNumber`, `WEATHER`); menü `site.menu.reports` `/site/reports`; e2e `site-reports.e2e.mjs` (telefon: rapor → onay → fotoğraflı gün)
-- Sonraki adımın kullanacağı: rapor formu deseni (satır dizileri `useForm` + `offlineQueue.send` JSON), `useReport`, `/site/reports/{id}` ayrıntısı (04 ilerleme girişi rapora bağlanabilir)
-- Çalıştır: cd apps/web && pnpm vitest run src/modules/site/reports.test.tsx
-- Karar: yok (D-119, D-120 uygulandı)
-- Açık/sorun: çevrimdışı oluşturulan rapor kuyruğa girince ayrıntıya değil listeye dönülür; e2e dosyaları ortak veritabanını paylaşır (site.e2e kendi etiketiyle sayar)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

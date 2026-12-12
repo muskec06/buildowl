@@ -276,3 +276,94 @@ class DailyReportFilter(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     status: Status | None = None
+
+
+# --- punch list --------------------------------------------------------------------------
+
+PunchStatus = Literal["open", "resolved", "closed"]
+PunchTitle = Annotated[str, Field(min_length=1, max_length=200)]
+PunchNote = Annotated[str, Field(max_length=500)]
+PhotoIds = Annotated[list[uuid.UUID], Field(max_length=10)]
+
+
+class _PunchFields(_Input):
+    description: LongText | None = None
+    location_id: uuid.UUID | None = None
+    work_item_id: uuid.UUID | None = None
+    party_id: uuid.UUID | None = None
+    due_date: date | None = None
+
+
+class PunchCreate(_PunchFields):
+    project_id: uuid.UUID
+    title: PunchTitle
+    photo_ids: PhotoIds = []
+
+
+class PunchUpdate(_PunchFields):
+    """PATCH an item that is not closed: fields sent change (null clears)."""
+
+    title: PunchTitle | None = None
+
+
+class PunchTransition(_Input):
+    """Move to `to`; sending back or reopening needs a note. `photo_ids` document the step
+    (e.g. the fix when resolving)."""
+
+    to: PunchStatus
+    note: PunchNote | None = None
+    photo_ids: PhotoIds = []
+
+
+class PunchPhotosIn(_Input):
+    photo_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=10)]
+
+
+class PunchFilter(BaseModel):
+    project_id: uuid.UUID
+    status: PunchStatus | None = None
+    party_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
+    overdue: bool = False
+
+
+class PunchOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    code: str
+    title: str
+    description: str | None
+    location_id: uuid.UUID | None
+    work_item_id: uuid.UUID | None
+    party_id: uuid.UUID | None
+    party_name: str | None
+    due_date: date | None
+    status: str
+    overdue: bool
+    photo_count: int
+    created_by: uuid.UUID | None
+    creator_name: str | None
+    created_at: datetime
+    updated_at: datetime
+    status_changed_at: datetime | None
+    can_edit: bool
+    transitions: list[str]
+
+
+class PunchPhotoOut(BaseModel):
+    stage: str
+    photo: PhotoOut
+
+
+class PunchEventOut(BaseModel):
+    from_status: str | None
+    to_status: str
+    note: str | None
+    actor_name: str | None
+    at: datetime
+
+
+class PunchDetailOut(BaseModel):
+    item: PunchOut
+    photos: list[PunchPhotoOut]
+    events: list[PunchEventOut]

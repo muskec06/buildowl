@@ -1410,6 +1410,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/punch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Punch */
+        get: operations["list_punch_api_v1_site_punch_get"];
+        put?: never;
+        /** Create Punch */
+        post: operations["create_punch_api_v1_site_punch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/punch/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Punch */
+        get: operations["get_punch_api_v1_site_punch__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Punch */
+        patch: operations["update_punch_api_v1_site_punch__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/site/punch/{item_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Punch Photos */
+        post: operations["add_punch_photos_api_v1_site_punch__item_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/punch/{item_id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition Punch */
+        post: operations["transition_punch_api_v1_site_punch__item_id__transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/reports": {
         parameters: {
             query?: never;
@@ -4166,6 +4236,158 @@ export interface components {
              */
             today: string;
             totals: components["schemas"]["TotalsOut"];
+        };
+        /** PunchCreate */
+        PunchCreate: {
+            /** Description */
+            description?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Party Id */
+            party_id?: string | null;
+            /**
+             * Photo Ids
+             * @default []
+             */
+            photo_ids: string[];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Work Item Id */
+            work_item_id?: string | null;
+        };
+        /** PunchDetailOut */
+        PunchDetailOut: {
+            /** Events */
+            events: components["schemas"]["PunchEventOut"][];
+            item: components["schemas"]["PunchOut"];
+            /** Photos */
+            photos: components["schemas"]["PunchPhotoOut"][];
+        };
+        /** PunchEventOut */
+        PunchEventOut: {
+            /** Actor Name */
+            actor_name: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** From Status */
+            from_status: string | null;
+            /** Note */
+            note: string | null;
+            /** To Status */
+            to_status: string;
+        };
+        /** PunchOut */
+        PunchOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Creator Name */
+            creator_name: string | null;
+            /** Description */
+            description: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location Id */
+            location_id: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Party Id */
+            party_id: string | null;
+            /** Party Name */
+            party_name: string | null;
+            /** Photo Count */
+            photo_count: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Status */
+            status: string;
+            /** Status Changed At */
+            status_changed_at: string | null;
+            /** Title */
+            title: string;
+            /** Transitions */
+            transitions: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Work Item Id */
+            work_item_id: string | null;
+        };
+        /** PunchPhotoOut */
+        PunchPhotoOut: {
+            photo: components["schemas"]["PhotoOut"];
+            /** Stage */
+            stage: string;
+        };
+        /** PunchPhotosIn */
+        PunchPhotosIn: {
+            /** Photo Ids */
+            photo_ids: string[];
+        };
+        /**
+         * PunchTransition
+         * @description Move to `to`; sending back or reopening needs a note. `photo_ids` document the step
+         *     (e.g. the fix when resolving).
+         */
+        PunchTransition: {
+            /** Note */
+            note?: string | null;
+            /**
+             * Photo Ids
+             * @default []
+             */
+            photo_ids: string[];
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "open" | "resolved" | "closed";
+        };
+        /**
+         * PunchUpdate
+         * @description PATCH an item that is not closed: fields sent change (null clears).
+         */
+        PunchUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Party Id */
+            party_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Work Item Id */
+            work_item_id?: string | null;
         };
         /** QuoteCreate */
         QuoteCreate: {
@@ -8122,6 +8344,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgressSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_punch_api_v1_site_punch_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                status?: ("open" | "resolved" | "closed") | null;
+                party_id?: string | null;
+                location_id?: string | null;
+                overdue?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_punch_api_v1_site_punch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PunchCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_punch_api_v1_site_punch__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_punch_api_v1_site_punch__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PunchUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_punch_photos_api_v1_site_punch__item_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PunchPhotosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_punch_api_v1_site_punch__item_id__transition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PunchTransition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchDetailOut"];
                 };
             };
             /** @description Validation Error */

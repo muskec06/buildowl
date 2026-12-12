@@ -25,6 +25,9 @@ MANIFEST = Manifest(
         Permission("site.photo.manage", roles=("editor", "admin")),
         Permission("site.daily_report.write", roles=("site", "editor", "admin")),
         Permission("site.daily_report.approve", roles=("approver", "admin")),
+        # Punch list: record and report fixes / check, close, send back and reopen.
+        Permission("site.punch.write", roles=("site", "editor", "admin")),
+        Permission("site.punch.close", roles=("editor", "approver", "admin")),
     ),
     document_types=(
         DocumentType(

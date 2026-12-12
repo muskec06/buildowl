@@ -152,3 +152,70 @@ class ProgressEntry(OrgScoped, Base):
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
     percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     reason: Mapped[str | None] = mapped_column(String(300))
+
+
+PUNCH_STATUSES = ("open", "resolved", "closed")
+
+
+class PunchItem(OrgScoped, Base):
+    """A defect or unfinished job on site (punch list) with the firm responsible for it.
+
+    Status: open → resolved (the firm says it is fixed) → closed (checked); a resolved item
+    can be sent back and a closed one reopened. `seq` numbers items per project (EI-0001)."""
+
+    __tablename__ = "site_punch_item"
+    __table_args__ = (
+        UniqueConstraint("project_id", "seq"),
+        Index("ix_site_punch_item_project_status", "project_id", "status"),
+        CheckConstraint("status IN ('open','resolved','closed')", name="status_known"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_project.id", ondelete="RESTRICT")
+    )
+    seq: Mapped[int] = mapped_column()
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    location_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_location.id", ondelete="RESTRICT")
+    )
+    work_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_work_item.id", ondelete="RESTRICT")
+    )
+    party_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("core_party.id", ondelete="RESTRICT"), index=True
+    )
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="open", server_default="open")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PunchEvent(OrgScoped, Base):
+    """One step of a punch item's history: created or moved between statuses, with a note."""
+
+    __tablename__ = "site_punch_event"
+
+    punch_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_punch_item.id", ondelete="CASCADE"), index=True
+    )
+    from_status: Mapped[str | None] = mapped_column(String(16))
+    to_status: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(String(500))
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class PunchPhoto(OrgScoped, Base):
+    """A site photo attached to a punch item; `stage` is the status it documents (the defect
+    when open, the fix when resolved). A linked photo cannot be deleted."""
+
+    __tablename__ = "site_punch_photo"
+    __table_args__ = (UniqueConstraint("punch_item_id", "photo_id"),)
+
+    punch_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_punch_item.id", ondelete="CASCADE"), index=True
+    )
+    photo_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_photo.id", ondelete="RESTRICT"), index=True
+    )
+    stage: Mapped[str] = mapped_column(String(16))

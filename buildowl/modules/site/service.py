@@ -44,7 +44,7 @@ from buildowl.core.models import (
 )
 from buildowl.core.modules import enabled_modules
 from buildowl.core.storage import ObjectStore
-from buildowl.modules.site import events, progress
+from buildowl.modules.site import events, progress, punch
 from buildowl.modules.site.models import DailyCrew, DailyEquipment, DailyReport, SitePhoto
 from buildowl.modules.site.progress import InvalidReference
 from buildowl.modules.site.schemas import (
@@ -70,6 +70,12 @@ EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 REPORT_DOC = "site.daily_report"
 REPORT_WRITE = "site.daily_report.write"
+
+
+class PhotoLinked(Conflict):
+    """The photo documents a punch item: it stays."""
+
+    code = "photo_linked"
 
 
 class ReportExists(Conflict):
@@ -298,6 +304,8 @@ async def delete_photo(
 ) -> list[str]:
     """Delete the photo and its file. Returns object keys to purge after commit."""
     photo = await _editable(session, ctx, photo_id)
+    if await punch.photo_linked(session, photo.id):
+        raise PhotoLinked(str(photo.id))
     keys: list[str] = []
     if photo.attachment_id is not None:
         keys = await files.delete(session, ctx, photo.attachment_id, by_owner=True)

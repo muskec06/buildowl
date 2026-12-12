@@ -34,7 +34,7 @@ from buildowl.core.api.files import StoreDep
 from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
 from buildowl.core.filetypes import UnsupportedFile
-from buildowl.modules.site import service
+from buildowl.modules.site import punch, service
 from buildowl.modules.site.progress import EntryRow
 from buildowl.modules.site.schemas import (
     CrewOut,
@@ -51,6 +51,15 @@ from buildowl.modules.site.schemas import (
     ProgressItemOut,
     ProgressOut,
     ProgressSummaryOut,
+    PunchCreate,
+    PunchDetailOut,
+    PunchEventOut,
+    PunchFilter,
+    PunchOut,
+    PunchPhotoOut,
+    PunchPhotosIn,
+    PunchTransition,
+    PunchUpdate,
 )
 
 router = APIRouter(prefix="/api/v1/site", tags=["site"])
@@ -255,3 +264,80 @@ async def progress_summary(
             for r in result.items
         ],
     )  # fmt: skip
+
+
+# --- punch list --------------------------------------------------------------------------
+
+
+def _punch_out(ctx: ServiceContext, row: punch.PunchRow) -> PunchOut:
+    i = row.item
+    return PunchOut(
+        id=i.id, project_id=i.project_id, code=punch.code(i), title=i.title,
+        description=i.description, location_id=i.location_id, work_item_id=i.work_item_id,
+        party_id=i.party_id, party_name=row.party_name, due_date=i.due_date, status=i.status,
+        overdue=row.overdue, photo_count=row.photo_count, created_by=i.created_by,
+        creator_name=row.creator_name, created_at=i.created_at, updated_at=i.updated_at,
+        status_changed_at=i.status_changed_at, can_edit=punch.can_edit(ctx, i),
+        transitions=punch.transitions(ctx, i),
+    )  # fmt: skip
+
+
+async def _punch_detail(
+    session: SessionDep, ctx: ServiceContext, item_id: uuid.UUID
+) -> PunchDetailOut:
+    row, photos, events = await punch.get_item(session, ctx, item_id)
+    return PunchDetailOut(
+        item=_punch_out(ctx, row),
+        photos=[PunchPhotoOut(stage=stage,
+                              photo=_out(ctx, await service.get_photo(session, ctx, pid)))
+                for stage, pid in photos],
+        events=[PunchEventOut(from_status=e.from_status, to_status=e.to_status, note=e.note,
+                              actor_name=name, at=e.created_at) for e, name in events],
+    )  # fmt: skip
+
+
+@router.get("/punch")
+async def list_punch(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[PunchFilter, Query()]
+) -> list[PunchOut]:
+    return [_punch_out(ctx, r) for r in await punch.list_items(session, ctx, filters)]
+
+
+@router.post("/punch", status_code=status.HTTP_201_CREATED)
+async def create_punch(
+    data: PunchCreate, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> PunchDetailOut:
+    item = await punch.create_item(session, ctx, data)
+    return await idem.remember(201, await _punch_detail(session, ctx, item.id))
+
+
+@router.get("/punch/{item_id}")
+async def get_punch(item_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> PunchDetailOut:
+    return await _punch_detail(session, ctx, item_id)
+
+
+@router.patch("/punch/{item_id}")
+async def update_punch(
+    item_id: uuid.UUID, data: PunchUpdate, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> PunchDetailOut:  # fmt: skip
+    await punch.update_item(session, ctx, item_id, data)
+    return await idem.remember(200, await _punch_detail(session, ctx, item_id))
+
+
+@router.post("/punch/{item_id}/transition")
+async def transition_punch(
+    item_id: uuid.UUID, data: PunchTransition, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> PunchDetailOut:  # fmt: skip
+    await punch.transition(session, ctx, item_id, data)
+    return await idem.remember(200, await _punch_detail(session, ctx, item_id))
+
+
+@router.post("/punch/{item_id}/photos")
+async def add_punch_photos(
+    item_id: uuid.UUID, data: PunchPhotosIn, session: SessionDep, ctx: ContextDep,
+    idem: IdempotencyDep,
+) -> PunchDetailOut:  # fmt: skip
+    await punch.add_photos(session, ctx, item_id, data.photo_ids)
+    return await idem.remember(200, await _punch_detail(session, ctx, item_id))
