@@ -1,0 +1,99 @@
+// Site photos on a phone: take/choose photos (one large, shrunk by the client) → gallery →
+// large view, tag edit → filter by tag. Runs after procurement.e2e.mjs (alphabetical).
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("playwright");
+
+const base = process.env.E2E_URL ?? "http://127.0.0.1:4173";
+const browser = await chromium.launch();
+const errors = [];
+
+function check(cond, message) {
+  if (!cond) throw new Error(`e2e: ${message}`);
+  console.log(`ok - ${message}`);
+}
+
+async function jpeg(page, width, height, color) {
+  const data = await page.evaluate(
+    ([w, h, c]) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(w / 4, h / 4, w / 2, h / 2);
+      return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+    },
+    [width, height, color],
+  );
+  return Buffer.from(data, "base64");
+}
+
+let page;
+try {
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "tr-TR" });
+  page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${base}/site/photos`);
+  await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
+  await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("heading", { name: "Şantiye fotoğrafları" }).waitFor();
+  check(true, "gallery opens on a phone");
+  await page.getByRole("button", { name: "Menüyü aç" }).click();
+  await page.getByRole("navigation", { name: "Menü" }).getByRole("link", { name: "Şantiye fotoğrafları" }).click();
+  await page.getByRole("navigation", { name: "Menü" }).waitFor({ state: "hidden" });
+  check(true, "menu drawer opens and closes on a phone");
+
+  await page.getByRole("button", { name: "Fotoğraf yükle" }).click();
+  await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
+  await page.getByLabel(/Etiketler/).fill("e2e-beton");
+  const small = await jpeg(page, 800, 600, "#c0392b");
+  const large = await jpeg(page, 3000, 2000, "#2980b9");
+  const posts = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/v1/site/photos") && r.method() === "POST") posts.push(r.postDataBuffer()?.length ?? 0);
+  });
+  await page.getByLabel("Galeriden seç").setInputFiles([
+    { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: small },
+    { name: "IMG_0002.jpg", mimeType: "image/jpeg", buffer: large },
+  ]);
+  await page.getByText("Yüklendi").nth(1).waitFor();
+  check(posts.length === 2, "two photos uploaded");
+  await page.getByLabel("Galeriden seç").setInputFiles([{ name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: small }]);
+  await page.getByText("Zaten yüklenmiş").waitFor();
+  check(true, "same photo again is recognised");
+
+  await page.getByRole("button", { name: "Galeriye git" }).click();
+  const grid = page.getByRole("list", { name: "Şantiye fotoğrafları" });
+  await grid.getByRole("img").nth(1).waitFor();
+  check((await grid.getByRole("img").count()) === 2, "gallery shows both photos with thumbnails");
+  const loaded = await grid.getByRole("img").first().evaluate((img) => img.complete && img.naturalWidth > 0);
+  check(loaded, "thumbnail image loads");
+
+  await grid.getByRole("button").first().click();
+  const dialog = page.getByRole("dialog");
+  const full = dialog.getByRole("img");
+  await full.waitFor();
+  const width = await full.evaluate((img) => new Promise((ok) => (img.complete ? ok(img.naturalWidth) : (img.onload = () => ok(img.naturalWidth)))));
+  check(width <= 2048, `client shrinks large photos (width ${width})`);
+  await dialog.getByLabel("Etiketler").fill("e2e-beton, döşeme");
+  await dialog.getByRole("button", { name: "Kaydet" }).click();
+  await dialog.waitFor({ state: "detached" });
+  check(true, "tags edited");
+
+  await page.getByLabel("Etiket", { exact: true }).fill("döşeme");
+  await page.waitForResponse((r) => r.url().includes("/api/v1/site/photos?") && r.url().includes("tag=d"));
+  await grid.getByText(/döşeme/).waitFor();
+  check((await grid.getByRole("img").count()) === 1, "gallery filters by tag");
+  await page.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-gallery.png` });
+  check(errors.length === 0, `no page errors (${errors.join("; ")})`);
+} catch (error) {
+  await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-failure.png` }).catch(() => {});
+  throw error;
+} finally {
+  await browser.close();
+}

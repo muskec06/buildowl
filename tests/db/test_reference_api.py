@@ -7,7 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.core.models import AuditLog, CostCode, Party
+from buildowl.core.models import AuditLog, CostCode, Location, Party, Project, WorkItem
 from tests.db.fixtures import login
 
 pytestmark = pytest.mark.db
@@ -73,3 +73,32 @@ async def test_party_card_write(
     await login(api, "pm@example.com")  # project role only: names, not the card
     assert (await api.get(f"/api/v1/parties/{pid}")).status_code == 403
     assert (await api.post("/api/v1/parties", json={"name": "Y"})).status_code == 403
+
+
+async def test_project_locations_and_work_items(
+    api: AsyncClient, session: AsyncSession, actors: dict[str, Any]
+) -> None:
+    project = actors["project"]
+    org_id = project.org_id
+    block = Location(org_id=org_id, project_id=project.id, code="B", name="Örnek Blok")
+    other = Project(org_id=org_id, code="P-X", name="Örnek başka proje")
+    session.add_all([block, other])
+    await session.flush()
+    session.add_all([
+        Location(org_id=org_id, project_id=project.id, parent_id=block.id, code="B.1",
+                 name="Kat 1"),
+        WorkItem(org_id=org_id, project_id=project.id, code="1", name="Örnek kalıp", unit="m2"),
+    ])  # fmt: skip
+    await session.flush()
+
+    await login(api, "pm@example.com")  # role on the project only
+    base = f"/api/v1/projects/{project.id}"
+    locations = (await api.get(f"{base}/locations")).json()
+    assert [(loc["code"], loc["parent_id"]) for loc in locations] == [
+        ("B", None), ("B.1", str(block.id)),
+    ]  # fmt: skip
+    items = (await api.get(f"{base}/work-items")).json()
+    assert [(i["code"], i["unit"]) for i in items] == [("1", "m2")]
+    assert (await api.get(f"/api/v1/projects/{other.id}/locations")).status_code == 404
+    await login(api, "admin@example.com")
+    assert (await api.get(f"/api/v1/projects/{other.id}/work-items")).json() == []

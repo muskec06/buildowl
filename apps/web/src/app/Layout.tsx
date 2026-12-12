@@ -1,4 +1,5 @@
-import { FileSignature, Inbox, LayoutDashboard, LogOut, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { Camera, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { usePendingApprovals, useLogout, type Me, type Shell } from "@/api/hooks";
@@ -9,7 +10,11 @@ import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
 import { useProject } from "./project";
 
-const ICONS: Record<string, LucideIcon> = { "contract.menu": FileSignature, "contract.menu.claims": ReceiptText };
+const ICONS: Record<string, LucideIcon> = {
+  "contract.menu": FileSignature,
+  "contract.menu.claims": ReceiptText,
+  "site.menu": Camera,
+};
 
 function NavItem({
   to,
@@ -62,6 +67,11 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const logout = useLogout();
   const { pathname } = useLocation();
   const pending = usePendingApprovals();
+  // Below md the menu is a drawer over the page (phones on site), open for the page it was
+  // opened on: navigating elsewhere closes it.
+  const [menuAt, setMenuAt] = useState<string | null>(null);
+  const menuOpen = menuAt === pathname;
+  const setMenuOpen = (open: boolean) => setMenuAt(open ? pathname : null);
   const activeMenu = bestMatch(
     shell.menu.map((m) => m.path),
     pathname,
@@ -79,7 +89,15 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
 
   return (
     <div className="flex h-full">
-      <nav aria-label={t("shell.menu")} className="flex w-60 shrink-0 flex-col gap-1 border-r border-border bg-surface p-3">
+      {menuOpen && <div aria-hidden className="fixed inset-0 z-20 bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} />}
+      <nav
+        aria-label={t("shell.menu")}
+        onClick={(e) => (e.target as HTMLElement).closest("a") && setMenuOpen(false)}
+        className={cn(
+          "fixed inset-y-0 left-0 z-30 w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface p-3 md:static md:flex",
+          menuOpen ? "flex" : "hidden",
+        )}
+      >
         <p className="px-2.5 pb-3 text-base font-semibold text-brand">{t("app.name")}</p>
         <div className="pb-3">
           <Select
@@ -100,7 +118,16 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:gap-3 sm:px-4">
+          <button
+            type="button"
+            aria-label={t("shell.menu.open")}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="rounded-md p-2 text-fg-muted hover:bg-muted hover:text-fg md:hidden"
+          >
+            <Menu className="size-5" aria-hidden />
+          </button>
           <CommandPalette commands={commands} />
           <div className="ml-auto flex items-center gap-1">
             <button
@@ -112,11 +139,11 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
               {theme === "light" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
             </button>
             <NotificationBell />
-            <span className="px-2 text-sm text-fg" aria-label={t("shell.user")}>
+            <span className="hidden px-2 text-sm text-fg sm:inline" aria-label={t("shell.user")}>
               {me.display_name}
             </span>
-            <Button variant="ghost" size="sm" icon={<LogOut className="size-4" aria-hidden />} onClick={() => logout.mutate()}>
-              {t("shell.logout")}
+            <Button variant="ghost" size="sm" aria-label={t("shell.logout")} icon={<LogOut className="size-4" aria-hidden />} onClick={() => logout.mutate()}>
+              <span className="hidden sm:inline">{t("shell.logout")}</span>
             </Button>
           </div>
         </header>

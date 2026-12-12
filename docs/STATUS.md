@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/01b-fotograf-ekranlari (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/02-cevrimdisi-kuyruk (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-11-faz-7-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11)
 
@@ -32,13 +32,20 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Dosya | Durum |
 | --- | --- | --- |
 | 01a-fotograf-api | steps/faz-8/01a-fotograf-api.md | tamam |
-| 01b-fotograf-ekranlari | steps/faz-8/01b-fotograf-ekranlari.md | bekliyor |
+| 01b-fotograf-ekranlari | steps/faz-8/01b-fotograf-ekranlari.md | tamam |
 | 02-cevrimdisi-kuyruk | steps/faz-8/02-cevrimdisi-kuyruk.md | bekliyor |
 | 03-gunluk-rapor | steps/faz-8/03-gunluk-rapor.md | bekliyor |
 | 04-ilerleme-girisi | steps/faz-8/04-ilerleme-girisi.md | bekliyor |
 | 05-eksik-is-listesi | steps/faz-8/05-eksik-is-listesi.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01b-fotograf-ekranlari — tamam (HASH)
+- Ne var: web `modules/site` (`Gallery`: süzgeç tarih/konum/iş kalemi/etiket, imleçli; `PhotoDialog`: büyük görünüm, düzelt/sil; `Upload`: kamera + çoklu seçim, kuyruk durumu; `parts.ts`: `shrinkImage`, `uploadPhoto`, `useLocations`, `useWorkItems`); design `ImageGrid`, `ImageView`, `FileButton`; menü `site.menu` `/site/photos`; core `GET /api/v1/projects/{id}/locations|work-items`; duyarlı kabuk (çekmece menü); e2e `site.e2e.mjs` (Pixel 7)
+- Sonraki adımın kullanacağı: `uploadPhoto(file, meta, key)` (02 çevrimdışı kuyruk bunu sıraya alır), `useLocations`/`useWorkItems`, `FileButton`
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/site
+- Karar: D-118
+- Açık/sorun: konum/iş kalemi tanımlama ekranı yok (yalnız okuma); EXIF'siz küçültülen fotoğrafta çekim zamanı `lastModified`
 
 ### 01a-fotograf-api — tamam (4b3765c)
 - Ne var: modül `site` (izinler `site.read`, `site.photo.upload`, `site.photo.manage`); `SitePhoto` (göç 0021; `source_sha256` ile tekrar yükleme aynı kaydı döner); service `upload_photo`, `list_photos`, `get_photo`, `update_photo`, `delete_photo`, `photo_owner`; core: `filetypes.stamp_jpeg`/`image_taken_at`, `Attachable.managed` + `files.delete(by_owner=)`, çok parçalı formda `Idempotency-Key`
@@ -52,12 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Sonraki adımın kullanacağı: `new-module site`; core dosya/ek (`core/files.py`, `storage.py`, D-109); e2e kalıbı `submitAndApproveElsewhere` (hazırlayan ile onaylayan farklı oturum)
 - Çalıştır: bash scripts/e2e.sh
 - Açık/sorun: pilot kurulum bilgileri ve vitrin onayı (D-085) kullanıcıdan bekleniyor
-
-### 04a-maliyet-ekranlari — tamam (076b5ac)
-- Ne var: menü "Maliyet" `/cost` (order 27), "Giderler" `/cost/expenses` (28); web `modules/cost`: `Summary` (`useProjectCost`; Stat kutuları, gider türü ağacı, gider türü yok/toplam satırı, taahhütler tablosu), `BudgetList`, `BudgetForm` (`NewBudget` güncel bütçeden revizyon, `BudgetEdit`, `useBudget`, `useCurrentBudget`; tüm gider türleri tutar tablosu), `BudgetDetail` (ağaç toplamları), `ExpenseList`, `ExpenseForm` (`NewExpense`, `ExpenseEdit`, `useExpense`), `ExpenseDetail`, `parts` (`treeOrder`, `useCodeTree`, `indent`, `VAT_RATES`); i18n `cost.*`, `budget.*`, `expense.*`; `cost.test.tsx`
-- Sonraki adımın kullanacağı: `useProjectCost(projectId)`, i18n `cost.figure.*`; özet ekranına "Excel indir" (04b)
-- Çalıştır: cd apps/web && pnpm test -- cost
-- Açık/sorun: 04 ikiye bölündü (pano/Excel/e2e/kapanış 04b); ekranlar gerçek tarayıcıda e2e ile 04b'de doğrulanacak
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

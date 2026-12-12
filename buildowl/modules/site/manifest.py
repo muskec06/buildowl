@@ -1,6 +1,6 @@
 """site module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import Attachable, Manifest, Permission
+from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission
 
 MANIFEST = Manifest(
     name="site",
@@ -15,6 +15,7 @@ MANIFEST = Manifest(
         # Edit or delete anyone's photo; uploaders always manage their own.
         Permission("site.photo.manage", roles=("editor", "admin")),
     ),
+    menu=(MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),),
     attachables=(
         Attachable(
             "site.photo",

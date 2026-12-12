@@ -15,6 +15,8 @@ import {
   DialogClose,
   EmptyState,
   Field,
+  FileButton,
+  ImageGrid,
   Input,
   MoneyInput,
   MoneyText,
@@ -395,6 +397,15 @@ export function Showcase() {
       <Section title={t("showcase.doc")}>
         <Card>
           <SampleDocumentHeader />
+        </Card>
+      </Section>
+
+      <Section title={t("showcase.media")}>
+        <Card actions={<FileButton size="sm" variant="secondary" accept="image/*" multiple onFiles={() => {}}>{t("showcase.media.pick")}</FileButton>}>
+          <ImageGrid
+            label={t("showcase.media")}
+            items={["1", "2", "3", "4"].map((id) => ({ id, alt: `${t("showcase.media")} ${id}`, caption: `12.12.2026 · B${id}` }))}
+          />
         </Card>
       </Section>
 

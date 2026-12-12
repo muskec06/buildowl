@@ -58,7 +58,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
       >
         <Search className="size-4" aria-hidden />
         <span className="flex-1 text-left">{t("shell.search")}</span>
-        <kbd className="rounded-sm border border-border px-1.5 font-mono text-[11px]">{t("shell.search.hint")}</kbd>
+        <kbd className="hidden rounded-sm border border-border px-1.5 sm:inline font-mono text-[11px]">{t("shell.search.hint")}</kbd>
       </button>
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())} title={t("shell.search")}>
         <input

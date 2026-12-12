@@ -25,7 +25,7 @@ async def test_shell_menu_and_projects(
     shell = (await api.get("/api/v1/shell")).json()
     assert [m["path"] for m in shell["menu"]] == [
         "/contract", "/contract/claims", "/finance", "/finance/cheques", "/procurement",
-        "/procurement/orders", "/cost", "/cost/expenses", "/supplier",
+        "/procurement/orders", "/cost", "/cost/expenses", "/supplier", "/site/photos",
     ]  # fmt: skip
     assert {p["code"] for p in shell["projects"]} == {project.code, "P999"}
     assert {"contract.claim", "contract.contract"} <= {t["code"] for t in shell["document_types"]}
@@ -45,8 +45,8 @@ async def test_shell_menu_and_projects(
                       password="uzun-ve-guclu-parola", org_roles=("site",))  # fmt: skip
     await login(api, "site@example.com")
     menu = (await api.get("/api/v1/shell")).json()["menu"]
-    # site staff ask for material and receive goods
-    assert [m["path"] for m in menu] == ["/procurement", "/procurement/orders"]
+    # site staff ask for material, receive goods and upload photos
+    assert [m["path"] for m in menu] == ["/procurement", "/procurement/orders", "/site/photos"]
 
 
 async def test_shell_widgets_role_default(

@@ -12,6 +12,7 @@ export const MODULE_SCREENS: Record<string, LazyExoticComponent<ComponentType>> 
   cost: lazy(() => import("./cost/routes")),
   finance: lazy(() => import("./finance/routes")),
   procurement: lazy(() => import("./procurement/routes")),
+  site: lazy(() => import("./site/routes")),
   supplier: lazy(() => import("./supplier/routes")),
 };
 
