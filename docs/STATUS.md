@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05b-kapanis-ekranlari-faz-sonu — tamam (HASH)
+### 05b-kapanis-ekranlari-faz-sonu — tamam (4924edb)
 - Ne var: web `modules/contract/closeout.tsx` (`CloseoutSection`, `CloseoutDialog`, `FinalAccountFigures`, `useCloseout`, `useRefreshCloseout`), `CloseoutRecord.tsx` (`/contract/closeout/:entityId`, belge başlığı + gönder); `GET /contract/closeout-records/{entity_id}`; web_path üç türde; e2e `contract-closeout.e2e.mjs`; Faz 9 raporu, Faz 10 adım dosyaları
 - Sonraki adımın kullanacağı: `core/auth/provider.py` (`AuthProvider`), giriş ekranı; e2e kullanıcıları scripts/e2e.sh
 - Çalıştır: bash scripts/e2e.sh

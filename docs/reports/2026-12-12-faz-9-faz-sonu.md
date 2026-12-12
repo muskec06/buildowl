@@ -13,7 +13,7 @@
 - 03 planlanan-gerçekleşen (0cd6e0f): S eğrisi, şantiye ilerlemesinden gerçekleşen, gecikme uyarısı
 - 04a/04b iş planı içe aktarma (009ab12, f9749f0): MS Project XML önizleme + tekrar aktarılabilir uygulama
 - 05a kapanış API (52040a9): ek iş emri (EKI), teminat iadesi (TIA, ödenebilir), kesin hesap (KHS)
-- 05b kapanış ekranları (HASH): sözleşme sayfasında "Kapanış", belge sayfaları, onay kutusu bağlantıları
+- 05b kapanış ekranları (4924edb): sözleşme sayfasında "Kapanış", belge sayfaları, onay kutusu bağlantıları
 
 ## Kalite
 - Testler: pytest 308/308 (slow hariç); altın test (v2 Excel toplamları): geçti
