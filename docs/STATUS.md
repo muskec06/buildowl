@@ -40,7 +40,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 01b-aktiviteler — tamam (HASH)
+### 01b-aktiviteler — tamam (579b237)
 - Ne var: calc `schedule.py` (`Calendar` iş günü + tatil + cumartesi, `schedule` ileri/geri hesap, `topological_order`, `CycleError`); modül `schedule` (göç 0025: `schedule_plan`, `schedule_activity`, `schedule_dependency`); `service.py` her yazmada projeyi yeniden hesaplar; hata `schedule_cycle`, `schedule_duplicate_dependency`, `schedule_actual_dates`
 - Sonraki adımın kullanacağı: `GET /api/v1/schedule/plan?project_id=` (`PlanOut`: takvim, finish_date, can_write, activities[planned/baseline/actual, total_float, critical], dependencies), `PUT /schedule/plan`, `POST /schedule/plan/baseline?project_id=`, `POST/PATCH/DELETE /schedule/activities`, `POST/DELETE /schedule/dependencies`
 - Çalıştır: uv run pytest -q tests/calc/test_schedule.py buildowl/modules/schedule
