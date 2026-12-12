@@ -11,6 +11,7 @@ import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
 import { Dashboard } from "./dashboard/Dashboard";
+import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
@@ -50,6 +51,7 @@ function routes(me: Me, shell: Shell) {
           };
         }),
         { path: "approvals", element: <ApprovalsInbox /> },
+        { path: "structure", element: <ProjectStructure /> },
         { path: "vitrin", element: <Showcase /> },
         { path: "*", element: <Coming /> },
       ],

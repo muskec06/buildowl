@@ -22,16 +22,6 @@ BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_
 BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_APPROVER" --name "E2E Onaycı" \
   >>"$LOG/user.log" 2>&1
 
-# Fictional work items for the progress scenario (no API manages work items yet).
-PGPASSWORD=buildowl psql -q -h localhost -U buildowl -d "$DB" -v ON_ERROR_STOP=1 >"$LOG/work-items.log" 2>&1 <<'SQL'
-INSERT INTO core_work_item (id, org_id, project_id, code, name, unit, quantity, weight)
-SELECT gen_random_uuid(), p.org_id, p.id, w.code, w.name, w.unit, w.quantity, w.weight
-FROM core_project p,
-  (VALUES ('E2E.1', 'Örnek kalıp işleri', 'm2', 200::numeric, 0.6::numeric),
-          ('E2E.2', 'Örnek demir işleri', NULL, NULL, 0.4)) AS w(code, name, unit, quantity, weight)
-WHERE p.code = 'P001';
-SQL
-
 (cd apps/web && pnpm build >"$LOG/build.log" 2>&1)
 
 pids=()

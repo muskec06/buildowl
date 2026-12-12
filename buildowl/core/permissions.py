@@ -35,6 +35,7 @@ FILES_WRITE = "core.files.write"
 APPROVALS_MANAGE = "core.approvals.manage"
 PARTIES_READ = "core.parties.read"
 PARTIES_WRITE = "core.parties.write"
+STRUCTURE_WRITE = "core.structure.write"
 CORE_PERMISSIONS: tuple[Permission, ...] = (
     # Monetary fields (contract price, payments ...) are hidden without it (site role).
     Permission(
@@ -53,6 +54,8 @@ CORE_PERMISSIONS: tuple[Permission, ...] = (
         PARTIES_READ, roles=("viewer", "editor", "approver", "finance", "purchasing", "admin")
     ),
     Permission(PARTIES_WRITE, roles=("editor", "finance", "purchasing", "admin")),
+    # A project's places (block / floor) and work items (codes, plan quantity, weight).
+    Permission(STRUCTURE_WRITE, roles=("editor", "admin")),
 )
 
 

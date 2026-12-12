@@ -29,7 +29,27 @@ async function login(email, path) {
 
 let page;
 try {
-  page = await login(process.env.E2E_EMAIL, "/site/photos/upload");
+  // Work items of the progress scenario, entered on the project structure screen.
+  page = await login(process.env.E2E_EMAIL, "/structure");
+  await page.getByRole("heading", { name: "Proje yapısı" }).waitFor();
+  for (const [code, name, unit, quantity, weight] of [
+    ["E2E.1", "Örnek kalıp işleri", "m2", "200", "0,6"],
+    ["E2E.2", "Örnek demir işleri", "", "", "0,4"],
+  ]) {
+    await page.getByRole("button", { name: "İş kalemi ekle" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Kod").fill(code);
+    await dialog.getByLabel("Ad", { exact: true }).fill(name);
+    if (unit) await dialog.getByLabel(/Birim/).fill(unit);
+    if (quantity) await dialog.getByLabel(/Plan miktarı/).fill(quantity);
+    await dialog.getByLabel(/Ağırlık/).fill(weight);
+    await dialog.getByRole("button", { name: "Kaydet" }).click();
+    await dialog.waitFor({ state: "detached" });
+    await page.getByRole("table", { name: "İş kalemleri" }).getByText(name).waitFor();
+  }
+  check(true, "work items entered on the project structure screen");
+
+  await page.goto(`${base}/site/photos/upload`);
   await page.getByRole("heading", { name: "Fotoğraf yükle" }).waitFor();
   const photo = await page.evaluate(() => {
     const canvas = document.createElement("canvas");

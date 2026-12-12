@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/01-aktiviteler (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-9/01b-aktiviteler (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-12-faz-8-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12)
 
@@ -31,13 +31,21 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-aktiviteler | steps/faz-9/01-aktiviteler.md | bekliyor |
+| 01a-proje-yapisi | steps/faz-9/01a-proje-yapisi.md | tamam |
+| 01b-aktiviteler | steps/faz-9/01b-aktiviteler.md | bekliyor |
 | 02-gantt | steps/faz-9/02-gantt.md | bekliyor |
 | 03-planlanan-gerceklesen | steps/faz-9/03-planlanan-gerceklesen.md | bekliyor |
 | 04-is-plani-ice-aktarma | steps/faz-9/04-is-plani-ice-aktarma.md | bekliyor |
 | 05-ek-is-teminat-iadesi-kesin-hesap | steps/faz-9/05-ek-is-teminat-iadesi-kesin-hesap.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01a-proje-yapisi — tamam (HASH)
+- Ne var: core `structure.py` (`create/update/delete_location`, `create/update/delete_work_item`; hata `duplicate_code`, `invalid_parent`, `in_use`, `invalid_reference`), izin `core.structure.write`; uçlar `POST /projects/{id}/locations|work-items`, `PATCH/DELETE /locations/{id}`, `/work-items/{id}`; `WorkItemOut` artık quantity, weight, cost_code_id, location_id; web `app/structure/ProjectStructure.tsx` (`/structure`, `treeRows`); e2e iş kalemlerini ekrandan girer (e2e.sh psql kalktı)
+- Sonraki adımın kullanacağı: `GET /api/v1/projects/{id}/work-items` (aktivite → iş kalemi bağı), `structure.InUse` deseni (RESTRICT → `in_use`)
+- Çalıştır: uv run pytest -q tests/db/test_structure_api.py
+- Karar: D-123
+- Açık/sorun: mevcut kurulumlarda yeni izin için `uv run buildowl seed` yeniden çalıştırılmalı (tekrar çalıştırılabilir)
 
 ### 05b-eksik-is-ekranlari-kapanis — tamam (9a958ca)
 - Ne var: web `modules/site` (`PunchList` süzgeçli liste, `PunchForm`: `NewPunch` (`?photo=` ile fotoğraftan, kamera ile ek fotoğraf; kayıt `offlineQueue.send`), `PunchEdit`, `PunchDetail`: fotoğraflar (aşama), geçiş düğmeleri + not + düzeltme fotoğrafı, geçmiş; `punch.ts`); `PhotoDialog`'da "Eksik iş aç"; menü `site.menu.punch`; e2e site.e2e eksik iş aç → giderildi → kapat; Faz 8 raporu, Faz 9 adım dosyaları
@@ -52,13 +60,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_punch.py
 - Karar: D-122
 - Açık/sorun: menü ve ekranlar 05b'de; eksik iş olayı yayımlanmıyor (bildirim Faz 12)
-
-### 04b-ilerleme-ekranlari — tamam (565ef9f)
-- Ne var: web `modules/site` (`ProgressFields`: rapor formunda ilerleme satırları, miktar | yüzde, geri gidişte uyarı + gerekçe; `ReportDetail` ilerleme tablosu; `ProgressSummary` `/site/progress`; `widgets.tsx` `SiteProgress`; `progress.ts`: `useProgress`, `percentRatio`, `decimalInput`, `quantityPercent`); menü `site.menu.progress`, pano `site.progress` (tüm roller, order 58)
-- Sonraki adımın kullanacağı: satır dizisi deseni (`ProgressFields`), `useProgress(projectId)`; e2e.sh örnek iş kalemleri (E2E.1, E2E.2) psql ile ekler
-- Çalıştır: cd apps/web && pnpm vitest run src/modules/site/progress.test.tsx
-- Karar: yok (D-121 uygulandı)
-- Açık/sorun: iş kalemi yönetim ekranı/API'si yok (Faz 9 iş planı); "önceki" değeri formda yeni satır için projenin son onaylı durumundan (rapor gününden önceyse) gösterilir, sunucu yine denetler
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

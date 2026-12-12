@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
@@ -67,7 +67,7 @@ function bestMatch(paths: string[], pathname: string): string | undefined {
 export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const { t, tx } = useI18n();
   const { theme, setTheme } = useDesign();
-  const { projects, current, select } = useProject();
+  const { projects, current, select, can } = useProject();
   const navigate = useNavigate();
   const logout = useLogout();
   const { pathname } = useLocation();
@@ -88,6 +88,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     { id: "approvals", label: t("approvals.title"), run: () => navigate("/approvals") },
     ...shell.menu.map((m) => ({ id: m.path, label: tx(m.key), run: () => navigate(m.path) })),
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
+    { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
     { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },
     { id: "logout", label: t("shell.logout"), run: () => logout.mutate() },
@@ -120,6 +121,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           <NavItem key={m.path} to={m.path} label={tx(m.key)} icon={ICONS[m.key] ?? LayoutDashboard} active={activeMenu === m.path} />
         ))}
         <div className="mt-auto">
+          {can("core.structure.write") && <NavItem to="/structure" label={t("structure.title")} icon={Network} />}
           <NavItem to="/vitrin" label={t("shell.showcase")} icon={Palette} />
         </div>
       </nav>

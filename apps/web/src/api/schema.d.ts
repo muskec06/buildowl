@@ -966,6 +966,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Location */
+        delete: operations["delete_location_api_v1_locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Location */
+        patch: operations["update_location_api_v1_locations__location_id__patch"];
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1308,7 +1326,8 @@ export interface paths {
         /** List Locations */
         get: operations["list_locations_api_v1_projects__project_id__locations_get"];
         put?: never;
-        post?: never;
+        /** Create Location */
+        post: operations["create_location_api_v1_projects__project_id__locations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1325,7 +1344,8 @@ export interface paths {
         /** List Work Items */
         get: operations["list_work_items_api_v1_projects__project_id__work_items_get"];
         put?: never;
-        post?: never;
+        /** Create Work Item */
+        post: operations["create_work_item_api_v1_projects__project_id__work_items_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1759,6 +1779,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Work Item */
+        delete: operations["delete_work_item_api_v1_work_items__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Work Item */
+        patch: operations["update_work_item_api_v1_work_items__item_id__patch"];
         trace?: never;
     };
 }
@@ -3350,6 +3388,22 @@ export interface components {
             /** User Id */
             user_id: string | null;
         };
+        /** LocationIn */
+        LocationIn: {
+            /** Code */
+            code: string;
+            /** Kind */
+            kind?: string | null;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
         /** LocationOut */
         LocationOut: {
             /** Code */
@@ -3365,6 +3419,24 @@ export interface components {
             name: string;
             /** Parent Id */
             parent_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /**
+         * LocationUpdate
+         * @description PATCH: fields sent change; null clears `kind` / `parent_id`.
+         */
+        LocationUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -4984,21 +5056,70 @@ export interface components {
             /** Size */
             size: string;
         };
+        /** WorkItemIn */
+        WorkItemIn: {
+            /** Code */
+            code: string;
+            /** Cost Code Id */
+            cost_code_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Weight */
+            weight?: number | string | null;
+        };
         /** WorkItemOut */
         WorkItemOut: {
             /** Code */
             code: string;
+            /** Cost Code Id */
+            cost_code_id: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Location Id */
+            location_id: string | null;
             /** Name */
             name: string;
             /** Parent Id */
             parent_id: string | null;
+            /** Quantity */
+            quantity: string | null;
             /** Unit */
             unit: string | null;
+            /** Weight */
+            weight: string | null;
+        };
+        /**
+         * WorkItemUpdate
+         * @description PATCH: fields sent change; null clears an optional field.
+         */
+        WorkItemUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Cost Code Id */
+            cost_code_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Weight */
+            weight?: number | string | null;
         };
     };
     responses: never;
@@ -7173,6 +7294,70 @@ export interface operations {
             };
         };
     };
+    delete_location_api_v1_locations__location_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_api_v1_locations__location_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_notifications_get: {
         parameters: {
             query?: {
@@ -8106,6 +8291,41 @@ export interface operations {
             };
         };
     };
+    create_location_api_v1_projects__project_id__locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_work_items_api_v1_projects__project_id__work_items_get: {
         parameters: {
             query?: never;
@@ -8124,6 +8344,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_work_item_api_v1_projects__project_id__work_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"];
                 };
             };
             /** @description Validation Error */
@@ -9253,6 +9508,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_work_item_api_v1_work_items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_work_item_api_v1_work_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"];
+                };
             };
             /** @description Validation Error */
             422: {
