@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Save, Trash2 } from "lucide-react";
+import { ClipboardX, Save, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router";
 
 import { ApiError, api, call, idempotencyKey } from "@/api/client";
+import { useProject } from "@/app/project";
 import { useCostCodes } from "@/app/reference";
 import { Button, Dialog, Field, ImageView, Input, Select, Textarea, formatDateTime, useToast } from "@/design";
 import { useI18n } from "@/i18n";
@@ -17,6 +19,9 @@ export function PhotoDialog({ photo, onClose }: { photo: Photo; onClose: () => v
   const locations = useLocations(photo.project_id);
   const workItems = useWorkItems(photo.project_id);
   const costCodes = useCostCodes();
+  const navigate = useNavigate();
+  const { can } = useProject();
+  const punch = can("site.punch.write");
   const [draft, setDraft] = useState({
     location_id: photo.location_id ?? NONE,
     work_item_id: photo.work_item_id ?? NONE,
@@ -73,9 +78,14 @@ export function PhotoDialog({ photo, onClose }: { photo: Photo; onClose: () => v
       title={formatDateTime(photo.taken_at, locale)}
       description={[photo.uploader_name, photo.filename].filter(Boolean).join(" · ")}
       footer={
-        edit && (
+        (edit || punch) && (
           <>
-            {confirming ? (
+            {punch && (
+              <Button variant="secondary" icon={<ClipboardX className="size-4" aria-hidden />} onClick={() => navigate(`/site/punch/new?photo=${photo.id}`)}>
+                {t("punch.from_photo")}
+              </Button>
+            )}
+            {edit && (confirming ? (
               <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
                 {t("site.photo.delete_confirm")}
               </Button>
@@ -83,10 +93,12 @@ export function PhotoDialog({ photo, onClose }: { photo: Photo; onClose: () => v
               <Button variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setConfirming(true)}>
                 {t("common.delete")}
               </Button>
+            ))}
+            {edit && (
+              <Button icon={<Save className="size-4" aria-hidden />} loading={save.isPending} onClick={() => save.mutate()}>
+                {t("common.save")}
+              </Button>
             )}
-            <Button icon={<Save className="size-4" aria-hidden />} loading={save.isPending} onClick={() => save.mutate()}>
-              {t("common.save")}
-            </Button>
           </>
         )
       }

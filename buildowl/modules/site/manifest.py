@@ -42,6 +42,7 @@ MANIFEST = Manifest(
         MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),
         MenuItem(key="site.menu.reports", path="/site/reports", permission="site.read", order=33),
         MenuItem(key="site.menu.progress", path="/site/progress", permission="site.read", order=34),
+        MenuItem(key="site.menu.punch", path="/site/punch", permission="site.read", order=35),
     ),
     widgets=(DashboardWidget("site.progress", "site.read", order=58),),
     attachables=(

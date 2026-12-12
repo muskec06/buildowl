@@ -115,4 +115,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 8 — Site + mobil (Faz 7 tamam, 2026-12-11; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri ve uzak yedek hedefi kullanıcıya sorulur; Faz 8'in son adımı (05) Faz 9 adım dosyalarını yazar.
+Faz 9 — Schedule + Contract+ (Faz 8 tamam, 2026-12-12; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri ve uzak yedek hedefi kullanıcıya sorulur; Faz 9'un son adımı (05) Faz 10 adım dosyalarını yazar.
