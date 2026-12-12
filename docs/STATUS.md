@@ -43,7 +43,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05a-ek-is-teminat-kesin-hesap-api — tamam (HASH)
+### 05a-ek-is-teminat-kesin-hesap-api — tamam (52040a9)
 - Ne var: calc/closeout.py (`final_account`, `releasable`, `total_extra_work`); contract/closeout.py (EKI/TIA/KHS oluştur/gönder, `get_closeout`, vetolar); göç 0026; `PaymentKind.RETENTION` + finance `on_release_cancelled`
 - Sonraki adımın kullanacağı: `GET /contract/contracts/{id}/closeout` (CloseoutOut), POST `.../extra-works|retention-releases|final-account`, `/extra-works|retention-releases|final-accounts/{id}/submit`
 - Çalıştır: uv run pytest -q tests/integration/test_contract_closeout.py
