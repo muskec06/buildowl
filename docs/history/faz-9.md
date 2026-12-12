@@ -1,5 +1,12 @@
 # Faz 9 — devir notu arşivi
 
+### 04a-is-plani-ice-aktarma-api — tamam (009ab12)
+- Ne var: schedule `msproject.py` (`parse` → `XmlPlan`: görevler WBS kodlu, özet → üst kalem, süre/gecikme iş gününe, temel plan 0, FS/SS/FF; SF ve kodsuz görev hata satırı; defusedxml), `importer.py` (`import_xml`: kod üzerinden ekle/güncelle, öncülsüz görevde başlangıç = en erken başlangıç, dosyadaki ardıllar için bağlar eşitlenir, döngü tümden reddedilir); `POST /schedule/import?project_id=&dry_run=` (multipart `file`, `ImportResult`: rows[kind, code, name, action, error], counts, cycle); CLI `buildowl import-mpp-xml <xml> [--project P001] [--dry-run]`; örnek `tests/fixtures/ornek_is_plani.xml`
+- Sonraki adımın kullanacağı: `POST /api/v1/schedule/import` (önizleme varsayılan), hata kodları `schedule_import_*`
+- Çalıştır: uv run pytest -q buildowl/modules/schedule/tests/test_import.py
+- Karar: D-126; 04 adımı 04a (arka uç) / 04b (ekran) bölündü; yeni bağımlılık defusedxml
+- Açık/sorun: hata satırları atlanır (kısmi aktarım); dosyada artık olmayan aktiviteler silinmez
+
 ### 03-planlanan-gerceklesen — tamam (0cd6e0f)
 - Ne var: calc `curve.py` (`period_ends` gün/hafta/ay, `planned_curve`: ağırlık × iş günü doğrusal dağılım); site sağlayıcısı `schedule.actual_progress` (`progress.progress_series`, onaylı girişlerden tarih başına fiziksel %); schedule `curve.py` (`project_curve`, eşik parametresi `schedule.delay_threshold`, varsayılan 5 puan); `GET /schedule/curve?project_id=&basis=`; design `Chart` artık `kind="line"`, `max`, `reference` (kesikli temel plan); web `curve.tsx` (`CurveView`, `CurveBlock`), `/schedule`'da eğri kartı, pano `schedule.curve` (tam genişlik)
 - Sonraki adımın kullanacağı: aktiviteler `POST /schedule/activities` + `/dependencies` (içe aktarma bunları veya servis fonksiyonlarını kullanır)
@@ -35,3 +42,16 @@
 - Karar: D-123
 - Açık/sorun: mevcut kurulumlarda yeni izin için `uv run buildowl seed` yeniden çalıştırılmalı (tekrar çalıştırılabilir)
 
+## Faz 9 — Schedule + Contract+
+
+| Adım | Dosya | Durum |
+| --- | --- | --- |
+| 01a-proje-yapisi | steps/faz-9/01a-proje-yapisi.md | tamam |
+| 01b-aktiviteler | steps/faz-9/01b-aktiviteler.md | tamam |
+| 02a-gantt-bileseni | steps/faz-9/02a-gantt-bileseni.md | tamam |
+| 02b-gantt-ekrani | steps/faz-9/02b-gantt-ekrani.md | tamam |
+| 03-planlanan-gerceklesen | steps/faz-9/03-planlanan-gerceklesen.md | tamam |
+| 04a-is-plani-ice-aktarma-api | steps/faz-9/04a-is-plani-ice-aktarma-api.md | tamam |
+| 04b-is-plani-ice-aktarma-ekrani | steps/faz-9/04b-is-plani-ice-aktarma-ekrani.md | tamam |
+| 05a-ek-is-teminat-kesin-hesap-api | steps/faz-9/05a-ek-is-teminat-kesin-hesap-api.md | tamam |
+| 05b-kapanis-ekranlari-faz-sonu | steps/faz-9/05b-kapanis-ekranlari-faz-sonu.md | tamam |

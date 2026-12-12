@@ -330,3 +330,15 @@ class CloseoutOut(BaseModel):
     final_account: FinalAccountOut | None
     totals: CloseoutTotals
     closed: bool
+
+
+class CloseoutRecordOut(BaseModel):
+    """One closeout document with its contract (its own page and the approval inbox link)."""
+
+    kind: Literal["contract.extra_work", "contract.retention_release", "contract.final_account"]
+    contract_id: uuid.UUID
+    contract_number: str
+    party_id: uuid.UUID
+    extra_work: ExtraWorkOut | None = None
+    release: RetentionReleaseOut | None = None
+    final_account: FinalAccountOut | None = None

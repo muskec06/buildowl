@@ -194,6 +194,14 @@ async def test_closeout_api(
     assert body["totals"] == {"extra_work": "0.00", "releasable": "0.00"}
     sent = await api.post(f"/api/v1/contract/extra-works/{item['id']}/submit")
     assert sent.json()["status"] == "pending"
+    record = (await api.get(f"/api/v1/contract/closeout-records/{item['id']}")).json()
+    assert (record["record"]["kind"], record["record"]["contract_id"]) == (
+        "contract.extra_work", str(cid)
+    )  # fmt: skip
+    assert record["record"]["extra_work"]["amount"] == "-1500.50"
+    assert record["document"]["status"] == "pending"
+    missing = await api.get(f"/api/v1/contract/closeout-records/{cid}")
+    assert missing.status_code == 404
     over = await api.post(f"{url}/retention-releases", json={
         "release_date": "2026-12-01", "amount": "1.00"})  # fmt: skip
     assert over.json()["detail"]["code"] == "contract_release_exceeds"

@@ -348,6 +348,34 @@ async def get_closeout(
     )
 
 
+Record = ExtraWorkOut | RetentionReleaseOut | FinalAccountOut
+
+
+async def get_record(
+    session: AsyncSession, ctx: ServiceContext, entity_id: uuid.UUID
+) -> tuple[str, Record, Contract, Document]:
+    """One closeout document by its entity id: (kind = doc type code, body, contract, doc)."""
+    for model, doc_type in (
+        (ExtraWork, EXTRA_DOC),
+        (RetentionRelease, RELEASE_DOC),
+        (FinalAccount, FINAL_DOC),
+    ):
+        row = await session.get(model, entity_id)
+        if row is None:
+            continue
+        check_org(ctx, row.org_id)
+        contract = await _get_contract(session, ctx, row.contract_id, "contract.read")
+        doc = await documents.get_document(session, ctx, doc_type, row.id)
+        if isinstance(row, ExtraWork):
+            body: Record = _extra_out(ctx, row, doc)
+        elif isinstance(row, RetentionRelease):
+            body = _release_out(ctx, row, doc)
+        else:
+            body = final_account_out(ctx, row, doc)
+        return doc_type, body, contract, doc
+    raise NotFound("record not found")
+
+
 async def is_closed(session: AsyncSession, contract_id: uuid.UUID) -> bool:
     live = await live_final_account(session, contract_id)
     return live is not None and live[1].status == documents.Status.APPROVED

@@ -52,12 +52,13 @@ MANIFEST = Manifest(
             table="contract_claim",
             web_path="/contract/claims/{entity_id}",
         ),
-        # closeout (D-127): the web path is the contract's page (entity -> contract)
+        # closeout (D-127): one page per record, linked to its contract
         DocumentType(
             code="contract.extra_work",
             prefix="EKI",
             label_key="contract.doc.extra_work",
             table="contract_extra_work",
+            web_path="/contract/closeout/{entity_id}",
             write_permission="contract.write",
             approve_permission="contract.approve",
         ),
@@ -66,6 +67,7 @@ MANIFEST = Manifest(
             prefix="TIA",
             label_key="contract.doc.retention_release",
             table="contract_retention_release",
+            web_path="/contract/closeout/{entity_id}",
             write_permission="contract.claim.write",
             approve_permission="contract.claim.approve",
         ),
@@ -74,6 +76,7 @@ MANIFEST = Manifest(
             prefix="KHS",
             label_key="contract.doc.final_account",
             table="contract_final_account",
+            web_path="/contract/closeout/{entity_id}",
             write_permission="contract.write",
             approve_permission="contract.approve",
         ),

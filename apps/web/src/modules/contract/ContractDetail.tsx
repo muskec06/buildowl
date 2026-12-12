@@ -27,6 +27,8 @@ import {
 } from "@/design";
 import { useI18n, type MessageKey } from "@/i18n";
 
+import { CloseoutSection, useCloseout } from "./closeout";
+
 type Claim = Schemas["ClaimOut"];
 type Summary = Schemas["ContractSummaryOut"];
 type Status = "draft" | "pending" | "approved" | "cancelled";
@@ -154,6 +156,8 @@ export function ContractDetail() {
     queryKey: ["document-owner", "contract", id],
     queryFn: () => call(api.GET("/api/v1/contract/contracts/{contract_id}", { params: { path: { contract_id: id } } })),
   });
+  const closeout = useCloseout(id, detail.data?.contract.status === "approved");
+  const frozen = Boolean(closeout.data?.final_account); // a live final account takes no claims
 
   if (detail.error) {
     const missing = detail.error instanceof ApiError && detail.error.status === 404;
@@ -209,7 +213,7 @@ export function ContractDetail() {
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-fg">{t("claim.list.title")}</h2>
-            {contract.status !== "cancelled" && can("contract.claim.write") && (
+            {contract.status !== "cancelled" && !frozen && can("contract.claim.write") && (
               <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate(`/contract/${id}/claims/new`)}>
                 {t("claim.new")}
               </Button>
@@ -217,6 +221,7 @@ export function ContractDetail() {
           </div>
           <ClaimsTable contractId={id} />
         </section>
+        <CloseoutSection contractId={id} contractStatus={contract.status} />
         <Slot name="contract.detail" entityId={id} projectId={contract.project_id} />
       </div>
       <ContextPanel documentId={document.id} />

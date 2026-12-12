@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/05b-kapanis-ekranlari-faz-sonu (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-12-faz-9-ara.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12)
+**Sıradaki adım:** faz-10/01-sso-oidc (kimlik sağlayıcı seçimi kullanıcıya sorulur; adım sahte sağlayıcıyla biter) (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-12-faz-9-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12)
 
 ## Fazlar
 
@@ -22,26 +22,27 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 6 | Procurement + Supplier | 9 | tamam |
 | 7 | Cost | 5 | tamam |
 | 8 | Site + mobil | 5 | tamam |
-| 9 | Schedule + Contract+ | 9 | aktif |
-| 10 | Ops+ | 3 | bekliyor |
+| 9 | Schedule + Contract+ | 9 | tamam |
+| 10 | Ops+ | 3 | aktif |
 | 11 | Assistant | 4 | bekliyor |
 | 12 | Mobil paket | 3 | bekliyor |
 
-## Faz 9 — Schedule + Contract+
+## Faz 10 — Ops+
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01a-proje-yapisi | steps/faz-9/01a-proje-yapisi.md | tamam |
-| 01b-aktiviteler | steps/faz-9/01b-aktiviteler.md | tamam |
-| 02a-gantt-bileseni | steps/faz-9/02a-gantt-bileseni.md | tamam |
-| 02b-gantt-ekrani | steps/faz-9/02b-gantt-ekrani.md | tamam |
-| 03-planlanan-gerceklesen | steps/faz-9/03-planlanan-gerceklesen.md | tamam |
-| 04a-is-plani-ice-aktarma-api | steps/faz-9/04a-is-plani-ice-aktarma-api.md | tamam |
-| 04b-is-plani-ice-aktarma-ekrani | steps/faz-9/04b-is-plani-ice-aktarma-ekrani.md | tamam |
-| 05a-ek-is-teminat-kesin-hesap-api | steps/faz-9/05a-ek-is-teminat-kesin-hesap-api.md | tamam |
-| 05b-kapanis-ekranlari-faz-sonu | steps/faz-9/05b-kapanis-ekranlari-faz-sonu.md | bekliyor |
+| 01-sso-oidc | steps/faz-10/01-sso-oidc.md | bekliyor |
+| 02-izleme-ve-uyari | steps/faz-10/02-izleme-ve-uyari.md | bekliyor |
+| 03-firma-sunucusuna-tasima-kilavuzu | steps/faz-10/03-firma-sunucusuna-tasima-kilavuzu.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05b-kapanis-ekranlari-faz-sonu — tamam (HASH)
+- Ne var: web `modules/contract/closeout.tsx` (`CloseoutSection`, `CloseoutDialog`, `FinalAccountFigures`, `useCloseout`, `useRefreshCloseout`), `CloseoutRecord.tsx` (`/contract/closeout/:entityId`, belge başlığı + gönder); `GET /contract/closeout-records/{entity_id}`; web_path üç türde; e2e `contract-closeout.e2e.mjs`; Faz 9 raporu, Faz 10 adım dosyaları
+- Sonraki adımın kullanacağı: `core/auth/provider.py` (`AuthProvider`), giriş ekranı; e2e kullanıcıları scripts/e2e.sh
+- Çalıştır: bash scripts/e2e.sh
+- Karar: yok (D-127 uygulandı); canlı kesin hesapta "Hakediş ekle" gizlenir
+- Açık/sorun: kesin hesap onay beklerken gelen ödeme rakama girmez (gönderimde hesaplanır)
 
 ### 05a-ek-is-teminat-kesin-hesap-api — tamam (52040a9)
 - Ne var: calc/closeout.py (`final_account`, `releasable`, `total_extra_work`); contract/closeout.py (EKI/TIA/KHS oluştur/gönder, `get_closeout`, vetolar); göç 0026; `PaymentKind.RETENTION` + finance `on_release_cancelled`
@@ -56,13 +57,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
 - Karar: yok (D-126 uygulandı)
 - Açık/sorun: içe aktarma ekranı `schedule.write` + `core.structure.write` ister (editor, admin)
-
-### 04a-is-plani-ice-aktarma-api — tamam (009ab12)
-- Ne var: schedule `msproject.py` (`parse` → `XmlPlan`: görevler WBS kodlu, özet → üst kalem, süre/gecikme iş gününe, temel plan 0, FS/SS/FF; SF ve kodsuz görev hata satırı; defusedxml), `importer.py` (`import_xml`: kod üzerinden ekle/güncelle, öncülsüz görevde başlangıç = en erken başlangıç, dosyadaki ardıllar için bağlar eşitlenir, döngü tümden reddedilir); `POST /schedule/import?project_id=&dry_run=` (multipart `file`, `ImportResult`: rows[kind, code, name, action, error], counts, cycle); CLI `buildowl import-mpp-xml <xml> [--project P001] [--dry-run]`; örnek `tests/fixtures/ornek_is_plani.xml`
-- Sonraki adımın kullanacağı: `POST /api/v1/schedule/import` (önizleme varsayılan), hata kodları `schedule_import_*`
-- Çalıştır: uv run pytest -q buildowl/modules/schedule/tests/test_import.py
-- Karar: D-126; 04 adımı 04a (arka uç) / 04b (ekran) bölündü; yeni bağımlılık defusedxml
-- Açık/sorun: hata satırları atlanır (kısmi aktarım); dosyada artık olmayan aktiviteler silinmez
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

@@ -39,6 +39,7 @@ from buildowl.modules.contract.schemas import (
     ClaimPreviewOut,
     ClaimUpdate,
     CloseoutOut,
+    CloseoutRecordOut,
     ContractCreate,
     ContractFilter,
     ContractOut,
@@ -190,6 +191,27 @@ def _calc_out(ctx: ServiceContext, result: ClaimResult, project_id: uuid.UUID) -
 @router.get("/contracts/{contract_id}/closeout")
 async def get_closeout(contract_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> CloseoutOut:
     return await closeout.get_closeout(session, ctx, contract_id)
+
+
+class CloseoutRecordDetailOut(BaseModel):
+    record: CloseoutRecordOut
+    document: DocumentOut
+
+
+@router.get("/closeout-records/{entity_id}")
+async def get_closeout_record(
+    entity_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> CloseoutRecordDetailOut:
+    kind, body, contract, doc = await closeout.get_record(session, ctx, entity_id)
+    field = {
+        service.EXTRA_DOC: "extra_work", service.RELEASE_DOC: "release",
+        service.FINAL_DOC: "final_account",
+    }[kind]  # fmt: skip
+    record = CloseoutRecordOut.model_validate(
+        {"kind": kind, "contract_id": contract.id, "contract_number": contract.number,
+         "party_id": contract.party_id, field: body}
+    )  # fmt: skip
+    return CloseoutRecordDetailOut(record=record, document=await document_out(session, ctx, doc))
 
 
 @router.post("/contracts/{contract_id}/extra-works", status_code=status.HTTP_201_CREATED)

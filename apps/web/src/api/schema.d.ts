@@ -232,6 +232,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contract/closeout-records/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Closeout Record */
+        get: operations["get_closeout_record_api_v1_contract_closeout_records__entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contract/contracts": {
         parameters: {
             query?: never;
@@ -2772,6 +2789,37 @@ export interface components {
             /** Releases */
             releases: components["schemas"]["RetentionReleaseOut"][];
             totals: components["schemas"]["CloseoutTotals"];
+        };
+        /** CloseoutRecordDetailOut */
+        CloseoutRecordDetailOut: {
+            document: components["schemas"]["DocumentOut"];
+            record: components["schemas"]["CloseoutRecordOut"];
+        };
+        /**
+         * CloseoutRecordOut
+         * @description One closeout document with its contract (its own page and the approval inbox link).
+         */
+        CloseoutRecordOut: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract Number */
+            contract_number: string;
+            extra_work?: components["schemas"]["ExtraWorkOut"] | null;
+            final_account?: components["schemas"]["FinalAccountOut"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contract.extra_work" | "contract.retention_release" | "contract.final_account";
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            release?: components["schemas"]["RetentionReleaseOut"] | null;
         };
         /** CloseoutTotals */
         CloseoutTotals: {
@@ -6236,6 +6284,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_closeout_record_api_v1_contract_closeout_records__entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseoutRecordDetailOut"];
                 };
             };
             /** @description Validation Error */
