@@ -10,7 +10,7 @@
 - 02-cevrimdisi-kuyruk (86b50a4): çevrimdışı kayıt kuyruğu, çevrimdışı açılış
 - 03a/03b günlük rapor (86f5f00, 44da695): hava, ekip, makine, işler; onay; gün fotoğrafları
 - 04a/04b ilerleme (f18181c, 565ef9f): iş kalemi bazında miktar/yüzde, fiziksel %, pano kutusu
-- 05a/05b eksik iş (b3c821e, HASH): fotoğraftan eksik iş, giderildi → kapandı, geçmiş, liste süzgeçleri
+- 05a/05b eksik iş (b3c821e, 9a958ca): fotoğraftan eksik iş, giderildi → kapandı, geçmiş, liste süzgeçleri
 
 ## Kalite
 - Testler: pytest 286/286 (slow hariç); altın test (v2 Excel toplamları): geçti

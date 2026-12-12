@@ -39,7 +39,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05b-eksik-is-ekranlari-kapanis — tamam (HASH)
+### 05b-eksik-is-ekranlari-kapanis — tamam (9a958ca)
 - Ne var: web `modules/site` (`PunchList` süzgeçli liste, `PunchForm`: `NewPunch` (`?photo=` ile fotoğraftan, kamera ile ek fotoğraf; kayıt `offlineQueue.send`), `PunchEdit`, `PunchDetail`: fotoğraflar (aşama), geçiş düğmeleri + not + düzeltme fotoğrafı, geçmiş; `punch.ts`); `PhotoDialog`'da "Eksik iş aç"; menü `site.menu.punch`; e2e site.e2e eksik iş aç → giderildi → kapat; Faz 8 raporu, Faz 9 adım dosyaları
 - Sonraki adımın kullanacağı: Faz 9/01 `WorkItem` yazma uçları (şimdi yalnız `GET /projects/{id}/work-items`); `useWorkItems`, `useLocations` (site/parts.ts)
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/site/punch.test.tsx ; bash scripts/e2e.sh
