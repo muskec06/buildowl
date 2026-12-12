@@ -41,7 +41,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 03-planlanan-gerceklesen — tamam (HASH)
+### 03-planlanan-gerceklesen — tamam (0cd6e0f)
 - Ne var: calc `curve.py` (`period_ends` gün/hafta/ay, `planned_curve`: ağırlık × iş günü doğrusal dağılım); site sağlayıcısı `schedule.actual_progress` (`progress.progress_series`, onaylı girişlerden tarih başına fiziksel %); schedule `curve.py` (`project_curve`, eşik parametresi `schedule.delay_threshold`, varsayılan 5 puan); `GET /schedule/curve?project_id=&basis=`; design `Chart` artık `kind="line"`, `max`, `reference` (kesikli temel plan); web `curve.tsx` (`CurveView`, `CurveBlock`), `/schedule`'da eğri kartı, pano `schedule.curve` (tam genişlik)
 - Sonraki adımın kullanacağı: aktiviteler `POST /schedule/activities` + `/dependencies` (içe aktarma bunları veya servis fonksiyonlarını kullanır)
 - Çalıştır: uv run pytest -q tests/calc/test_curve.py buildowl/modules/schedule ; cd apps/web && pnpm vitest run src/modules/schedule
