@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.core import documents, files
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.db import utcnow
+from buildowl.core.events import Event, bus
 from buildowl.core.filetypes import (
     IMAGE_TYPES,
     UnsupportedFile,
@@ -41,8 +42,11 @@ from buildowl.core.models import (
     User,
     WorkItem,
 )
+from buildowl.core.modules import enabled_modules
 from buildowl.core.storage import ObjectStore
+from buildowl.modules.site import events, progress
 from buildowl.modules.site.models import DailyCrew, DailyEquipment, DailyReport, SitePhoto
+from buildowl.modules.site.progress import InvalidReference
 from buildowl.modules.site.schemas import (
     CrewIn,
     DailyReportCreate,
@@ -52,6 +56,7 @@ from buildowl.modules.site.schemas import (
     PhotoFilter,
     PhotoMeta,
     PhotoUpdate,
+    ProgressIn,
     normalize_tags,
 )
 
@@ -65,12 +70,6 @@ EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 REPORT_DOC = "site.daily_report"
 REPORT_WRITE = "site.daily_report.write"
-
-
-class InvalidReference(Conflict):
-    """A location / work item is not in the photo's project, or a cost code is missing."""
-
-    code = "invalid_reference"
 
 
 class ReportExists(Conflict):
@@ -395,13 +394,15 @@ async def create_report(
     if await _live_report(session, ctx, data.project_id, data.report_date) is not None:
         raise ReportExists(f"report for {data.report_date} exists")
     await _check_parties(session, ctx, data.crew)
-    fields = data.model_dump(exclude={"crew", "equipment"})
+    fields = data.model_dump(exclude={"crew", "equipment", "progress"})
     report = DailyReport(org_id=ctx.org_id, **fields)
+    await progress.check_lines(session, ctx.org_id, report, data.progress or [])
     with ctx.acting():
         session.add(report)
         await session.flush()
         await documents.create_document(session, ctx, REPORT_DOC, report.id, report.project_id)
         await _replace_lines(session, ctx, report, data.crew or [], data.equipment or [])
+        await progress.replace_lines(session, ctx.org_id, report, data.progress or [])
     return report
 
 
@@ -411,15 +412,19 @@ async def update_report(
     report = await _get_report(session, ctx, report_id, REPORT_WRITE)
     documents.ensure_editable(await documents.get_document(session, ctx, REPORT_DOC, report.id))
     await _check_parties(session, ctx, data.crew)
-    changes = data.model_dump(exclude_unset=True, exclude={"crew", "equipment"})
+    changes = data.model_dump(exclude_unset=True, exclude={"crew", "equipment", "progress"})
     lo = changes.get("temp_min", report.temp_min)
     hi = changes.get("temp_max", report.temp_max)
     if lo is not None and hi is not None and lo > hi:
         raise TemperatureOrder("temp_min above temp_max")
+    if data.progress is not None:
+        await progress.check_lines(session, ctx.org_id, report, data.progress)
     with ctx.acting():
         for name, value in changes.items():
             setattr(report, name, value)
         await _replace_lines(session, ctx, report, data.crew, data.equipment)
+        if data.progress is not None:
+            await progress.replace_lines(session, ctx.org_id, report, data.progress)
     session.expire(report)
     await session.refresh(report)
     return report
@@ -430,6 +435,13 @@ async def submit_report(
 ) -> Document:
     report = await _get_report(session, ctx, report_id, REPORT_WRITE)
     doc = await documents.get_document(session, ctx, REPORT_DOC, report.id)
+    # re-check: a report for an earlier day may have been approved since the entry was made
+    lines = [
+        ProgressIn(work_item_id=e.work_item_id, quantity=e.quantity, percent=e.percent,
+                   reason=e.reason)
+        for e in await progress.report_entries(session, report)
+    ]  # fmt: skip
+    await progress.check_lines(session, ctx.org_id, report, lines)
     return await documents.submit(session, ctx, doc)
 
 
@@ -526,3 +538,38 @@ async def previous_report(
         .order_by(DailyReport.report_date.desc())
         .limit(1)
     )
+
+
+# --- progress ----------------------------------------------------------------------------
+
+
+async def report_progress(
+    session: AsyncSession, ctx: ServiceContext, report: DailyReport
+) -> list[progress.EntryRow]:
+    """The report's progress entries with their work items and previous approved state."""
+    require(ctx, READ, report.project_id)
+    return await progress.entry_rows(session, report)
+
+
+async def progress_summary(
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, as_of: date | None = None
+) -> progress.Summary:
+    """Leaf work items' approved state and the project's physical progress %."""
+    require(ctx, READ, project_id)
+    await _project(session, ctx, project_id)
+    return await progress.summary(session, ctx.org_id, project_id, as_of)
+
+
+async def on_report_approved(event: Event, session: AsyncSession) -> None:
+    """Publish site.progress.recorded when an approved report carries progress entries."""
+    report = await session.get(DailyReport, uuid.UUID(str(event.payload["entity_id"])))
+    if report is None or not await progress.report_entries(session, report):
+        return
+    result = await progress.summary(session, report.org_id, report.project_id)
+    recorded = Event(
+        events.PROGRESS_RECORDED, report.org_id,
+        {"report_id": str(report.id), "report_date": report.report_date.isoformat(),
+         "physical_percent": str(result.physical_percent)},
+        project_id=report.project_id, actor_id=event.actor_id,
+    )  # fmt: skip
+    await bus.publish(recorded, session, await enabled_modules(session, report.org_id))

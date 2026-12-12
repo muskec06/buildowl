@@ -1390,6 +1390,26 @@ export interface paths {
         patch: operations["update_photo_api_v1_site_photos__photo_id__patch"];
         trace?: never;
     };
+    "/api/v1/site/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Progress Summary
+         * @description Each leaf work item's latest approved state and the project's physical progress %.
+         */
+        get: operations["progress_summary_api_v1_site_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/reports": {
         parameters: {
             query?: never;
@@ -2726,6 +2746,8 @@ export interface components {
             note?: string | null;
             /** Obstacles */
             obstacles?: string | null;
+            /** Progress */
+            progress?: components["schemas"]["ProgressIn"][] | null;
             /**
              * Project Id
              * Format: uuid
@@ -2754,6 +2776,8 @@ export interface components {
             equipment: components["schemas"]["EquipmentOut"][];
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /** Progress */
+            progress: components["schemas"]["ProgressOut"][];
             report: components["schemas"]["DailyReportOut"];
         };
         /** DailyReportOut */
@@ -2806,7 +2830,8 @@ export interface components {
         };
         /**
          * DailyReportUpdate
-         * @description PATCH a draft: fields sent change (null clears); `crew` / `equipment` replace the lines.
+         * @description PATCH a draft: fields sent change (null clears); `crew` / `equipment` / `progress`
+         *     replace the lines.
          */
         DailyReportUpdate: {
             /** Crew */
@@ -2817,6 +2842,8 @@ export interface components {
             note?: string | null;
             /** Obstacles */
             obstacles?: string | null;
+            /** Progress */
+            progress?: components["schemas"]["ProgressIn"][] | null;
             /** Temp Max */
             temp_max?: number | null;
             /** Temp Min */
@@ -3988,6 +4015,100 @@ export interface components {
             payment_terms: string | null;
             /** Tax Office */
             tax_office: string | null;
+        };
+        /**
+         * ProgressIn
+         * @description A work item's cumulative state on the day: quantity done so far or a percentage.
+         */
+        ProgressIn: {
+            /** Percent */
+            percent?: number | string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Work Item Id
+             * Format: uuid
+             */
+            work_item_id: string;
+        };
+        /**
+         * ProgressItemOut
+         * @description A leaf work item's latest approved state (null fields: no entry yet).
+         */
+        ProgressItemOut: {
+            /** Code */
+            code: string;
+            /** Completion */
+            completion: string;
+            /** Name */
+            name: string;
+            /** Planned Quantity */
+            planned_quantity: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Report Date */
+            report_date: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Weight */
+            weight: string | null;
+            /**
+             * Work Item Id
+             * Format: uuid
+             */
+            work_item_id: string;
+        };
+        /**
+         * ProgressOut
+         * @description An entry with its work item; `previous_percent` is the approved state before the day
+         *     (null: none); `backwards` marks an entry below it (needs a reason).
+         */
+        ProgressOut: {
+            /** Backwards */
+            backwards: boolean;
+            /** Code */
+            code: string;
+            /** Completion */
+            completion: string;
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: string | null;
+            /** Planned Quantity */
+            planned_quantity: string | null;
+            /** Previous Percent */
+            previous_percent: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Unit */
+            unit: string | null;
+            /**
+             * Work Item Id
+             * Format: uuid
+             */
+            work_item_id: string;
+        };
+        /** ProgressSummaryOut */
+        ProgressSummaryOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Items */
+            items: components["schemas"]["ProgressItemOut"][];
+            /** Physical Percent */
+            physical_percent: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reported At */
+            reported_at: string | null;
         };
         /**
          * ProjectCostOut
@@ -7969,6 +8090,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progress_summary_api_v1_site_progress_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressSummaryOut"];
                 };
             };
             /** @description Validation Error */

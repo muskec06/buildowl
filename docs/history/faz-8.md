@@ -13,3 +13,10 @@
 - Çalıştır: cd apps/web && pnpm vitest run src/modules/site
 - Karar: D-118
 - Açık/sorun: konum/iş kalemi tanımlama ekranı yok (yalnız okuma); EXIF'siz küçültülen fotoğrafta çekim zamanı `lastModified`
+
+### 02-cevrimdisi-kuyruk — tamam (86b50a4)
+- Ne var: web `app/offline` (`queue.ts`: `OfflineQueue` `send`/`enqueue`/`flush`/`retry`/`discard`, `offlineQueue`; `store.ts`: `IdbStore`, `MemoryStore`; `hooks.ts`: `useOfflineQueue`, `useQueueEntries`, `useQueueEvents`, `useOnline`; `QueueIndicator` başlıkta); fotoğraf yükleme kuyruktan (`uploadPhoto` → `done|duplicate|queued`); `public/sw.js` v3 (giriş varlıkları + referans GET önbelleği, çıkışta `clear-api`); e2e çevrimdışı senaryo (yeniden yükleme dahil)
+- Sonraki adımın kullanacağı: `offlineQueue.send({method, path, body: {kind: "json"|"form"}, key, label, invalidate})` → `{state: "sent", status, data} | {state: "queued", id}`; `useQueueEvents` (sonradan gönderileni yakalamak için)
+- Çalıştır: cd apps/web && pnpm vitest run src/app/offline
+- Karar: D-119
+- Açık/sorun: çevrimdışı açılış yalnız daha önce ziyaret edilmiş ekranlarda (tembel parçalar ziyaretle önbelleğe girer); jsdom'da FormData dosya adı sınanamıyor (e2e sınıyor)

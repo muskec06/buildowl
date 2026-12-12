@@ -113,6 +113,7 @@ Status = Literal["draft", "pending", "approved", "cancelled"]
 Temperature = Annotated[int, Field(ge=-60, le=60)]
 LongText = Annotated[str, Field(max_length=4000)]
 MAX_LINES = 50
+MAX_PROGRESS = 200
 
 
 class _Input(BaseModel):
@@ -132,6 +133,25 @@ class EquipmentIn(_Input):
     note: Annotated[str, Field(max_length=200)] | None = None
 
 
+Quantity = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=3)]
+Percent = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
+
+
+class ProgressIn(_Input):
+    """A work item's cumulative state on the day: quantity done so far or a percentage."""
+
+    work_item_id: uuid.UUID
+    quantity: Quantity | None = None
+    percent: Percent | None = None
+    reason: Annotated[str, Field(max_length=300)] | None = None
+
+    @model_validator(mode="after")
+    def _one_value(self) -> ProgressIn:
+        if (self.quantity is None) == (self.percent is None):
+            raise ValueError("give either quantity or percent")
+        return self
+
+
 class _ReportFields(_Input):
     weather: Weather | None = None
     temp_min: Temperature | None = None
@@ -141,6 +161,14 @@ class _ReportFields(_Input):
     note: LongText | None = None
     crew: Annotated[list[CrewIn], Field(max_length=MAX_LINES)] | None = None
     equipment: Annotated[list[EquipmentIn], Field(max_length=MAX_LINES)] | None = None
+    progress: Annotated[list[ProgressIn], Field(max_length=MAX_PROGRESS)] | None = None
+
+    @model_validator(mode="after")
+    def _unique_items(self) -> _ReportFields:
+        items = [p.work_item_id for p in self.progress or []]
+        if len(items) != len(set(items)):
+            raise ValueError("a work item appears twice in progress")
+        return self
 
     @model_validator(mode="after")
     def _temps(self) -> _ReportFields:
@@ -159,7 +187,8 @@ class DailyReportCreate(_ReportFields):
 
 
 class DailyReportUpdate(_ReportFields):
-    """PATCH a draft: fields sent change (null clears); `crew` / `equipment` replace the lines."""
+    """PATCH a draft: fields sent change (null clears); `crew` / `equipment` / `progress`
+    replace the lines."""
 
 
 class CrewOut(BaseModel):
@@ -173,6 +202,46 @@ class EquipmentOut(BaseModel):
     name: str
     quantity: int
     note: str | None
+
+
+class ProgressOut(BaseModel):
+    """An entry with its work item; `previous_percent` is the approved state before the day
+    (null: none); `backwards` marks an entry below it (needs a reason)."""
+
+    work_item_id: uuid.UUID
+    code: str
+    name: str
+    unit: str | None
+    planned_quantity: Decimal | None
+    quantity: Decimal | None
+    percent: Decimal | None
+    completion: Decimal
+    previous_percent: Decimal | None
+    backwards: bool
+    reason: str | None
+
+
+class ProgressItemOut(BaseModel):
+    """A leaf work item's latest approved state (null fields: no entry yet)."""
+
+    work_item_id: uuid.UUID
+    code: str
+    name: str
+    unit: str | None
+    planned_quantity: Decimal | None
+    weight: Decimal | None
+    quantity: Decimal | None
+    completion: Decimal
+    report_id: uuid.UUID | None
+    report_date: date | None
+
+
+class ProgressSummaryOut(BaseModel):
+    project_id: uuid.UUID
+    as_of: date | None
+    physical_percent: Decimal
+    reported_at: date | None
+    items: list[ProgressItemOut]
 
 
 class DailyReportOut(BaseModel):
@@ -198,6 +267,7 @@ class DailyReportDetailOut(BaseModel):
     document: DocumentOut
     crew: list[CrewOut]
     equipment: list[EquipmentOut]
+    progress: list[ProgressOut]
     photos: list[PhotoOut]
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     SmallInteger,
     String,
     Text,
@@ -126,3 +128,27 @@ class DailyEquipment(OrgScoped, Base):
     name: Mapped[str] = mapped_column(String(100))
     quantity: Mapped[int] = mapped_column(SmallInteger)
     note: Mapped[str | None] = mapped_column(String(200))
+
+
+class ProgressEntry(OrgScoped, Base):
+    """A work item's cumulative state on the report's day: quantity done so far or a
+    percentage (exactly one). It counts once the report is approved (D-121)."""
+
+    __tablename__ = "site_progress_entry"
+    __table_args__ = (
+        UniqueConstraint("report_id", "work_item_id"),
+        CheckConstraint("(quantity IS NULL) <> (percent IS NULL)", name="quantity_or_percent"),
+        CheckConstraint("quantity IS NULL OR quantity >= 0", name="quantity_not_negative"),
+        CheckConstraint("percent IS NULL OR percent BETWEEN 0 AND 100", name="percent_range"),
+    )
+
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_daily_report.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(SmallInteger)
+    work_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_work_item.id", ondelete="RESTRICT"), index=True
+    )
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
+    percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    reason: Mapped[str | None] = mapped_column(String(300))

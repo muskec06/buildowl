@@ -35,6 +35,7 @@ from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
 from buildowl.core.filetypes import UnsupportedFile
 from buildowl.modules.site import service
+from buildowl.modules.site.progress import EntryRow
 from buildowl.modules.site.schemas import (
     CrewOut,
     DailyReportCreate,
@@ -47,6 +48,9 @@ from buildowl.modules.site.schemas import (
     PhotoMeta,
     PhotoOut,
     PhotoUpdate,
+    ProgressItemOut,
+    ProgressOut,
+    ProgressSummaryOut,
 )
 
 router = APIRouter(prefix="/api/v1/site", tags=["site"])
@@ -153,6 +157,15 @@ def _report_out(row: service.ReportRow) -> DailyReportOut:
     )  # fmt: skip
 
 
+def _progress_out(row: EntryRow) -> ProgressOut:
+    e, w = row.entry, row.item
+    return ProgressOut(
+        work_item_id=w.id, code=w.code, name=w.name, unit=w.unit, planned_quantity=w.quantity,
+        quantity=e.quantity, percent=e.percent, completion=row.completion,
+        previous_percent=row.previous, backwards=row.backwards, reason=e.reason,
+    )  # fmt: skip
+
+
 async def _report_detail(
     session: SessionDep, ctx: ServiceContext, report_id: uuid.UUID
 ) -> DailyReportDetailOut:
@@ -165,6 +178,8 @@ async def _report_detail(
               for c in crew],
         equipment=[EquipmentOut(name=e.name, quantity=e.quantity, note=e.note)
                    for e in equipment],
+        progress=[_progress_out(p)
+                  for p in await service.report_progress(session, ctx, row.report)],
         photos=[_out(ctx, p) for p in photos],
     )  # fmt: skip
 
@@ -215,3 +230,28 @@ async def submit_report(
 ) -> DocumentOut:
     doc = await service.submit_report(session, ctx, report_id)
     return await idem.remember(200, await document_out(session, ctx, doc))
+
+
+# --- progress ----------------------------------------------------------------------------
+
+
+@router.get("/progress")
+async def progress_summary(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep, as_of: date | None = None
+) -> ProgressSummaryOut:
+    """Each leaf work item's latest approved state and the project's physical progress %."""
+    result = await service.progress_summary(session, ctx, project_id, as_of)
+    return ProgressSummaryOut(
+        project_id=project_id, as_of=as_of, physical_percent=result.physical_percent,
+        reported_at=result.reported_at,
+        items=[
+            ProgressItemOut(
+                work_item_id=r.item.id, code=r.item.code, name=r.item.name, unit=r.item.unit,
+                planned_quantity=r.item.quantity, weight=r.item.weight,
+                quantity=r.state.entry.quantity if r.state else None, completion=r.completion,
+                report_id=r.state.entry.report_id if r.state else None,
+                report_date=r.state.report_date if r.state else None,
+            )
+            for r in result.items
+        ],
+    )  # fmt: skip

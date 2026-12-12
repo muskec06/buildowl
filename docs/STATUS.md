@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/04-ilerleme-girisi (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/04b-ilerleme-ekranlari (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-12-faz-8-ara.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11)
 
@@ -36,10 +36,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 02-cevrimdisi-kuyruk | steps/faz-8/02-cevrimdisi-kuyruk.md | tamam |
 | 03a-gunluk-rapor-api | steps/faz-8/03a-gunluk-rapor-api.md | tamam |
 | 03b-gunluk-rapor-ekranlari | steps/faz-8/03b-gunluk-rapor-ekranlari.md | tamam |
-| 04-ilerleme-girisi | steps/faz-8/04-ilerleme-girisi.md | bekliyor |
+| 04a-ilerleme-api | steps/faz-8/04a-ilerleme-api.md | tamam |
+| 04b-ilerleme-ekranlari | steps/faz-8/04b-ilerleme-ekranlari.md | bekliyor |
 | 05-eksik-is-listesi | steps/faz-8/05-eksik-is-listesi.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 04a-ilerleme-api — tamam (HASH)
+- Ne var: calc `progress.py` (`completion`, `physical_progress`, `WeightedItem`); site `ProgressEntry` (göç 0023), `progress.py` (`check_lines`, `approved_states`, `summary`); rapor oluştur/güncellede `progress` satırları; olay `site.progress.recorded` (girişli rapor onayında)
+- Sonraki adımın kullanacağı: `progress: [{work_item_id, quantity | percent, reason}]` (POST/PATCH `/site/reports`; PATCH listeyi değiştirir), ayrıntıda `progress[]` (`completion`, `previous_percent`, `backwards`), `GET /api/v1/site/progress?project_id=&as_of=` → `physical_percent`, `reported_at`, `items[]`
+- Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_progress.py tests/calc/test_progress.py
+- Karar: D-121
+- Açık/sorun: hatalar `progress_backwards`, `progress_no_plan`, `progress_parent_item` (i18n eklendi); iş kalemi yönetim ekranı yok (iş kalemleri içe aktarma/tohumdan)
 
 ### 03b-gunluk-rapor-ekranlari — tamam (44da695)
 - Ne var: web `modules/site` (`ReportList`, `ReportForm`: `NewReport`/`ReportEdit`, ekip/makine satırları, "Önceki günden kopyala", kayıt `offlineQueue.send` ile; `ReportDetail`: belge başlığı, ekip/makine tabloları, günün fotoğrafları + `PhotoDialog`; `reports.ts`: `useReport`, `wholeNumber`, `WEATHER`); menü `site.menu.reports` `/site/reports`; e2e `site-reports.e2e.mjs` (telefon: rapor → onay → fotoğraflı gün)
@@ -54,13 +62,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q buildowl/modules/site/tests/test_daily_report.py
 - Karar: D-120
 - Açık/sorun: tek canlı rapor kuralı DB kısıtı değil, servis kontrolü; menü 03b'de
-
-### 02-cevrimdisi-kuyruk — tamam (86b50a4)
-- Ne var: web `app/offline` (`queue.ts`: `OfflineQueue` `send`/`enqueue`/`flush`/`retry`/`discard`, `offlineQueue`; `store.ts`: `IdbStore`, `MemoryStore`; `hooks.ts`: `useOfflineQueue`, `useQueueEntries`, `useQueueEvents`, `useOnline`; `QueueIndicator` başlıkta); fotoğraf yükleme kuyruktan (`uploadPhoto` → `done|duplicate|queued`); `public/sw.js` v3 (giriş varlıkları + referans GET önbelleği, çıkışta `clear-api`); e2e çevrimdışı senaryo (yeniden yükleme dahil)
-- Sonraki adımın kullanacağı: `offlineQueue.send({method, path, body: {kind: "json"|"form"}, key, label, invalidate})` → `{state: "sent", status, data} | {state: "queued", id}`; `useQueueEvents` (sonradan gönderileni yakalamak için)
-- Çalıştır: cd apps/web && pnpm vitest run src/app/offline
-- Karar: D-119
-- Açık/sorun: çevrimdışı açılış yalnız daha önce ziyaret edilmiş ekranlarda (tembel parçalar ziyaretle önbelleğe girer); jsdom'da FormData dosya adı sınanamıyor (e2e sınıyor)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

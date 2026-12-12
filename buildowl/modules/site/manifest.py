@@ -1,6 +1,14 @@
 """site module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import Attachable, DocumentType, Manifest, MenuItem, Permission
+from buildowl.core.registry import (
+    Attachable,
+    DocumentType,
+    Manifest,
+    MenuItem,
+    Permission,
+    Subscription,
+)
+from buildowl.modules.site import events
 
 MANIFEST = Manifest(
     name="site",
@@ -37,6 +45,12 @@ MANIFEST = Manifest(
             write="site.photo.upload",
             owner="buildowl.modules.site.service:photo_owner",
             managed=True,
+        ),
+    ),
+    publishes=(events.PROGRESS_RECORDED,),
+    subscriptions=(
+        Subscription(
+            "site.daily_report.approved", "buildowl.modules.site.service:on_report_approved"
         ),
     ),
     router="buildowl.modules.site.api:router",
