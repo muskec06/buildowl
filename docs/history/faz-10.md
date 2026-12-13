@@ -1,5 +1,12 @@
 # Faz 10 — devir notu arşivi
 
+### 03-firma-sunucusuna-tasima-kilavuzu — tamam (a7302ec)
+- Ne var: docs/TASIMA.md (dondur → rapor + yedek → restore → doğrula → DNS → salt-okunur, geri dönüş); core/verify.py (`report`, `compare`, `Report`; tutar sütunu toplamları), `buildowl verify-restore [--against <yedek>] [--compare <rapor>] [--json]`; backup `referenced_files`; tatbikat `test_move_drill_between_two_databases` (slow); Faz 10 raporu; Faz 11 adım dosyaları
+- Sonraki adımın kullanacağı: `core/tools.py` (`describe_tools`, `call_tool`), registry `AssistantTool`; `uv run buildowl new-module assistant`
+- Çalıştır: uv run pytest -q -m slow tests/db/test_backup.py
+- Karar: D-131; Faz 10 kapandı
+- Açık/sorun: tatbikat gerçek sunucuda yapılmadı; gerçek IdP/SMTP denemesi kullanıcı bilgisi bekliyor
+
 ### 02c-durum-ve-tercih-ekranlari — tamam (0ea4831)
 - Ne var: web `app/system/SystemStatus.tsx` (`/system`, menü yalnız `core.system.read`), `app/NotificationPreferences.tsx` (`/settings/notifications`, bildirim panelinden bağlantı); hooks `useSystemStatus`, `useNotificationPreferences`, `useSetNotificationPreference`; `Checkbox hideLabel`; e2e `system.e2e.mjs`; ara rapor
 - Sonraki adımın kullanacağı: KURULUM.md "İzleme ve uyarılar"; `buildowl ops-check`

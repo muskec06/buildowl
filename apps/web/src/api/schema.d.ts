@@ -41,6 +41,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Chat */
+        post: operations["post_chat_api_v1_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage */
+        get: operations["get_usage_api_v1_assistant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -2517,6 +2551,29 @@ export interface components {
             /** Total */
             total: string | null;
         };
+        /** ChatIn */
+        ChatIn: {
+            /** History */
+            history?: components["schemas"]["HistoryItem"][];
+            /** Project Id */
+            project_id?: string | null;
+            /** Question */
+            question: string;
+        };
+        /** ChatOut */
+        ChatOut: {
+            /** Answer */
+            answer: string;
+            /** Stopped */
+            stopped: boolean;
+            /** Tools */
+            tools: components["schemas"]["ToolLink"][];
+            /** Truncated */
+            truncated: string[];
+            /** Unverified */
+            unverified: string[];
+            usage: components["schemas"]["UsageOut"];
+        };
         /**
          * ChequeCreate
          * @description `payment_id`: the payment (method cheque, same party and amount) this cheque settles.
@@ -4103,6 +4160,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryItem */
+        HistoryItem: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** HistoryOut */
         HistoryOut: {
@@ -5800,6 +5867,13 @@ export interface components {
              */
             target_id: string;
         };
+        /** ToolLink */
+        ToolLink: {
+            /** Name */
+            name: string;
+            /** Web Path */
+            web_path: string;
+        };
         /** TotalsOut */
         TotalsOut: {
             /** Advance Offset */
@@ -5854,6 +5928,27 @@ export interface components {
             secret: string;
             /** Uri */
             uri: string;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Available */
+            available: boolean;
+            /** Day */
+            day: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Org Limit */
+            org_limit: number;
+            /** Org Questions */
+            org_questions: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** User Limit */
+            user_limit: number;
+            /** User Questions */
+            user_questions: number;
         };
         /** UserOut */
         UserOut: {
@@ -6069,6 +6164,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"][];
+                };
+            };
+        };
+    };
+    post_chat_api_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_api_v1_assistant_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
                 };
             };
         };

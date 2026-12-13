@@ -13,4 +13,5 @@ MANIFEST = Manifest(
     permissions=(
         Permission("assistant.use", roles=("viewer", "editor", "approver", "finance", "admin")),
     ),
+    router="buildowl.modules.assistant.api:router",
 )
