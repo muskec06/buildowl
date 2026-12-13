@@ -13,5 +13,8 @@
   "claim.field.claim_no": "Claim no",
   "claim.field.gross": "Gross",
   "claim.field.total_deductions": "Deductions",
-  "claim.field.payable": "Payable"
+  "claim.field.payable": "Payable",
+  "contract.tool.project_summary": "Contract and progress-claim totals of a project (grouped by unit, company or contract): gross, deductions, payable, remaining debt.",
+  "contract.tool.monthly_flow": "Monthly progress-claim flow of a project: claims, gross, deductions, VAT, payable per month.",
+  "contract.tool.warnings": "Contracts of a project with warnings (overdue, over amount, ...) and their codes."
 }

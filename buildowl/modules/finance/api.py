@@ -286,6 +286,13 @@ async def cash_flow(
     return out
 
 
+async def cash_flow_tool(
+    session: AsyncSession, ctx: ServiceContext, query: CashFlowQuery
+) -> CashFlowOut:
+    """Assistant tool `finance.cash_flow`: the same figures as the endpoint (D-133)."""
+    return await cash_flow(session, ctx, query)
+
+
 @router.get(
     "/cash-flow.xlsx",
     response_class=Response,

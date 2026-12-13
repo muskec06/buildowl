@@ -1,5 +1,12 @@
 # Faz 10 — devir notu arşivi
 
+### 02c-durum-ve-tercih-ekranlari — tamam (0ea4831)
+- Ne var: web `app/system/SystemStatus.tsx` (`/system`, menü yalnız `core.system.read`), `app/NotificationPreferences.tsx` (`/settings/notifications`, bildirim panelinden bağlantı); hooks `useSystemStatus`, `useNotificationPreferences`, `useSetNotificationPreference`; `Checkbox hideLabel`; e2e `system.e2e.mjs`; ara rapor
+- Sonraki adımın kullanacağı: KURULUM.md "İzleme ve uyarılar"; `buildowl ops-check`
+- Çalıştır: bash scripts/e2e.sh
+- Karar: yok (D-129/D-130 uygulandı); tercih anahtarı sunucu yanıtına kadar yerel durumda tutulur
+- Açık/sorun: gerçek SMTP ve kimlik sağlayıcı denemesi kullanıcı bilgisi bekliyor
+
 ### 02b-uyari-epostasi — tamam (1ee94ba)
 - Ne var: core/mail.py (`SmtpSettings.from_env`, `compose`, `send`, `EmailChannel`, `install`, `wait`; posta commit sonrası iş parçacığında), config `smtp_settings`, `notifications.channel`; tests/fake_smtp.py (`FakeSmtp`); compose/.env.example SMTP; KURULUM "İzleme ve uyarılar"
 - Sonraki adımın kullanacağı: tercih kanalları `in_app`, `email` (`GET/PUT /notifications/preferences`); `GET /admin/status`

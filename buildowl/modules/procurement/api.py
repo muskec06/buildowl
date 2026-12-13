@@ -39,6 +39,7 @@ from buildowl.modules.procurement.schemas import (
     Offer,
     OpenOrderOut,
     OpenOrdersOut,
+    OpenOrdersQuery,
     OrderCreate,
     OrderDetailOut,
     OrderFilter,
@@ -374,6 +375,13 @@ async def open_orders(
         ][:limit],
     )
     return mask_amounts(out, ctx, project_id)
+
+
+async def open_orders_tool(
+    session: AsyncSession, ctx: ServiceContext, query: OpenOrdersQuery
+) -> OpenOrdersOut:
+    """Assistant tool `procurement.open_orders` (D-133)."""
+    return await open_orders(session, ctx, query.project_id, query.limit)
 
 
 @router.get("/orders/{order_id}")

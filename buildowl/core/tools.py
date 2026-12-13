@@ -43,6 +43,7 @@ async def describe_tools(
                 "description_key": tool.description_key,
                 "input_schema": resolve(tool.input_model).model_json_schema(),
                 "output_schema": resolve(tool.output_model).model_json_schema(),
+                "web_path": tool.web_path,
             }
         )
     return sorted(result, key=lambda t: t["name"])

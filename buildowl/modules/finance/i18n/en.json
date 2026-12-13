@@ -6,5 +6,6 @@
   "finance.cashflow.total": "Total",
   "finance.cashflow.cumulative": "Cumulative",
   "finance.cashflow.opening": "Brought forward",
-  "finance.cashflow.open_debt": "Unpaid claim debt"
+  "finance.cashflow.open_debt": "Unpaid claim debt",
+  "finance.tool.cash_flow": "Cash out-flow of a project (VAT included): opening, monthly paid and scheduled (cheque due dates), total and open claim debt."
 }

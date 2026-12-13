@@ -1022,5 +1022,13 @@
   "prefs.kind.document.returned": "Belgem geri gönderildi",
   "prefs.kind.ops.alert": "Sistem uyarısı",
   "prefs.failed": "Tercih kaydedilemedi",
-  "assistant.title": "Asistan"
+  "assistant.title": "Asistan",
+  "finance.tool.cash_flow": "Projenin nakit çıkışı (KDV dahil): açılış, aylık ödenen ve planlanan (çek vadeleri), toplam ve açık hakediş borcu.",
+  "contract.tool.project_summary": "Projenin sözleşme ve hakediş toplamları (birim, firma veya sözleşme bazında gruplanabilir): brüt hakediş, kesintiler, ödenecek, kalan borç.",
+  "contract.tool.monthly_flow": "Projenin aylık hakediş akışı: ay başına hakediş sayısı, brüt, kesinti, KDV, ödenecek.",
+  "contract.tool.warnings": "Projede uyarı veren sözleşmeler (süresi geçmiş, bedel aşımı vb.) ve uyarı kodları.",
+  "procurement.tool.open_orders": "Projede teslim bekleyen onaylı siparişler: sayı, gecikenler, KDV dahil toplam ve sipariş listesi.",
+  "schedule.tool.delays": "İş programında gecikenler: temel plana göre kayan veya planlanan başlangıç/bitişi geçmiş aktiviteler, proje bitiş kayması.",
+  "site.tool.progress": "Projenin fiziki ilerlemesi: iş kalemi başına son onaylı miktar ve yüzde, proje ilerleme yüzdesi (isteğe bağlı tarih itibarıyla).",
+  "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler."
 }

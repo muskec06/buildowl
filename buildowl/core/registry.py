@@ -100,6 +100,7 @@ class AssistantTool:
     handler: str  # "package.module:function", resolved lazily
     input_model: str = ""
     output_model: str = ""
+    web_path: str = ""  # screen that shows the same figures (link in the assistant's answer)
 
 
 @dataclass(frozen=True, slots=True)

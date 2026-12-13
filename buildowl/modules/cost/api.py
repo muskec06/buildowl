@@ -46,6 +46,7 @@ from buildowl.modules.cost.schemas import (
     ExpenseOut,
     ExpenseUpdate,
     ProjectCostOut,
+    ProjectCostQuery,
     RolledUpOut,
 )
 
@@ -255,6 +256,13 @@ async def project_cost(
             for st in cost.sources
         ],
     )  # fmt: skip
+
+
+async def project_cost_tool(
+    session: AsyncSession, ctx: ServiceContext, query: ProjectCostQuery
+) -> ProjectCostOut:
+    """Assistant tool `cost.project_cost` (D-133)."""
+    return await project_cost(query.project_id, session, ctx)
 
 
 @router.get(

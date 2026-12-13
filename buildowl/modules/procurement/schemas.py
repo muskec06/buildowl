@@ -369,3 +369,10 @@ class DeliveryOut(BaseModel):
     note: str | None
     lines: list[DeliveryLineOut]
     created_at: datetime
+
+
+class OpenOrdersQuery(BaseModel):
+    """Assistant tool input (`procurement.open_orders`)."""
+
+    project_id: uuid.UUID
+    limit: int = Field(default=20, ge=1, le=100)

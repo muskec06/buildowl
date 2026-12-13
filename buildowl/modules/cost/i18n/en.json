@@ -11,5 +11,6 @@
   "cost.export.variance": "Variance",
   "cost.export.paid": "Paid (incl. VAT)",
   "cost.export.unassigned": "No cost code",
-  "cost.export.total": "Total"
+  "cost.export.total": "Total",
+  "cost.tool.project_cost": "Project cost summary (VAT excluded): budget, commitment, actual, forecast, variance and paid per cost code; source documents."
 }

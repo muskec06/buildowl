@@ -1,6 +1,7 @@
 """finance module manifest: everything core needs to know about this module."""
 
 from buildowl.core.registry import (
+    AssistantTool,
     DashboardWidget,
     DocumentType,
     Manifest,
@@ -55,6 +56,17 @@ MANIFEST = Manifest(
     provides=(
         Provider("contract.payments", f"{_SERVICE}:contract_payments"),
         Provider("cost.paid", f"{_SERVICE}:cost_paid"),
+    ),
+    assistant_tools=(
+        AssistantTool(
+            name="finance.cash_flow",
+            description_key="finance.tool.cash_flow",
+            permission="finance.read",
+            handler="buildowl.modules.finance.api:cash_flow_tool",
+            input_model="buildowl.modules.finance.schemas:CashFlowQuery",
+            output_model="buildowl.modules.finance.schemas:CashFlowOut",
+            web_path="/",
+        ),
     ),
     router="buildowl.modules.finance.api:router",
 )

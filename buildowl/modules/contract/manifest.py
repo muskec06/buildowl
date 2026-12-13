@@ -113,6 +113,7 @@ MANIFEST = Manifest(
             handler=f"{_SUMMARY}:{name}",
             input_model=f"{_SUMMARY}:{query}",
             output_model=f"{_SUMMARY}:{output}",
+            web_path="/contract",
         )
         for name, query, output in (
             ("project_summary", "SummaryQuery", "ProjectSummaryOut"),

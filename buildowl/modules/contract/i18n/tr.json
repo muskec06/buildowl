@@ -13,5 +13,8 @@
   "claim.field.claim_no": "Hakediş no",
   "claim.field.gross": "Brüt",
   "claim.field.total_deductions": "Kesintiler",
-  "claim.field.payable": "Ödenecek"
+  "claim.field.payable": "Ödenecek",
+  "contract.tool.project_summary": "Projenin sözleşme ve hakediş toplamları (birim, firma veya sözleşme bazında gruplanabilir): brüt hakediş, kesintiler, ödenecek, kalan borç.",
+  "contract.tool.monthly_flow": "Projenin aylık hakediş akışı: ay başına hakediş sayısı, brüt, kesinti, KDV, ödenecek.",
+  "contract.tool.warnings": "Projede uyarı veren sözleşmeler (süresi geçmiş, bedel aşımı vb.) ve uyarı kodları."
 }

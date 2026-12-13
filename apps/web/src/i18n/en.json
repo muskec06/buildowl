@@ -1022,5 +1022,13 @@
   "prefs.kind.document.returned": "My document was returned",
   "prefs.kind.ops.alert": "System alert",
   "prefs.failed": "Preference could not be saved",
-  "assistant.title": "Assistant"
+  "assistant.title": "Assistant",
+  "finance.tool.cash_flow": "Cash out-flow of a project (VAT included): opening, monthly paid and scheduled (cheque due dates), total and open claim debt.",
+  "contract.tool.project_summary": "Contract and progress-claim totals of a project (grouped by unit, company or contract): gross, deductions, payable, remaining debt.",
+  "contract.tool.monthly_flow": "Monthly progress-claim flow of a project: claims, gross, deductions, VAT, payable per month.",
+  "contract.tool.warnings": "Contracts of a project with warnings (overdue, over amount, ...) and their codes.",
+  "procurement.tool.open_orders": "Approved orders of a project waiting for goods: count, overdue, VAT-included total and the orders.",
+  "schedule.tool.delays": "Schedule delays: activities slipped against the baseline or past their planned start/finish, project finish slip.",
+  "site.tool.progress": "Physical progress of a project: latest approved quantity and percent per work item, project progress percent (optionally as of a date).",
+  "cost.tool.project_cost": "Project cost summary (VAT excluded): budget, commitment, actual, forecast, variance and paid per cost code; source documents."
 }

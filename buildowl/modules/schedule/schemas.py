@@ -139,3 +139,35 @@ class CurveOut(BaseModel):
     variance: Decimal | None  # actual − planned, percentage points
     threshold: Decimal
     behind: bool
+
+
+class DelaysQuery(BaseModel):
+    """Assistant tool input (`schedule.delays`); `today` defaults to the org's local date."""
+
+    project_id: uuid.UUID
+    today: date | None = None
+
+
+class DelayOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    critical: bool
+    planned_start: date | None
+    planned_finish: date | None
+    baseline_finish: date | None
+    actual_start: date | None
+    slip_days: int | None  # planned_finish - baseline_finish (calendar days); None: no baseline
+    start_overdue: bool  # planned start passed, not started
+    finish_overdue: bool  # planned finish passed, not finished
+
+
+class DelaysOut(BaseModel):
+    """Activities behind their baseline or their own dates, most slipped first."""
+
+    project_id: uuid.UUID
+    today: date
+    finish_date: date | None
+    baseline_finish: date | None
+    project_slip_days: int | None
+    activities: list[DelayOut]

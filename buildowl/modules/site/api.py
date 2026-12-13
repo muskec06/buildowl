@@ -19,6 +19,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.core import files
 from buildowl.core.api.common import (
@@ -50,6 +51,7 @@ from buildowl.modules.site.schemas import (
     PhotoUpdate,
     ProgressItemOut,
     ProgressOut,
+    ProgressQuery,
     ProgressSummaryOut,
     PunchCreate,
     PunchDetailOut,
@@ -264,6 +266,13 @@ async def progress_summary(
             for r in result.items
         ],
     )  # fmt: skip
+
+
+async def progress_tool(
+    session: AsyncSession, ctx: ServiceContext, query: ProgressQuery
+) -> ProgressSummaryOut:
+    """Assistant tool `site.progress` (D-133)."""
+    return await progress_summary(query.project_id, session, ctx, query.as_of)
 
 
 # --- punch list --------------------------------------------------------------------------

@@ -202,3 +202,9 @@ class ProjectCostOut(BaseModel):
     unassigned: CostFiguresOut | None
     totals: CostFiguresOut
     sources: list[CostSourceOut]
+
+
+class ProjectCostQuery(BaseModel):
+    """Assistant tool input (`cost.project_cost`)."""
+
+    project_id: uuid.UUID

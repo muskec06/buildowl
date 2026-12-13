@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-11/01b-modul-araclari (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Faz 11/02 için Claude API hesabı ve aylık harcama sınırı)
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-11/02-saglayici-ve-sohbet (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Faz 11/02 için Claude API hesabı ve aylık harcama sınırı)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-13-faz-10-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13)
 
@@ -32,12 +32,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Dosya | Durum |
 | --- | --- | --- |
 | 01a-arac-katmani-cekirdek | steps/faz-11/01a-arac-katmani-cekirdek.md | tamam |
-| 01b-modul-araclari | steps/faz-11/01b-modul-araclari.md | bekliyor |
+| 01b-modul-araclari | steps/faz-11/01b-modul-araclari.md | tamam |
 | 02-saglayici-ve-sohbet | steps/faz-11/02-saglayici-ve-sohbet.md | bekliyor |
 | 03-aciklama-ve-rapor | steps/faz-11/03-aciklama-ve-rapor.md | bekliyor |
 | 04-degerlendirme-seti | steps/faz-11/04-degerlendirme-seti.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01b-modul-araclari — tamam (HASH)
+- Ne var: araçlar `finance.cash_flow`, `procurement.open_orders`, `cost.project_cost`, `site.progress` (api.py `*_tool`, uç fonksiyonunu çağırır), `schedule.delays` (schedule/delays.py `find_delays`, `project_delays`); `AssistantTool.web_path` (describe_tools'ta); açıklamalar modül i18n + web i18n
+- Sonraki adımın kullanacağı: `service.available_tools` (name, description_key, input/output_schema, web_path), `service.run_tool`; `core.i18n.translate(description_key, locale)` model için araç açıklaması
+- Çalıştır: uv run pytest -q tests/integration/test_module_tools.py buildowl/modules/schedule/tests/test_delays.py
+- Karar: D-133
+- Açık/sorun: kayıt düzeyinde bağlantı (sipariş/hakediş) için belge türü `web_path` kullanılabilir (02'de)
 
 ### 01a-arac-katmani-cekirdek — tamam (0d2b7df)
 - Ne var: modül `assistant` (manifest: izin `assistant.use`, tablo yok); service.py (`load_settings`/`Settings`, `masker_for`/`Masker.mask|unmask`, `shrink`, `available_tools`, `run_tool` → `ToolResult(name, data, truncated)`, `allowed`); testler modülde + tests/integration/test_assistant_tools.py
@@ -52,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q -m slow tests/db/test_backup.py
 - Karar: D-131; Faz 10 kapandı
 - Açık/sorun: tatbikat gerçek sunucuda yapılmadı; gerçek IdP/SMTP denemesi kullanıcı bilgisi bekliyor
-
-### 02c-durum-ve-tercih-ekranlari — tamam (0ea4831)
-- Ne var: web `app/system/SystemStatus.tsx` (`/system`, menü yalnız `core.system.read`), `app/NotificationPreferences.tsx` (`/settings/notifications`, bildirim panelinden bağlantı); hooks `useSystemStatus`, `useNotificationPreferences`, `useSetNotificationPreference`; `Checkbox hideLabel`; e2e `system.e2e.mjs`; ara rapor
-- Sonraki adımın kullanacağı: KURULUM.md "İzleme ve uyarılar"; `buildowl ops-check`
-- Çalıştır: bash scripts/e2e.sh
-- Karar: yok (D-129/D-130 uygulandı); tercih anahtarı sunucu yanıtına kadar yerel durumda tutulur
-- Açık/sorun: gerçek SMTP ve kimlik sağlayıcı denemesi kullanıcı bilgisi bekliyor
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

@@ -6,5 +6,6 @@
   "finance.cashflow.total": "Toplam",
   "finance.cashflow.cumulative": "Kümülatif",
   "finance.cashflow.opening": "Devreden",
-  "finance.cashflow.open_debt": "Ödenmemiş hakediş borcu"
+  "finance.cashflow.open_debt": "Ödenmemiş hakediş borcu",
+  "finance.tool.cash_flow": "Projenin nakit çıkışı (KDV dahil): açılış, aylık ödenen ve planlanan (çek vadeleri), toplam ve açık hakediş borcu."
 }

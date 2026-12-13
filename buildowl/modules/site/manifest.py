@@ -1,6 +1,7 @@
 """site module manifest: everything core needs to know about this module."""
 
 from buildowl.core.registry import (
+    AssistantTool,
     Attachable,
     DashboardWidget,
     DocumentType,
@@ -63,6 +64,17 @@ MANIFEST = Manifest(
     ),
     provides=(
         Provider("schedule.actual_progress", "buildowl.modules.site.progress:actual_progress"),
+    ),
+    assistant_tools=(
+        AssistantTool(
+            name="site.progress",
+            description_key="site.tool.progress",
+            permission="site.read",
+            handler="buildowl.modules.site.api:progress_tool",
+            input_model="buildowl.modules.site.schemas:ProgressQuery",
+            output_model="buildowl.modules.site.schemas:ProgressSummaryOut",
+            web_path="/site/progress",
+        ),
     ),
     router="buildowl.modules.site.api:router",
 )

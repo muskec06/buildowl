@@ -4,6 +4,7 @@ Budget and expense documents publish cost.{budget,expense}.{submitted,approved,r
 cancelled} (core). Finance vetoes cancelling an expense that live payments settle."""
 
 from buildowl.core.registry import (
+    AssistantTool,
     DashboardWidget,
     DocumentType,
     Manifest,
@@ -56,6 +57,17 @@ MANIFEST = Manifest(
     provides=(
         Provider("finance.payment_targets", f"{_SERVICE}:payment_targets"),
         Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
+    ),
+    assistant_tools=(
+        AssistantTool(
+            name="cost.project_cost",
+            description_key="cost.tool.project_cost",
+            permission="cost.read",
+            handler="buildowl.modules.cost.api:project_cost_tool",
+            input_model="buildowl.modules.cost.schemas:ProjectCostQuery",
+            output_model="buildowl.modules.cost.schemas:ProjectCostOut",
+            web_path="/cost",
+        ),
     ),
     router="buildowl.modules.cost.api:router",
 )

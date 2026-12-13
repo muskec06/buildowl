@@ -367,3 +367,10 @@ class PunchDetailOut(BaseModel):
     item: PunchOut
     photos: list[PunchPhotoOut]
     events: list[PunchEventOut]
+
+
+class ProgressQuery(BaseModel):
+    """Assistant tool input (`site.progress`): latest approved state, or as of a date."""
+
+    project_id: uuid.UUID
+    as_of: date | None = None

@@ -4,6 +4,7 @@ Request and order documents publish procurement.{request,order}.{submitted,appro
 cancelled} (core); deliveries publish procurement.delivery.recorded."""
 
 from buildowl.core.registry import (
+    AssistantTool,
     DashboardWidget,
     DocumentType,
     Manifest,
@@ -77,6 +78,17 @@ MANIFEST = Manifest(
         Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
         Provider("supplier.order_deliveries", f"{_SERVICE}:order_deliveries"),
         Provider("cost.sources", f"{_SERVICE}:cost_sources"),
+    ),
+    assistant_tools=(
+        AssistantTool(
+            name="procurement.open_orders",
+            description_key="procurement.tool.open_orders",
+            permission="procurement.read",
+            handler="buildowl.modules.procurement.api:open_orders_tool",
+            input_model="buildowl.modules.procurement.schemas:OpenOrdersQuery",
+            output_model="buildowl.modules.procurement.schemas:OpenOrdersOut",
+            web_path="/procurement/orders",
+        ),
     ),
     router="buildowl.modules.procurement.api:router",
 )
