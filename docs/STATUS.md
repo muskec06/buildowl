@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 01-capacitor — tamam (HASH)
+### 01-capacitor — tamam (8624eda)
 - Ne var: apps/mobile (Capacitor 8; scripts/config.mjs `mobileConfig`, `serverUrl`; scripts/shell.mjs `writeShell`, `offlinePage`; capacitor.config.ts); `pnpm add:android|add:ios|sync`; test/shell.test.mjs (node:test); CI `mobile` işi; docs/MOBIL.md; i18n `mobile.offline.*`
 - Sonraki adımın kullanacağı: `BUILDOWL_MOBILE_SERVER_URL`; native projeler üretilir (`android/` depoda yok, eklenti eklenince `pnpm sync`); `core/notifications.py` `NotificationChannel`
 - Çalıştır: cd apps/mobile && pnpm test
