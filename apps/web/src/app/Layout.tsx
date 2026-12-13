@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n";
 import { AssistantPanel } from "./assistant/AssistantPanel";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
+import { usePush } from "./push/usePush";
 import { useOfflineQueue } from "./offline/hooks";
 import { QueueIndicator } from "./offline/QueueIndicator";
 import { useProject } from "./project";
@@ -70,6 +71,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const { theme, setTheme } = useDesign();
   const { projects, current, select, can } = useProject();
   const navigate = useNavigate();
+  usePush();
   const logout = useLogout();
   const { pathname } = useLocation();
   const pending = usePendingApprovals();

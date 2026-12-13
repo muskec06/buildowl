@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { stopPush } from "@/app/push/push";
+
 import { ApiError, api, call, type Schemas } from "./client";
 
 export type Me = Schemas["MeOut"];
@@ -28,7 +30,10 @@ export function useLogin() {
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => call(api.POST("/api/v1/auth/logout")),
+    mutationFn: async () => {
+      await stopPush().catch(() => undefined); // this phone stops getting the user's pushes
+      return call(api.POST("/api/v1/auth/logout"));
+    },
     onSettled: () => {
       // Drop cached reference answers (service worker) so the next user starts clean.
       navigator.serviceWorker?.controller?.postMessage({ type: "clear-api" });

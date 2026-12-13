@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-12/02-anlik-bildirim (HATIRLAT: mağaza hesapları ve push sağlayıcısı kararı (Faz 12'de sorulur); gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat))
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-12/03-magaza-dagitimi (HATIRLAT: mağaza hesapları ve push sağlayıcısı kararı (Faz 12'de sorulur); gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat))
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-13-faz-11-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13)
 
@@ -32,10 +32,17 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Dosya | Durum |
 | --- | --- | --- |
 | 01-capacitor | steps/faz-12/01-capacitor.md | tamam |
-| 02-anlik-bildirim | steps/faz-12/02-anlik-bildirim.md | bekliyor |
+| 02-anlik-bildirim | steps/faz-12/02-anlik-bildirim.md | tamam |
 | 03-magaza-dagitimi | steps/faz-12/03-magaza-dagitimi.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-anlik-bildirim — tamam (HASH)
+- Ne var: core/push.py (`PushChannel`, `PushSender`, `FakePushSender`, `register_device`, `remove_device`, `prune`, `install`, `wait`); tablo `core_push_device` (göç 0029); `POST/DELETE /api/v1/notifications/devices` (409 `push_off`); i18n `push.*`; web app/push (`startPush`, `stopPush`, `tapPath`, `usePush`), çıkışta token silme; mobil `@capacitor/push-notifications`
+- Sonraki adımın kullanacağı: `BUILDOWL_PUSH_PROVIDER`; docs/MOBIL.md "Telefon bildirimi"; gerçek gönderici `PushSender` arayüzüne
+- Çalıştır: uv run pytest -q tests/db/test_push.py
+- Karar: D-140
+- Açık/sorun: FCM/APNs gönderici yok (hesap bekliyor); Android'de `google-services.json` olmadan push açılmamalı
 
 ### 01-capacitor — tamam (8624eda)
 - Ne var: apps/mobile (Capacitor 8; scripts/config.mjs `mobileConfig`, `serverUrl`; scripts/shell.mjs `writeShell`, `offlinePage`; capacitor.config.ts); `pnpm add:android|add:ios|sync`; test/shell.test.mjs (node:test); CI `mobile` işi; docs/MOBIL.md; i18n `mobile.offline.*`

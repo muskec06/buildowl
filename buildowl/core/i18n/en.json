@@ -8,5 +8,9 @@
   "status.approved": "Approved",
   "status.cancelled": "Cancelled",
   "mail.open": "Open the app: {url}",
-  "mail.footer": "This is a BuildOwl notification. You can choose which notifications arrive by e-mail in the app's notification preferences."
+  "mail.footer": "This is a BuildOwl notification. You can choose which notifications arrive by e-mail in the app's notification preferences.",
+  "push.approval.pending": "{number} is waiting for your approval",
+  "push.document.approved": "{number} was approved",
+  "push.document.returned": "{number} was returned for correction",
+  "push.ops.alert": "System alert: {count} problem(s)"
 }

@@ -1090,5 +1090,11 @@
   "error.invalid_period": "The period end cannot be before its start",
   "mobile.offline.title": "Cannot reach the server",
   "mobile.offline.body": "Check your internet connection and try again. Records you saved offline on site wait on the device.",
-  "mobile.offline.retry": "Try again"
+  "mobile.offline.retry": "Try again",
+  "push.approval.pending": "{number} is waiting for your approval",
+  "push.document.approved": "{number} was approved",
+  "push.document.returned": "{number} was returned for correction",
+  "push.ops.alert": "System alert: {count} problem(s)",
+  "prefs.channel.push": "Phone notification",
+  "error.push_off": "Phone notifications are off on this server."
 }

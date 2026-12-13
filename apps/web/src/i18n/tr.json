@@ -1090,5 +1090,11 @@
   "error.invalid_period": "Dönem sonu, dönem başından önce olamaz",
   "mobile.offline.title": "Sunucuya ulaşılamıyor",
   "mobile.offline.body": "İnternet bağlantınızı kontrol edin. Bağlantı gelince yeniden deneyin; şantiyede çevrimdışı kaydettikleriniz cihazda bekler.",
-  "mobile.offline.retry": "Yeniden dene"
+  "mobile.offline.retry": "Yeniden dene",
+  "push.approval.pending": "{number} onayınızı bekliyor",
+  "push.document.approved": "{number} onaylandı",
+  "push.document.returned": "{number} düzeltme için geri gönderildi",
+  "push.ops.alert": "Sistem uyarısı: {count} sorun",
+  "prefs.channel.push": "Telefon bildirimi",
+  "error.push_off": "Telefon bildirimleri bu sunucuda kapalı."
 }

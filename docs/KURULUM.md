@@ -55,6 +55,10 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
   tüm bildirimler (onay bekleyen, onaylanan, geri gönderilen, sistem uyarısı) e-postayla da
   gider; kullanıcı tür başına e-postayı kapatabilir. Gönderilemeyen posta loglanır, uygulama
   içi bildirim yine durur.
+- Telefon bildirimi (D-140): mobil uygulama içindir (docs/MOBIL.md). `BUILDOWL_PUSH_PROVIDER`
+  boşsa kapalıdır; gerçek sağlayıcı (Firebase/APNs) hesaplar açılınca eklenecek, şimdilik
+  yalnız `fake` (test). Açıkken tercihler ekranında "Telefon bildirimi" sütunu çıkar; metin kısa
+  olur, tutar ve geri gönderme notu içermez.
 
 ## Yapay zekâ asistanı
 - Asistan isteğe bağlıdır; kapalıyken uygulama eksiksiz çalışır (D-132, D-134). Sorular ve

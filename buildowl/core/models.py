@@ -427,6 +427,19 @@ class NotificationPreference(OrgScoped, Base):
     enabled: Mapped[bool] = mapped_column(Boolean)
 
 
+class PushDevice(OrgScoped, Base):
+    """A phone that receives push notifications for a user (D-140). A token belongs to one
+    user: registering it again moves it (shared phone, new login)."""
+
+    __tablename__ = "core_push_device"
+    __table_args__ = (UniqueConstraint("token"), Index("ix_core_push_device_user", "user_id"))
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    platform: Mapped[str] = mapped_column(String(16))  # android | ios
+    token: Mapped[str] = mapped_column(String(512))
+    last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class IdempotencyRecord(OrgScoped, Base):
     """Stored response of a write request sent with an `Idempotency-Key` header."""
 

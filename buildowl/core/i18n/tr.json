@@ -8,5 +8,9 @@
   "status.approved": "Onaylı",
   "status.cancelled": "İptal",
   "mail.open": "Uygulamayı açın: {url}",
-  "mail.footer": "Bu e-posta BuildOwl bildirimidir. Hangi bildirimlerin e-postayla geleceğini uygulamadaki bildirim tercihlerinden değiştirebilirsiniz."
+  "mail.footer": "Bu e-posta BuildOwl bildirimidir. Hangi bildirimlerin e-postayla geleceğini uygulamadaki bildirim tercihlerinden değiştirebilirsiniz.",
+  "push.approval.pending": "{number} onayınızı bekliyor",
+  "push.document.approved": "{number} onaylandı",
+  "push.document.returned": "{number} düzeltme için geri gönderildi",
+  "push.ops.alert": "Sistem uyarısı: {count} sorun"
 }

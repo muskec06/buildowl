@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from buildowl.core import notifications
+from buildowl.core import notifications, push
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.models import Notification
 
@@ -107,3 +107,28 @@ async def put_preference(
     except ValueError:
         raise _bad("unknown_preference") from None
     return await notifications.preferences(session, ctx)
+
+
+class DeviceIn(BaseModel):
+    platform: str = Field(pattern="^(android|ios)$")
+    token: str = Field(min_length=8, max_length=512)
+
+
+class DeviceOut(BaseModel):
+    platform: str
+    registered: bool
+
+
+@router.post("/devices")
+async def register_device(body: DeviceIn, session: SessionDep, ctx: ContextDep) -> DeviceOut:
+    """The phone's push token for the signed-in user (D-140); push must be on (409)."""
+    if notifications.channel(push.PUSH) is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "push_off"})
+    device = await push.register_device(session, ctx, body.platform, body.token)
+    return DeviceOut(platform=device.platform, registered=True)
+
+
+@router.delete("/devices/{token}")
+async def remove_device(token: str, session: SessionDep, ctx: ContextDep) -> dict[str, bool]:
+    """Forget this user's token (logout); unknown tokens answer removed=false."""
+    return {"removed": await push.remove_device(session, ctx, token)}

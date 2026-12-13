@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from buildowl.core import audit, config, documents, mail  # noqa: F401  (register flush listeners)
+from buildowl.core import audit, config, documents, mail, push  # noqa: F401  (register flush listeners)
 from buildowl.core.api import admin, auth, files, notifications, observe, reference, shell, views
 from buildowl.core.api import documents as documents_api
 from buildowl.core.api.common import install_errors, module_gate
@@ -34,6 +34,7 @@ def create_app(engine: AsyncEngine | None = None, store: ObjectStore | None = No
     app.state.sessionmaker = make_sessionmaker(db)
     app.state.store = store or make_store()
     mail.install()
+    push.install()
     observe.install(app)
     app.include_router(admin.router)
     app.include_router(auth.router)

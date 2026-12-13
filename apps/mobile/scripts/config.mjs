@@ -40,5 +40,9 @@ export function mobileConfig(env) {
       errorPath: "offline.html",
     },
     android: { allowMixedContent: false },
+    plugins: {
+      // D-140: shown while the app is open, too; the web code registers the token
+      PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
+    },
   };
 }

@@ -108,6 +108,12 @@ def oidc_settings() -> dict[str, str] | None:
     }
 
 
+def push_provider() -> str:
+    """Push notifications (D-140): `BUILDOWL_PUSH_PROVIDER` ("fake" for tests and e2e; empty:
+    off). Real FCM / APNs senders come with the accounts."""
+    return os.environ.get("BUILDOWL_PUSH_PROVIDER", "").strip().lower()
+
+
 def smtp_settings() -> dict[str, str] | None:
     """E-mail notifications (D-130): on when host and sender are set. The password comes only
     from the environment (deploy/.env). `BUILDOWL_SMTP_TLS`: starttls (default), ssl, none."""

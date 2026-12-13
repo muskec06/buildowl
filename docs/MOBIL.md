@@ -40,6 +40,14 @@ yerel adreslerde http kabul edilir).
 macOS + Xcode gerekir: `pnpm add:ios`, `pnpm sync`, `npx cap open ios`; imzalama ve yayın
 Faz 12/03'te.
 
+## Telefon bildirimi (D-140)
+- Sunucuda push açıksa (KURULUM "İzleme ve uyarılar") uygulama girişten sonra izin ister,
+  cihazı kaydeder; çıkışta kayıt silinir. Bildirime dokununca ilgili ekran açılır (onaylar,
+  sistem durumu). Metin kısa, tutar/not yok.
+- Android: Firebase projesinin `google-services.json` dosyası `android/app/` içine konur
+  (depoya girmez); dosya yoksa push'u sunucuda açmayın. iOS: Xcode'da "Push Notifications"
+  yeteneği ve APNs anahtarı. Hesaplar ve gerçek gönderici Faz 12/03 sonrası.
+
 ## Bilinen konu
 - Capacitor sunucu adresinden yükleme modunu "üretim için önerilmez" diye işaretler; App Store
   incelemesi uygulamayı "web sitesi sarmalayıcı" sayabilir. Firma içi dağıtımda (MDM, Apple
