@@ -1,3 +1,9 @@
 {
-  "assistant.chat.too_many_steps": "The question needed too many steps; please ask a narrower one."
+  "assistant.chat.too_many_steps": "The question needed too many steps; please ask a narrower one.",
+  "assistant.tool.screens": "Screens the user can open: menu name and address (for usage help and directions).",
+  "assistant.screen.home": "Home",
+  "assistant.screen.approvals": "Awaiting my approval",
+  "assistant.screen.structure": "Project structure",
+  "assistant.screen.system": "System status",
+  "assistant.screen.prefs": "Notification preferences"
 }

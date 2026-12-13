@@ -103,7 +103,8 @@ _NUMBER = re.compile(r"-?\d+\.\d{2}\b")  # amounts
 
 
 def _demo(system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Turn:
-    """Default fake: call the first tool for the current project, then quote its numbers."""
+    """Default fake: call the first project tool (by name) for the current project, then quote
+    its amounts."""
     last = messages[-1]
     if isinstance(last, ToolResults):
         call_id, text, is_error = last.results[0]
@@ -117,9 +118,13 @@ def _demo(system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -
         numbers = _NUMBER.findall(text)[:3]
         return Turn(text=f"{name}: {', '.join(numbers) or '-'}", input_tokens=40, output_tokens=12)
     found = re.search(r"current project id: ([0-9a-f-]{36})", system)
-    if not tools or found is None:
+    scoped = sorted(
+        (t for t in tools if "project_id" in t.input_schema.get("required", ())),
+        key=lambda t: t.name,
+    )
+    if not scoped or found is None:
         return Turn(text="Hangi proje?", input_tokens=10, output_tokens=3)
-    tool = sorted(tools, key=lambda t: t.name)[0]
+    tool = scoped[0]
     call = ToolCall(id="call-1", name=tool.name, args={"project_id": found.group(1)})
     return Turn(tool_calls=(call,), input_tokens=30, output_tokens=8)
 

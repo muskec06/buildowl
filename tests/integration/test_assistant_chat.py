@@ -55,8 +55,8 @@ async def test_answer_is_tied_to_tool_output(
     await _set(session, env, enabled="1")
     answer = await chat.ask(session, finance, "Örnek Taşeron 1 borcu?", provider=fake,
                             project_id=env["project"].id)  # fmt: skip
-    assert answer.text.startswith("contract.monthly_flow: ")  # first tool by name
-    assert answer.unverified == [] and answer.tools[0]["web_path"] == "/contract"
+    assert answer.text.startswith("contract.claims: ")  # first tool by name
+    assert answer.unverified == [] and answer.tools[0]["web_path"] == "/contract/claims"
 
     system, messages, tools = fake.calls[0]
     assert "Firma-1" in str(messages[0]) and "Örnek Taşeron 1" not in str(messages[0])
@@ -76,7 +76,7 @@ async def test_answer_is_tied_to_tool_output(
 
     audit = (await session.scalars(select(AuditLog).where(
         AuditLog.entity == "assistant.chat", AuditLog.action == "ask"))).all()  # fmt: skip
-    assert [a.changes["tools"] for a in audit] == [["contract.monthly_flow"], ["finance.cash_flow"]]
+    assert [a.changes["tools"] for a in audit] == [["contract.claims"], ["finance.cash_flow"]]
     assert audit[1].changes["question"] == "borç?"
 
 
@@ -152,8 +152,8 @@ async def test_chat_and_usage_endpoints(
     response = await fake_api.post("/api/v1/assistant/chat", json=body)
     assert response.status_code == 200, response.text
     out = response.json()
-    assert out["answer"].startswith("contract.monthly_flow: ") and out["unverified"] == []
-    assert out["tools"] == [{"name": "contract.monthly_flow", "web_path": "/contract"}]
+    assert out["answer"].startswith("contract.claims: ") and out["unverified"] == []
+    assert out["tools"] == [{"name": "contract.claims", "web_path": "/contract/claims"}]
     assert out["usage"]["user_questions"] == 1
     again = await fake_api.post("/api/v1/assistant/chat", json=body)
     assert (again.status_code, again.json()["detail"]["code"]) == (429, "assistant_limit_user")

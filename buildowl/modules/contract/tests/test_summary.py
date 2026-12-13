@@ -97,7 +97,8 @@ async def test_basis_groups_warnings_masking(
     assert denied.status_code == 403
     site_ctx = ServiceContext(project.org_id, None, frozenset({"contract.read"}))
     assert [t["name"] for t in await describe_tools(session, site_ctx)] == [
-        "contract.monthly_flow", "contract.project_summary", "contract.warnings"
+        "contract.claim_explain", "contract.claims", "contract.monthly_flow",
+        "contract.project_summary", "contract.warnings",
     ]  # fmt: skip
     masked = await call_tool(session, site_ctx, "contract.project_summary",
                              {"project_id": pid, "basis": "all"})  # fmt: skip

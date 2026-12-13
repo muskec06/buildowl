@@ -19,8 +19,11 @@ from buildowl.calc.claim import (
     ClaimOverrides,
     ClaimRates,
     ClaimResult,
+    ExplainLine,
     advance_rate,
     calculate_claim,
+    explain_claim,
+    explained_total,
 )
 from buildowl.calc.contract import (
     ContractSummary,
@@ -74,6 +77,7 @@ __all__ = [
     "ContractSummary",
     "ContractTerms",
     "DurationStatus",
+    "ExplainLine",
     "LineAmount",
     "Payment",
     "PaymentKind",
@@ -96,6 +100,8 @@ __all__ = [
     "duration_status",
     "exceeds_request",
     "expense_amount",
+    "explain_claim",
+    "explained_total",
     "initial_status",
     "is_overdue",
     "line_amount",

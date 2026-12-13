@@ -34,14 +34,14 @@ try {
     page.waitForResponse((r) => r.url().endsWith("/api/v1/assistant/chat") && r.status() === 200),
     panel.getByRole("button", { name: "Sor" }).click(),
   ]);
-  await panel.getByText(/^contract\.monthly_flow: /).waitFor();
+  await panel.getByText(/^contract\.claims: /).waitFor();
   check(true, "answer comes from a module tool");
   const source = panel.getByRole("list", { name: "Kaynak ekranlar" }).getByRole("link");
-  check((await source.getAttribute("href")) === "/contract", "answer links to the source screen");
+  check((await source.getAttribute("href")) === "/contract/claims", "answer links to the source screen");
   check(await panel.getByText("Bugün 1/30 soru").isVisible(), "today's usage shown");
 
   await source.click();
-  await page.waitForURL(`${base}/contract`);
+  await page.waitForURL(`${base}/contract/claims`);
   check(await panel.isVisible(), "panel stays open while moving to the screen");
   await panel.getByRole("button", { name: "Asistanı kapat" }).click();
   check(!(await panel.isVisible()), "panel closes");

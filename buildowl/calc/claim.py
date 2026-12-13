@@ -100,3 +100,60 @@ def calculate_claim(
         withholding=withholding,
         payable=net + vat - withholding,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ExplainLine:
+    """One step of a claim: `sign` +1 adds, -1 subtracts, 0 is a running total."""
+
+    key: str  # ClaimResult field name
+    sign: int
+    amount: Decimal
+    rate: Decimal | None = None  # applied rate when the amount follows it
+    base: str | None = None  # "gross" | "vat": what the rate applies to
+    source: str = "rate"  # "rate" | "entered" (manual or barter/other) | "total"
+
+
+# (field, sign, rate attribute, base); rate None = always an entered amount
+_STEPS: tuple[tuple[str, int, str | None, str | None], ...] = (
+    ("gross", 1, None, None),
+    ("retention", -1, "retention", "gross"),
+    ("overhead", -1, "overhead", "gross"),
+    ("advance_offset", -1, "advance", "gross"),
+    ("barter", -1, None, None),
+    ("stamp", -1, "stamp", "gross"),
+    ("other", -1, None, None),
+    ("total_deductions", 0, None, None),
+    ("net", 0, None, None),
+    ("vat", 1, "vat", "gross"),
+    ("withholding", -1, "withholding", "vat"),
+    ("payable", 0, None, None),
+)
+
+
+def explain_claim(result: ClaimResult, rates: ClaimRates) -> list[ExplainLine]:
+    """The stored claim figures as steps from gross to payable. No figure is recomputed: a
+    line shows its rate only when that rate reproduces the stored amount (otherwise it was
+    entered by hand or the rate has changed since). The signed lines add up to `payable`."""
+    lines: list[ExplainLine] = []
+    for key, sign, rate_name, base in _STEPS:
+        amount: Decimal = getattr(result, key)
+        if sign == 0:
+            lines.append(ExplainLine(key, 0, amount, source="total"))
+        elif key == "gross":
+            lines.append(ExplainLine(key, 1, amount, source="entered"))
+        elif rate_name is None or base is None:
+            lines.append(ExplainLine(key, sign, amount, source="entered"))
+        else:
+            rate = to_decimal(getattr(rates, rate_name))
+            follows = percent_of(getattr(result, base), rate) == amount
+            lines.append(
+                ExplainLine(key, sign, amount, rate if follows else None,
+                            base if follows else None, "rate" if follows else "entered")
+            )  # fmt: skip
+    return lines
+
+
+def explained_total(lines: list[ExplainLine]) -> Decimal:
+    """Sum of the signed lines (equals the claim's payable)."""
+    return sum((line.sign * line.amount for line in lines), ZERO)

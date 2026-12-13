@@ -1,3 +1,7 @@
 {
-  "site.tool.progress": "Physical progress of a project: latest approved quantity and percent per work item, project progress percent (optionally as of a date)."
+  "site.tool.progress": "Physical progress of a project: latest approved quantity and percent per work item, project progress percent (optionally as of a date).",
+  "site.menu": "Site photos",
+  "site.menu.progress": "Progress",
+  "site.menu.punch": "Punch list",
+  "site.menu.reports": "Daily reports"
 }

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from buildowl.calc import ContractSummary, summarize_contract
+from buildowl.calc import ContractSummary, explain_claim, explained_total, summarize_contract
 from tests.golden.v2_workbook import V2Contract, load_v2
 
 TODAY = date(2026, 12, 8)
@@ -67,3 +67,13 @@ def test_v2_matches_excel_cached_values(v2: list[tuple[V2Contract, ContractSumma
         for col, attr in CACHED_COLUMNS.items():
             excel = Decimal(repr(contract.cached[col])).quantize(Decimal("0.01"))
             assert getattr(summary, attr) == excel, (col, attr)
+
+
+def test_v2_claim_explanations_add_up(v2: list[tuple[V2Contract, ContractSummary]]) -> None:
+    """Assistant explanation (D-136): the steps of every v2 claim add up to its payable."""
+    total = Decimal(0)
+    for contract, _ in v2:
+        for claim in contract.claims:
+            assert explained_total(explain_claim(claim, contract.rates)) == claim.payable
+            total += claim.payable
+    assert total == EXPECTED["total_payable"]

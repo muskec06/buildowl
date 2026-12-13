@@ -12,5 +12,7 @@
   "cost.export.paid": "Ödenen (KDV dahil)",
   "cost.export.unassigned": "Gider türü yok",
   "cost.export.total": "Toplam",
-  "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler."
+  "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler.",
+  "cost.menu": "Maliyet",
+  "cost.menu.expenses": "Giderler"
 }

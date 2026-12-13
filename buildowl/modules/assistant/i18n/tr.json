@@ -1,3 +1,9 @@
 {
-  "assistant.chat.too_many_steps": "Soru çok fazla adım gerektirdi; lütfen daha dar bir soru sorun."
+  "assistant.chat.too_many_steps": "Soru çok fazla adım gerektirdi; lütfen daha dar bir soru sorun.",
+  "assistant.tool.screens": "Kullanıcının açabildiği ekranlar: menü adı ve adresi (kullanım yardımı ve yönlendirme için).",
+  "assistant.screen.home": "Ana sayfa",
+  "assistant.screen.approvals": "Onayımı bekleyenler",
+  "assistant.screen.structure": "Proje yapısı",
+  "assistant.screen.system": "Sistem durumu",
+  "assistant.screen.prefs": "Bildirim tercihleri"
 }

@@ -1,3 +1,7 @@
 {
-  "site.tool.progress": "Projenin fiziki ilerlemesi: iş kalemi başına son onaylı miktar ve yüzde, proje ilerleme yüzdesi (isteğe bağlı tarih itibarıyla)."
+  "site.tool.progress": "Projenin fiziki ilerlemesi: iş kalemi başına son onaylı miktar ve yüzde, proje ilerleme yüzdesi (isteğe bağlı tarih itibarıyla).",
+  "site.menu": "Şantiye fotoğrafları",
+  "site.menu.progress": "İlerleme",
+  "site.menu.punch": "Eksik işler",
+  "site.menu.reports": "Günlük raporlar"
 }

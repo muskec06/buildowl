@@ -14,6 +14,7 @@ from buildowl.modules.contract import events
 
 _SUMMARY = "buildowl.modules.contract.summary"
 _CLOSEOUT = "buildowl.modules.contract.closeout"
+_EXPLAIN = "buildowl.modules.contract.explain"
 
 MANIFEST = Manifest(
     name="contract",
@@ -105,21 +106,41 @@ MANIFEST = Manifest(
         Subscription("contract.claim.cancelled", f"{_CLOSEOUT}:on_claim_cancelled"),
         Subscription("contract.extra_work.cancelled", f"{_CLOSEOUT}:on_extra_work_cancelled"),
     ),
-    assistant_tools=tuple(
+    assistant_tools=(
         AssistantTool(
-            name=f"contract.{name}",
-            description_key=f"contract.tool.{name}",
+            name="contract.claims",
+            description_key="contract.tool.claims",
             permission="contract.read",
-            handler=f"{_SUMMARY}:{name}",
-            input_model=f"{_SUMMARY}:{query}",
-            output_model=f"{_SUMMARY}:{output}",
-            web_path="/contract",
-        )
-        for name, query, output in (
-            ("project_summary", "SummaryQuery", "ProjectSummaryOut"),
-            ("monthly_flow", "MonthlyQuery", "MonthlyFlowOut"),
-            ("warnings", "WarningsQuery", "WarningsOut"),
-        )
+            handler=f"{_EXPLAIN}:claims",
+            input_model=f"{_EXPLAIN}:ClaimListQuery",
+            output_model=f"{_EXPLAIN}:ClaimListOut",
+            web_path="/contract/claims",
+        ),
+        AssistantTool(
+            name="contract.claim_explain",
+            description_key="contract.tool.claim_explain",
+            permission="contract.read",
+            handler=f"{_EXPLAIN}:claim_explain",
+            input_model=f"{_EXPLAIN}:ClaimExplainQuery",
+            output_model=f"{_EXPLAIN}:ClaimExplanationOut",
+            web_path="/contract/claims",
+        ),
+        *(
+            AssistantTool(
+                name=f"contract.{name}",
+                description_key=f"contract.tool.{name}",
+                permission="contract.read",
+                handler=f"{_SUMMARY}:{name}",
+                input_model=f"{_SUMMARY}:{query}",
+                output_model=f"{_SUMMARY}:{output}",
+                web_path="/contract",
+            )
+            for name, query, output in (
+                ("project_summary", "SummaryQuery", "ProjectSummaryOut"),
+                ("monthly_flow", "MonthlyQuery", "MonthlyFlowOut"),
+                ("warnings", "WarningsQuery", "WarningsOut"),
+            )
+        ),
     ),
     provides=(
         Provider("finance.payment_targets", "buildowl.modules.contract.service:payment_targets"),

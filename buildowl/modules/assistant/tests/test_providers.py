@@ -22,8 +22,15 @@ from buildowl.modules.assistant.providers import (
     UserText,
 )
 
-SPEC = ToolSpec("finance.cash_flow", "Cash flow of a project.", {"type": "object",
-                "properties": {"project_id": {"type": "string"}}})  # fmt: skip
+SPEC = ToolSpec(
+    "finance.cash_flow",
+    "Cash flow of a project.",
+    {
+        "type": "object",
+        "properties": {"project_id": {"type": "string"}},
+        "required": ["project_id"],
+    },
+)
 PID = "8d9f3c1e-0000-4000-8000-000000000001"
 
 

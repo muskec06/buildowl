@@ -1048,5 +1048,13 @@
   "error.assistant_off": "The assistant is off or not configured",
   "error.assistant_limit_user": "You have reached today's question limit",
   "error.assistant_limit_org": "Your organization has reached today's question limit",
-  "error.assistant_provider": "The model provider could not be reached; try again later"
+  "error.assistant_provider": "The model provider could not be reached; try again later",
+  "contract.tool.claims": "Progress claims of a project (latest change first): claim id, document number, status, contract number, company, period end, gross, payable.",
+  "contract.tool.claim_explain": "Step-by-step calculation of one progress claim from gross to payable: each deduction, VAT and withholding, the rate applied or whether it was entered by hand. The signed lines add up to the payable amount.",
+  "assistant.tool.screens": "Screens the user can open: menu name and address (for usage help and directions).",
+  "assistant.screen.home": "Home",
+  "assistant.screen.approvals": "Awaiting my approval",
+  "assistant.screen.structure": "Project structure",
+  "assistant.screen.system": "System status",
+  "assistant.screen.prefs": "Notification preferences"
 }

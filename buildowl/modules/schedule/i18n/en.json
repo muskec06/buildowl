@@ -1,3 +1,4 @@
 {
-  "schedule.tool.delays": "Schedule delays: activities slipped against the baseline or past their planned start/finish, project finish slip."
+  "schedule.tool.delays": "Schedule delays: activities slipped against the baseline or past their planned start/finish, project finish slip.",
+  "schedule.menu": "Schedule"
 }

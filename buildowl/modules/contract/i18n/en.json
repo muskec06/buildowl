@@ -16,5 +16,9 @@
   "claim.field.payable": "Payable",
   "contract.tool.project_summary": "Contract and progress-claim totals of a project (grouped by unit, company or contract): gross, deductions, payable, remaining debt.",
   "contract.tool.monthly_flow": "Monthly progress-claim flow of a project: claims, gross, deductions, VAT, payable per month.",
-  "contract.tool.warnings": "Contracts of a project with warnings (overdue, over amount, ...) and their codes."
+  "contract.tool.warnings": "Contracts of a project with warnings (overdue, over amount, ...) and their codes.",
+  "contract.tool.claims": "Progress claims of a project (latest change first): claim id, document number, status, contract number, company, period end, gross, payable.",
+  "contract.tool.claim_explain": "Step-by-step calculation of one progress claim from gross to payable: each deduction, VAT and withholding, the rate applied or whether it was entered by hand. The signed lines add up to the payable amount.",
+  "contract.menu": "Contracts",
+  "contract.menu.claims": "Progress claims"
 }

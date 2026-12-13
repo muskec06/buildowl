@@ -16,5 +16,9 @@
   "claim.field.payable": "Ödenecek",
   "contract.tool.project_summary": "Projenin sözleşme ve hakediş toplamları (birim, firma veya sözleşme bazında gruplanabilir): brüt hakediş, kesintiler, ödenecek, kalan borç.",
   "contract.tool.monthly_flow": "Projenin aylık hakediş akışı: ay başına hakediş sayısı, brüt, kesinti, KDV, ödenecek.",
-  "contract.tool.warnings": "Projede uyarı veren sözleşmeler (süresi geçmiş, bedel aşımı vb.) ve uyarı kodları."
+  "contract.tool.warnings": "Projede uyarı veren sözleşmeler (süresi geçmiş, bedel aşımı vb.) ve uyarı kodları.",
+  "contract.tool.claims": "Projenin hakedişleri (en son değişen önce): hakediş kimliği, belge no, durum, sözleşme no, firma, dönem sonu, brüt, ödenecek.",
+  "contract.tool.claim_explain": "Bir hakedişin brütten ödenecek tutara adım adım hesabı: her kesinti, KDV ve tevkifat, uygulanan oran ve elle girilen değerler. Satırlar işaretleriyle toplanınca ödenecek tutarı verir.",
+  "contract.menu": "Sözleşmeler",
+  "contract.menu.claims": "Hakedişler"
 }
