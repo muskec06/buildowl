@@ -42,7 +42,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04a-degerlendirme-seti — tamam (HASH)
+### 04a-degerlendirme-seti — tamam (986f999)
 - Ne var: evals/assistant/cases.toml (38 soru); buildowl/assistant_eval.py (`build` → `EvalData(ctx, project_id, refs)`, örnek veri); assistant/evaluation.py (`load_cases`, `run`, `OracleProvider`, `summary`, `table`); CLI `assistant-eval`; CI adımı; `chat.readings` dışa açıldı
 - Sonraki adımın kullanacağı: `uv run buildowl assistant-eval --provider claude --limit 5` (anahtar varsa, ücretli)
 - Çalıştır: uv run buildowl assistant-eval
