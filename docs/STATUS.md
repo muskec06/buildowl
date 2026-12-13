@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-anlik-bildirim — tamam (HASH)
+### 02-anlik-bildirim — tamam (713ac55)
 - Ne var: core/push.py (`PushChannel`, `PushSender`, `FakePushSender`, `register_device`, `remove_device`, `prune`, `install`, `wait`); tablo `core_push_device` (göç 0029); `POST/DELETE /api/v1/notifications/devices` (409 `push_off`); i18n `push.*`; web app/push (`startPush`, `stopPush`, `tapPath`, `usePush`), çıkışta token silme; mobil `@capacitor/push-notifications`
 - Sonraki adımın kullanacağı: `BUILDOWL_PUSH_PROVIDER`; docs/MOBIL.md "Telefon bildirimi"; gerçek gönderici `PushSender` arayüzüne
 - Çalıştır: uv run pytest -q tests/db/test_push.py
