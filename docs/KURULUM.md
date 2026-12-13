@@ -56,6 +56,24 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
   gider; kullanıcı tür başına e-postayı kapatabilir. Gönderilemeyen posta loglanır, uygulama
   içi bildirim yine durur.
 
+## Yapay zekâ asistanı
+- Asistan isteğe bağlıdır; kapalıyken uygulama eksiksiz çalışır (D-132, D-134). Sorular ve
+  araç çıktıları (ekrandaki rakamlar) model sağlayıcısına (Claude API) gider; kullanım bazlı
+  ücretlidir. Anthropic hesabında aylık harcama sınırı tanımlayın.
+- `deploy/.env` içine `BUILDOWL_ANTHROPIC_API_KEY` (yalnız bu dosyada; depoya girmez) ve
+  `BUILDOWL_ANTHROPIC_MODEL` (Anthropic belgelerindeki güncel Haiku sınıfı model kimliği)
+  yazın; ikisi de dolu değilse asistan "yapılandırılmamış" görünür. Sunucu `api.anthropic.com`
+  adresine HTTPS ile çıkabilmelidir.
+- Kurum parametreleri (`core_parameter`, metin değer):
+  `assistant.enabled` (`1` açık; varsayılan kapalı), `assistant.mask_parties` (`1` varsayılan:
+  firma adları sağlayıcıya "Firma-N" olarak gider, yanıtta geri konur),
+  `assistant.daily_limit_user` (30 soru/gün), `assistant.daily_limit_org` (300),
+  `assistant.max_rows` (araç başına en çok 50 satır). Açmak için:
+  `docker compose -f deploy/compose.yml exec db psql -U buildowl -c "INSERT INTO core_parameter (id, org_id, key, value) SELECT gen_random_uuid(), id, 'assistant.enabled', '1' FROM core_org"`
+- Panel yalnız `assistant.use` izni olanlara (tüm temel roller) ve asistan açık ve
+  yapılandırılmışken görünür; yanıttaki rakam ekran verisinde bulunamazsa uyarı çıkar. Her soru
+  ve kullanılan araçlar denetim kaydına yazılır; günlük kullanım `GET /api/v1/assistant/usage`.
+
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
   (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.

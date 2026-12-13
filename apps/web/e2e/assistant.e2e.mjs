@@ -1,0 +1,54 @@
+// Assistant chat panel with the scripted fake provider (D-134): a question, the answer tied to
+// a tool, the link to the source screen, today's usage.
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const base = process.env.E2E_URL ?? "http://127.0.0.1:4173";
+const browser = await chromium.launch();
+const errors = [];
+
+function check(cond, message) {
+  if (!cond) throw new Error(`e2e: ${message}`);
+  console.log(`ok - ${message}`);
+}
+
+let page;
+try {
+  const context = await browser.newContext({ locale: "tr-TR" });
+  page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${base}/`);
+  await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
+  await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
+
+  await page.getByRole("button", { name: "Asistana sor" }).click();
+  const panel = page.getByRole("complementary", { name: "Asistan" });
+  await panel.getByText("Projeniz hakkında soru sorun").waitFor();
+  check(true, "assistant panel opens from the header");
+
+  await panel.getByLabel("Soru").fill("Bu projede açık borcumuz ne kadar?");
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/v1/assistant/chat") && r.status() === 200),
+    panel.getByRole("button", { name: "Sor" }).click(),
+  ]);
+  await panel.getByText(/^contract\.monthly_flow: /).waitFor();
+  check(true, "answer comes from a module tool");
+  const source = panel.getByRole("list", { name: "Kaynak ekranlar" }).getByRole("link");
+  check((await source.getAttribute("href")) === "/contract", "answer links to the source screen");
+  check(await panel.getByText("Bugün 1/30 soru").isVisible(), "today's usage shown");
+
+  await source.click();
+  await page.waitForURL(`${base}/contract`);
+  check(await panel.isVisible(), "panel stays open while moving to the screen");
+  await panel.getByRole("button", { name: "Asistanı kapat" }).click();
+  check(!(await panel.isVisible()), "panel closes");
+  check(errors.length === 0, `no page errors (${errors.join("; ")})`);
+} catch (error) {
+  await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/assistant-failure.png` });
+  throw error;
+} finally {
+  await browser.close();
+}

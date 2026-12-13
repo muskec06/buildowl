@@ -61,6 +61,7 @@ testpaths = ["tests", "buildowl/modules"]
 addopts = "--strict-markers"
 markers = [
     "slow: long-running tests",
+    "live: calls a real model provider; skipped unless BUILDOWL_ANTHROPIC_API_KEY and _MODEL are set",
     "db: needs PostgreSQL (scripts/setup.sh); skipped if unreachable unless BUILDOWL_REQUIRE_DB=1",
 ]
 asyncio_mode = "auto"

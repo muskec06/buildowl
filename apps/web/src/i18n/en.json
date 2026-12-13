@@ -1031,5 +1031,22 @@
   "procurement.tool.open_orders": "Approved orders of a project waiting for goods: count, overdue, VAT-included total and the orders.",
   "schedule.tool.delays": "Schedule delays: activities slipped against the baseline or past their planned start/finish, project finish slip.",
   "site.tool.progress": "Physical progress of a project: latest approved quantity and percent per work item, project progress percent (optionally as of a date).",
-  "cost.tool.project_cost": "Project cost summary (VAT excluded): budget, commitment, actual, forecast, variance and paid per cost code; source documents."
+  "cost.tool.project_cost": "Project cost summary (VAT excluded): budget, commitment, actual, forecast, variance and paid per cost code; source documents.",
+  "assistant.chat.open": "Ask the assistant",
+  "assistant.chat.close": "Close the assistant",
+  "assistant.chat.messages": "Conversation",
+  "assistant.chat.empty": "Ask about your project",
+  "assistant.chat.hint": "Example: \"How much do we owe on this project?\" Answers come from the figures on the screens.",
+  "assistant.chat.question": "Question",
+  "assistant.chat.placeholder": "Type your question (Enter to send)",
+  "assistant.chat.send": "Ask",
+  "assistant.chat.thinking": "Preparing the answer…",
+  "assistant.chat.unverified": "Number not found in screen data: {numbers}",
+  "assistant.chat.sources": "Source screens",
+  "assistant.chat.usage": "Today {used}/{limit} questions",
+  "assistant.chat.privacy": "Questions and tool output are sent to the model provider.",
+  "error.assistant_off": "The assistant is off or not configured",
+  "error.assistant_limit_user": "You have reached today's question limit",
+  "error.assistant_limit_org": "Your organization has reached today's question limit",
+  "error.assistant_provider": "The model provider could not be reached; try again later"
 }

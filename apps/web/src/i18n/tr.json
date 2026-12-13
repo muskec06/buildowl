@@ -1031,5 +1031,22 @@
   "procurement.tool.open_orders": "Projede teslim bekleyen onaylı siparişler: sayı, gecikenler, KDV dahil toplam ve sipariş listesi.",
   "schedule.tool.delays": "İş programında gecikenler: temel plana göre kayan veya planlanan başlangıç/bitişi geçmiş aktiviteler, proje bitiş kayması.",
   "site.tool.progress": "Projenin fiziki ilerlemesi: iş kalemi başına son onaylı miktar ve yüzde, proje ilerleme yüzdesi (isteğe bağlı tarih itibarıyla).",
-  "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler."
+  "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler.",
+  "assistant.chat.open": "Asistana sor",
+  "assistant.chat.close": "Asistanı kapat",
+  "assistant.chat.messages": "Sohbet",
+  "assistant.chat.empty": "Projeniz hakkında soru sorun",
+  "assistant.chat.hint": "Örnek: \"Bu projede açık borcumuz ne kadar?\" Yanıtlar ekranlardaki rakamlardan gelir.",
+  "assistant.chat.question": "Soru",
+  "assistant.chat.placeholder": "Sorunuzu yazın (Enter ile gönderin)",
+  "assistant.chat.send": "Sor",
+  "assistant.chat.thinking": "Yanıt hazırlanıyor…",
+  "assistant.chat.unverified": "Ekran verisinde bulunamayan rakam: {numbers}",
+  "assistant.chat.sources": "Kaynak ekranlar",
+  "assistant.chat.usage": "Bugün {used}/{limit} soru",
+  "assistant.chat.privacy": "Sorular ve araç çıktıları model sağlayıcısına gönderilir.",
+  "error.assistant_off": "Asistan kapalı veya yapılandırılmamış",
+  "error.assistant_limit_user": "Bugünkü soru sınırınıza ulaştınız",
+  "error.assistant_limit_org": "Kuruluşun bugünkü soru sınırına ulaşıldı",
+  "error.assistant_provider": "Model sağlayıcısına ulaşılamadı; daha sonra tekrar deneyin"
 }

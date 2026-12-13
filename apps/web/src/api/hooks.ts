@@ -95,3 +95,24 @@ export function useSetNotificationPreference() {
     onSuccess: (data) => client.setQueryData(["notifications", "preferences"], data),
   });
 }
+
+/** Today's assistant usage and whether the assistant is on (D-134); only with assistant.use. */
+export function useAssistantUsage(enabled: boolean) {
+  return useQuery({
+    queryKey: ["assistant", "usage"],
+    queryFn: () => call(api.GET("/api/v1/assistant/usage")),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export type ChatAnswer = Schemas["ChatOut"];
+
+/** One question to the assistant; the answer carries today's usage. */
+export function useAssistantChat() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["ChatIn"]) => call(api.POST("/api/v1/assistant/chat", { body })),
+    onSuccess: (data) => client.setQueryData(["assistant", "usage"], data.usage),
+  });
+}

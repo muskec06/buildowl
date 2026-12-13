@@ -1,11 +1,12 @@
-import { Activity, Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { Activity, Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
-import { usePendingApprovals, useLogout, type Me, type Shell } from "@/api/hooks";
+import { useAssistantUsage, usePendingApprovals, useLogout, type Me, type Shell } from "@/api/hooks";
 import { Button, Select, cn, useDesign } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { AssistantPanel } from "./AssistantPanel";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
 import { useOfflineQueue } from "./offline/hooks";
@@ -72,6 +73,9 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const logout = useLogout();
   const { pathname } = useLocation();
   const pending = usePendingApprovals();
+  const assistantUsage = useAssistantUsage(can("assistant.use"));
+  const assistantReady = !!assistantUsage.data?.enabled && assistantUsage.data.available;
+  const [assistantOpen, setAssistantOpen] = useState(false);
   useOfflineQueue(me.id);
   // Below md the menu is a drawer over the page (phones on site), open for the page it was
   // opened on: navigating elsewhere closes it.
@@ -90,6 +94,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
     ...(can("core.system.read") ? [{ id: "system", label: t("system.title"), run: () => navigate("/system") }] : []),
+    ...(assistantReady ? [{ id: "assistant", label: t("assistant.chat.open"), run: () => setAssistantOpen(true) }] : []),
     { id: "prefs", label: t("prefs.title"), run: () => navigate("/settings/notifications") },
     { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },
@@ -149,6 +154,17 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
             >
               {theme === "light" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
             </button>
+            {assistantReady && (
+              <button
+                type="button"
+                aria-label={t("assistant.chat.open")}
+                aria-pressed={assistantOpen}
+                onClick={() => setAssistantOpen(!assistantOpen)}
+                className="rounded-md p-2 text-fg-muted hover:bg-muted hover:text-fg"
+              >
+                <MessageCircleQuestion className="size-5" aria-hidden />
+              </button>
+            )}
             <QueueIndicator />
             <NotificationBell />
             <span className="hidden px-2 text-sm text-fg sm:inline" aria-label={t("shell.user")}>
@@ -163,6 +179,16 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           <Outlet />
         </main>
       </div>
+      {assistantReady && assistantOpen && (
+        <AssistantPanel
+          projectId={current?.id}
+          screenLabel={(path) => {
+            const item = shell.menu.find((m) => m.path === path);
+            return item ? tx(item.key) : path === "/" ? t("shell.home") : path;
+          }}
+          onClose={() => setAssistantOpen(false)}
+        />
+      )}
     </div>
   );
 }
