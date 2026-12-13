@@ -7,8 +7,12 @@ import asyncio
 import sys
 import uuid
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
 
 from buildowl import __version__
+
+_EVAL_CASES = Path(__file__).resolve().parents[1] / "evals" / "assistant" / "cases.toml"
 
 
 def _migrate(args: argparse.Namespace) -> int:
@@ -407,6 +411,50 @@ def _verify_restore(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def _assistant_eval(args: argparse.Namespace) -> int:
+    """Score the assistant on evals/assistant (D-138) against fictional data that is built in
+    one transaction and rolled back. Exit 1 when the pass rate is under --fail-under."""
+    from buildowl import assistant_eval
+    from buildowl.core import audit  # noqa: F401  (register audit listener)
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.modules.assistant import evaluation, providers
+
+    cases = evaluation.load_cases(Path(args.cases))
+    if args.case:
+        cases = [c for c in cases if c.id in set(args.case)]
+    if args.limit:
+        cases = cases[: args.limit]
+    real = None
+    if args.provider == "claude":
+        real = providers.get_provider()
+        if not isinstance(real, providers.ClaudeProvider):
+            print("claude provider needs BUILDOWL_ANTHROPIC_API_KEY and BUILDOWL_ANTHROPIC_MODEL",
+                  file=sys.stderr)  # fmt: skip
+            return 2
+        print(f"{len(cases)} questions to the paid API (model {real.model})", file=sys.stderr)
+
+    def provider_for(_case: evaluation.Case, calls: list[tuple[str, dict[str, Any]]]
+                     ) -> providers.LLMProvider:  # fmt: skip
+        return real if real is not None else evaluation.OracleProvider(calls)
+
+    async def run() -> list[evaluation.Outcome]:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session, session.begin():
+                data = await assistant_eval.build(session)
+                outcomes = await evaluation.run(
+                    session, data.ctx, cases, data.refs, provider_for, project_id=data.project_id
+                )
+                await session.rollback()  # nothing of the evaluation stays
+        finally:
+            await engine.dispose()
+        return outcomes
+
+    outcomes = asyncio.run(run())
+    print(evaluation.table(outcomes))
+    return 0 if evaluation.summary(outcomes).score >= args.fail_under else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -478,6 +526,16 @@ def build_parser() -> argparse.ArgumentParser:
     ar.add_argument("--org", default="default", help="org slug (default: default)")
     ar.add_argument("--dry-run", action="store_true", help="validate, then roll back")
     ar.set_defaults(handler=_approval_rules)
+
+    ev = sub.add_parser("assistant-eval", help="score the assistant on the evaluation set")
+    ev.add_argument("--provider", choices=("fake", "claude"), default="fake",
+                    help="fake: oracle without a model (default); claude: paid API")  # fmt: skip
+    ev.add_argument("--cases", default=str(_EVAL_CASES), help="cases file (TOML)")
+    ev.add_argument("--case", action="append", help="run only this case id (repeatable)")
+    ev.add_argument("--limit", type=int, default=0, help="run the first N cases")
+    ev.add_argument("--fail-under", type=float, default=1.0,
+                    help="minimum pass rate, 0..1 (default 1.0)")  # fmt: skip
+    ev.set_defaults(handler=_assistant_eval)
 
     oas = sub.add_parser("openapi", help="print the OpenAPI schema (for the web client)")
     oas.set_defaults(handler=_openapi)

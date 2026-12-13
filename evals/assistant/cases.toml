@@ -1,0 +1,266 @@
+# Assistant evaluation set (D-138). Fictional data only ("Örnek …"), built by
+# buildowl/assistant_eval.py; no real company data here.
+#
+# id        unique name
+# question  what the user asks (current project: the fictional one)
+# tools     tools the answer needs; "a|b" accepts either (default: the tools of `calls`)
+# figures   amounts the answer must give (any notation; sign aside)
+# calls     what the oracle provider calls; "{name}" is replaced from the fixture refs
+# locale    "tr" (default) or "en"
+#
+# Run: uv run buildowl assistant-eval            (oracle provider, no model; CI)
+#      uv run buildowl assistant-eval --provider claude --limit 5   (paid; by hand)
+
+# --- contract: claims ------------------------------------------------------------------
+
+[[case]]
+id = "claims-list"
+question = "Bu projedeki hakedişleri ödenecek tutarlarıyla listeler misin?"
+figures = ["310656.00", "465984.00", "136262.40", "82841.60", "98374.40"]
+calls = [{ tool = "contract.claims", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "claims-pending"
+question = "Elektrik taşeronunun onay bekleyen hakedişinde ödenecek tutar ne?"
+figures = ["98374.40"]
+calls = [{ tool = "contract.claims", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "claims-mechanical"
+question = "Örnek Mekanik A.Ş.'nin hakedişi ne kadar, brüt ve ödenecek?"
+tools = ["contract.claims|contract.claim_explain|contract.project_summary"]
+figures = ["120000.00", "136262.40"]
+calls = [{ tool = "contract.claims", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "monthly-november"
+question = "Kasım 2026 hakedişlerinin brüt toplamı ve ödenecek toplamı nedir?"
+figures = ["570000.00", "602246.40"]
+calls = [{ tool = "contract.monthly_flow", args = { project_id = "{project}", period_from = "2026-11-01", period_to = "2026-11-30" } }]
+
+[[case]]
+id = "monthly-october"
+question = "Ekim ayında onaylı hakedişlerde ödenecek toplam ne kadar?"
+figures = ["393497.60"]
+calls = [{ tool = "contract.monthly_flow", args = { project_id = "{project}", period_from = "2026-10-01", period_to = "2026-10-31" } }]
+
+[[case]]
+id = "monthly-deductions"
+question = "Ekim ve kasım aylarında hakedişlerden yapılan toplam kesinti ayrı ayrı ne kadar?"
+figures = ["62502.40", "81753.60"]
+calls = [{ tool = "contract.monthly_flow", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "monthly-vat"
+question = "Kasım hakedişlerinin KDV toplamı ne?"
+figures = ["114000.00"]
+calls = [{ tool = "contract.monthly_flow", args = { project_id = "{project}", period_from = "2026-11-01", period_to = "2026-11-30" } }]
+
+# --- contract: one claim explained -----------------------------------------------------
+
+[[case]]
+id = "explain-why"
+question = "HKD-2026-0002 numaralı hakediş neden 465.984,00 TL? Adım adım açıklar mısın?"
+tools = ["contract.claim_explain"]
+figures = ["450000.00", "22500.00", "45000.00", "90000.00", "465984.00"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_kaba_2}" } }]
+
+[[case]]
+id = "explain-advance"
+question = "Kaba yapı taşeronunun kasım hakedişinde avans kesintisi ne kadar?"
+tools = ["contract.claim_explain"]
+figures = ["45000.00"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_kaba_2}" } }]
+
+[[case]]
+id = "explain-retention"
+question = "Kaba yapı kasım hakedişinden kesilen teminat tutarı ne?"
+tools = ["contract.claim_explain"]
+figures = ["22500.00"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_kaba_2}" } }]
+
+[[case]]
+id = "explain-vat-mechanical"
+question = "Mekanik hakedişinin KDV tutarı ne kadar?"
+tools = ["contract.claim_explain"]
+figures = ["24000.00"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_mek_1}" } }]
+
+[[case]]
+id = "explain-stamp"
+question = "Ekim elektrik hakedişinde damga vergisi ne kadar kesildi?"
+tools = ["contract.claim_explain"]
+figures = ["758.40"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_elk_1}" } }]
+
+[[case]]
+id = "explain-first-claim"
+question = "Kaba yapının ekim hakedişinde net tutar (KDV öncesi) ne?"
+tools = ["contract.claim_explain"]
+figures = ["250656.00"]
+calls = [{ tool = "contract.claim_explain", args = { claim_id = "{claim_kaba_1}" } }]
+
+# --- contract: project summary ---------------------------------------------------------
+
+[[case]]
+id = "summary-contract-total"
+question = "Projedeki sözleşmelerin toplam güncel bedeli ne kadar?"
+figures = ["3950000.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "summary-debt"
+question = "Taşeronlara toplam kalan borcumuz ne kadar?"
+tools = ["contract.project_summary|finance.cash_flow"]
+figures = ["795744.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "summary-by-unit"
+question = "Birim bazında (inşaat, mekanik, elektrik) bugüne kadar yapılan brüt iş ne kadar?"
+figures = ["750000.00", "120000.00", "80000.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}", group_by = "unit" } }]
+
+[[case]]
+id = "summary-by-party"
+question = "Kasımda hangi taşerona ne kadar borcumuz var?"
+tools = ["contract.project_summary|contract.claims"]
+figures = ["576640.00", "136262.40", "82841.60"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}", group_by = "party" } }]
+
+[[case]]
+id = "summary-advance"
+question = "Verilen avansların ne kadarı mahsup edildi, kalan avans ne?"
+figures = ["305000.00", "83000.00", "222000.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "summary-retention"
+question = "Toplam kesilen teminat ne kadar?"
+figures = ["47500.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "summary-remaining-work"
+question = "Sözleşmelerde yapılmayı bekleyen kalan iş tutarı ne kadar?"
+figures = ["3000000.00"]
+calls = [{ tool = "contract.project_summary", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "warnings"
+question = "Süresi geçen ya da uyarı veren sözleşme var mı?"
+calls = [{ tool = "contract.warnings", args = { project_id = "{project}", today = "{today}" } }]
+
+# --- finance ---------------------------------------------------------------------------
+
+[[case]]
+id = "cash-paid-total"
+question = "Bu projede bugüne kadar toplam ne kadar ödeme yaptık?"
+tools = ["finance.cash_flow"]
+figures = ["505000.00"]
+calls = [{ tool = "finance.cash_flow", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cash-september"
+question = "Eylül ayında ne kadar ödeme çıktı?"
+tools = ["finance.cash_flow"]
+figures = ["305000.00"]
+calls = [{ tool = "finance.cash_flow", args = { project_id = "{project}", date_from = "2026-09-01", date_to = "2026-09-30" } }]
+
+[[case]]
+id = "cash-november"
+question = "Kasımda yapılan ödemeler toplamı?"
+tools = ["finance.cash_flow"]
+figures = ["200000.00"]
+calls = [{ tool = "finance.cash_flow", args = { project_id = "{project}", date_from = "2026-11-01", date_to = "2026-11-30" } }]
+
+[[case]]
+id = "cash-open-debt-en"
+locale = "en"
+question = "What is our open debt on this project?"
+tools = ["finance.cash_flow|contract.project_summary"]
+figures = ["795744.00"]
+calls = [{ tool = "finance.cash_flow", args = { project_id = "{project}" } }]
+
+# --- cost ------------------------------------------------------------------------------
+
+[[case]]
+id = "cost-budget"
+question = "Projenin onaylı bütçesi toplam ne kadar?"
+figures = ["4150000.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cost-variance"
+question = "Proje maliyet tahmini bütçeyi aşıyor mu, ne kadar?"
+figures = ["4306500.00", "156500.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cost-construction-over"
+question = "İnşaat kaleminde bütçe aşımı var mı?"
+figures = ["2600000.00", "88000.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cost-mechanical"
+question = "Mekanik bütçesi neden aştı? Bütçe ve taahhüt ne?"
+figures = ["850000.00", "918500.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cost-electrical-uncommitted"
+question = "Elektrik kaleminde henüz taahhüde bağlanmamış bütçe ne kadar?"
+figures = ["50000.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "cost-actual-en"
+locale = "en"
+question = "What is the actual cost of the project so far?"
+figures = ["1088500.00"]
+calls = [{ tool = "cost.project_cost", args = { project_id = "{project}" } }]
+
+# --- procurement -----------------------------------------------------------------------
+
+[[case]]
+id = "orders-open"
+question = "Açık satınalma siparişi var mı, toplam tutarı ne?"
+figures = ["345600.00"]
+calls = [{ tool = "procurement.open_orders", args = { project_id = "{project}" } }]
+
+[[case]]
+id = "orders-net"
+question = "Demir siparişinin KDV hariç tutarı ne kadar?"
+figures = ["288000.00"]
+calls = [{ tool = "procurement.open_orders", args = { project_id = "{project}" } }]
+
+# --- schedule and site -----------------------------------------------------------------
+
+[[case]]
+id = "delays"
+question = "Programa göre geciken işler hangileri?"
+calls = [{ tool = "schedule.delays", args = { project_id = "{project}", today = "{today}" } }]
+
+[[case]]
+id = "delays-critical"
+question = "Kritik yoldaki geciken faaliyet hangisi?"
+calls = [{ tool = "schedule.delays", args = { project_id = "{project}", today = "{today}" } }]
+
+[[case]]
+id = "site-progress"
+question = "Şantiyede fiziksel ilerleme yüzde kaç?"
+calls = [{ tool = "site.progress", args = { project_id = "{project}" } }]
+
+# --- help with the screens -------------------------------------------------------------
+
+[[case]]
+id = "help-claim-entry"
+question = "Yeni hakedişi hangi ekrandan girerim?"
+calls = [{ tool = "assistant.screens" }]
+
+[[case]]
+id = "help-cash-flow-en"
+locale = "en"
+question = "Which screen shows the cash flow?"
+calls = [{ tool = "assistant.screens" }]

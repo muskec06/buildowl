@@ -47,6 +47,7 @@ __all__ = [
     "ask",
     "count",
     "numbers_in",
+    "readings",
     "unverified",
     "usage",
 ]
@@ -109,7 +110,7 @@ def _decimal(text: str) -> Decimal | None:
         return None
 
 
-def _readings(token: str) -> set[Decimal]:
+def readings(token: str) -> set[Decimal]:
     """A token as Turkish (1.234,56) and as English (1,234.56) notation."""
     found: set[Decimal] = set()
     for thousands, point in ((".", ","), (",", ".")):
@@ -156,10 +157,10 @@ def unverified(answer: str, outputs: list[Any]) -> list[str]:
         _known(out, known)
     missing: list[str] = []
     for token in numbers_in(answer):
-        readings = _readings(token)
-        if not readings or readings & known:
+        values = readings(token)
+        if not values or values & known:
             continue
-        if all(r == r.to_integral_value() and abs(r) <= SMALL for r in readings):
+        if all(r == r.to_integral_value() and abs(r) <= SMALL for r in values):
             continue
         if token not in missing:
             missing.append(token)

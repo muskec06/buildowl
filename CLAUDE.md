@@ -115,4 +115,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 11 — Assistant (Faz 10 tamam, 2026-12-13; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi ve kimlik sağlayıcı kullanıcıya sorulur (SSO ve e-posta şimdilik sahte sağlayıcı/sunucuyla doğrulandı); 02-saglayici-ve-sohbet için Claude API hesabı ve aylık harcama sınırı sorulur (adım sahte sağlayıcıyla biter); Faz 11'in son adımı (04) Faz 12 adım dosyalarını yazar.
+Faz 11 — Assistant (Faz 10 tamam, 2026-12-13; bileşen vitrini onayı bekleniyor, D-085). Pilot sunucuya kurulum için sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi ve kimlik sağlayıcı kullanıcıya sorulur (SSO ve e-posta şimdilik sahte sağlayıcı/sunucuyla doğrulandı); 02-saglayici-ve-sohbet için Claude API hesabı ve aylık harcama sınırı sorulur (adım sahte sağlayıcıyla biter); Faz 11'in son adımı (04b) Faz 12 adım dosyalarını yazar.

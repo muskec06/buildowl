@@ -73,6 +73,11 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
 - Panel yalnız `assistant.use` izni olanlara (tüm temel roller) ve asistan açık ve
   yapılandırılmışken görünür; yanıttaki rakam ekran verisinde bulunamazsa uyarı çıkar. Her soru
   ve kullanılan araçlar denetim kaydına yazılır; günlük kullanım `GET /api/v1/assistant/usage`.
+- Model değiştirmeden önce değerlendirme seti (`evals/assistant/cases.toml`, örnek veriyle;
+  veri tek işlemde kurulup geri alınır, veritabanında iz kalmaz):
+  `docker compose -f deploy/compose.yml exec api buildowl assistant-eval --provider claude --cases /yol/cases.toml --limit 5`
+  (ücretli; her soru bir sohbet sorusu kadar). Çıktı: soru başına araç isabeti, rakam isabeti,
+  doğrulanamayan rakam; sonda toplam başarı oranı (`--fail-under 0.8` gibi eşik verilebilir).
 
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır

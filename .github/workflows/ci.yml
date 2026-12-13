@@ -31,6 +31,7 @@ jobs:
       - run: uv run ruff format --check --quiet
       - run: uv run pyright
       - run: uv run pytest -q -m "not slow"
+      - run: uv run buildowl migrate && uv run buildowl assistant-eval  # oracle, no model (D-138)
 
   web:
     runs-on: ubuntu-latest
