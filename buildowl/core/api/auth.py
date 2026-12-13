@@ -1,4 +1,5 @@
-"""/api/v1/auth: login (password + TOTP), logout, profile, TOTP enrolment, password change.
+"""/api/v1/auth: login (password + TOTP, or OIDC), logout, profile, TOTP enrolment, password
+change.
 
 Errors carry codes (`{"detail": {"code": ...}}`); the web app translates them (i18n).
 """
@@ -7,14 +8,15 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from buildowl.core.api.deps import ContextDep, SessionDep, UserDep, unauthorized
 from buildowl.core.audit import acting_as, record_event
-from buildowl.core.auth import passwords, tokens, totp
+from buildowl.core.auth import oidc, passwords, tokens, totp
 from buildowl.core.auth.provider import AuthError, AuthFailure, Credentials, provider
-from buildowl.core.config import cookie_secure
+from buildowl.core.config import cookie_secure, public_url
 from buildowl.core.models import User
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -178,3 +180,76 @@ async def change_password(
         user.token_version += 1  # other devices are signed out
         await session.flush()
     _set_cookie(response, user)
+
+
+# --- OpenID Connect (D-128) -------------------------------------------------------------
+
+
+class OidcConfigOut(BaseModel):
+    enabled: bool
+    label: str | None = None
+
+
+def _redirect_uri(request: Request) -> str:
+    base = public_url() or str(request.base_url).rstrip("/")
+    return f"{base}/api/v1/auth/oidc/callback"
+
+
+def _settings() -> oidc.Settings:
+    settings = oidc.Settings.from_env()
+    if settings is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "oidc_disabled"})
+    return settings
+
+
+@router.get("/oidc/config")
+async def oidc_config() -> OidcConfigOut:
+    """Public: whether the login screen shows the single sign-on button."""
+    settings = oidc.Settings.from_env()
+    if settings is None:
+        return OidcConfigOut(enabled=False)
+    return OidcConfigOut(enabled=True, label=settings.label)
+
+
+@router.get("/oidc/start")
+async def oidc_start(request: Request, next: str | None = None) -> RedirectResponse:
+    """Send the browser to the identity provider; the flow's secrets wait in a cookie."""
+    settings = _settings()
+    try:
+        doc = await oidc.discover(settings)
+    except oidc.OidcError as exc:
+        return RedirectResponse(f"/?sso_error={exc.code}", status.HTTP_303_SEE_OTHER)
+    flow = oidc.new_flow(next)
+    url = oidc.authorization_url(settings, doc, flow, _redirect_uri(request))
+    response = RedirectResponse(url, status.HTTP_303_SEE_OTHER)
+    response.set_cookie(
+        oidc.FLOW_COOKIE, oidc.flow_cookie(flow),
+        max_age=int(oidc.FLOW_TTL.total_seconds()), httponly=True, secure=cookie_secure(),
+        samesite="lax", path="/api/v1/auth/oidc",
+    )  # fmt: skip
+    return response
+
+
+@router.get("/oidc/callback")
+async def oidc_callback(
+    request: Request, session: SessionDep, code: str | None = None, state: str | None = None,
+    error: str | None = None,
+) -> RedirectResponse:  # fmt: skip
+    """The provider sends the browser back here; success sets the session cookie."""
+    settings = _settings()
+    try:
+        if error or not code:
+            raise oidc.OidcError("oidc_denied")
+        flow = oidc.read_flow(request.cookies.get(oidc.FLOW_COOKIE), state)
+        doc = await oidc.discover(settings)
+        token = await oidc.exchange(settings, doc, code, flow, _redirect_uri(request))
+        claims = await oidc.verify_id_token(settings, doc, token, flow.nonce)
+        user = await oidc.sign_in(session, settings, claims)
+    except oidc.OidcError as exc:
+        await session.commit()  # keep the audit row of a refused sign-in
+        response = RedirectResponse(f"/?sso_error={exc.code}", status.HTTP_303_SEE_OTHER)
+    else:
+        response = RedirectResponse(flow.next_path, status.HTTP_303_SEE_OTHER)
+        _set_cookie(response, user)
+    response.delete_cookie(oidc.FLOW_COOKIE, path="/api/v1/auth/oidc")
+    return response

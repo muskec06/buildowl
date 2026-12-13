@@ -69,3 +69,28 @@ def s3_settings() -> dict[str, str | None]:
 
 def max_upload_bytes() -> int:
     return int(os.environ.get("BUILDOWL_MAX_UPLOAD_MB", "25")) * 1024 * 1024
+
+
+def public_url() -> str | None:
+    """Address users reach the app at (e.g. https://buildowl.example.com); used for links
+    that leave the app, such as the OIDC redirect. Unset: taken from the request."""
+    url = os.environ.get("BUILDOWL_PUBLIC_URL", "").strip().rstrip("/")
+    return url or None
+
+
+def oidc_settings() -> dict[str, str] | None:
+    """OpenID Connect sign-in (D-128): on when issuer and client id are set. The client secret
+    comes only from the environment (deploy/.env), never the repository."""
+    issuer = os.environ.get("BUILDOWL_OIDC_ISSUER", "").strip().rstrip("/")
+    client_id = os.environ.get("BUILDOWL_OIDC_CLIENT_ID", "").strip()
+    if not issuer or not client_id:
+        return None
+    return {
+        "issuer": issuer,
+        "client_id": client_id,
+        "client_secret": os.environ.get("BUILDOWL_OIDC_CLIENT_SECRET", ""),
+        "label": os.environ.get("BUILDOWL_OIDC_LABEL", "").strip() or "SSO",
+        "allowed_domains": os.environ.get("BUILDOWL_OIDC_ALLOWED_DOMAINS", ""),
+        "auto_create": os.environ.get("BUILDOWL_OIDC_AUTO_CREATE", "0"),
+        "org_id": os.environ.get("BUILDOWL_OIDC_ORG_ID", "").strip(),
+    }

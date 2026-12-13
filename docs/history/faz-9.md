@@ -1,5 +1,12 @@
 # Faz 9 — devir notu arşivi
 
+### 04b-is-plani-ice-aktarma-ekrani — tamam (f9749f0)
+- Ne var: web `modules/schedule/ImportScreen.tsx` (`/schedule/import`: XML seç → önizleme (sayılar, tür/kod/ad/işlem/hata tablosu, döngü uyarısı) → Uygula → `/schedule`); iş programında "İçe aktar" düğmesi; `schedule_import_*` hata metinleri; e2e örnek XML aktarımı
+- Sonraki adımın kullanacağı: yok (05 contract modülünde)
+- Çalıştır: cd apps/web && pnpm vitest run src/modules/schedule ; bash scripts/e2e.sh
+- Karar: yok (D-126 uygulandı)
+- Açık/sorun: içe aktarma ekranı `schedule.write` + `core.structure.write` ister (editor, admin)
+
 ### 04a-is-plani-ice-aktarma-api — tamam (009ab12)
 - Ne var: schedule `msproject.py` (`parse` → `XmlPlan`: görevler WBS kodlu, özet → üst kalem, süre/gecikme iş gününe, temel plan 0, FS/SS/FF; SF ve kodsuz görev hata satırı; defusedxml), `importer.py` (`import_xml`: kod üzerinden ekle/güncelle, öncülsüz görevde başlangıç = en erken başlangıç, dosyadaki ardıllar için bağlar eşitlenir, döngü tümden reddedilir); `POST /schedule/import?project_id=&dry_run=` (multipart `file`, `ImportResult`: rows[kind, code, name, action, error], counts, cycle); CLI `buildowl import-mpp-xml <xml> [--project P001] [--dry-run]`; örnek `tests/fixtures/ornek_is_plani.xml`
 - Sonraki adımın kullanacağı: `POST /api/v1/schedule/import` (önizleme varsayılan), hata kodları `schedule_import_*`

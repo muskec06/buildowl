@@ -54,6 +54,18 @@ describe("app shell", () => {
     expect(await screen.findByRole("button", { name: "Giriş yap" })).toBeTruthy();
   });
 
+  it("offers single sign-on when configured and shows a refused sign-in", async () => {
+    window.history.pushState({}, "", "/contract?sso_error=oidc_domain");
+    mockApi({
+      "/api/v1/auth/me": () => json({ detail: { code: "not_authenticated" } }, 401),
+      "/api/v1/auth/oidc/config": () => json({ enabled: true, label: "Örnek Kimlik" }),
+    });
+    renderApp();
+    expect(await screen.findByRole("button", { name: "Örnek Kimlik ile giriş yap" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Bu e-posta alan adıyla giriş izni yok");
+    window.history.pushState({}, "", "/");
+  });
+
   it("renders the menu from /shell, the unread badge and the command palette", async () => {
     mockApi({
       "/api/v1/auth/me": () => json(ME),

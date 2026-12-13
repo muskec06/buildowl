@@ -21,7 +21,7 @@ async function login(email, path) {
   await page.goto(`${base}${path}`);
   await page.getByLabel("E-posta").fill(email);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
-  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   return page;
 }
 

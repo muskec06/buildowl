@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { ApiError } from "@/api/client";
+import { ApiError, api, call } from "@/api/client";
 import { useLogin } from "@/api/hooks";
 import { Button, Card, Field, Input } from "@/design";
 import { useI18n } from "@/i18n";
@@ -9,7 +10,18 @@ export function Login() {
   const { t, tx } = useI18n();
   const login = useLogin();
   const [needsOtp, setNeedsOtp] = useState(false);
-  const code = login.error instanceof ApiError ? login.error.code : login.error ? "unexpected" : null;
+  const sso = useQuery({ queryKey: ["auth", "oidc"], queryFn: () => call(api.GET("/api/v1/auth/oidc/config")) });
+  // A refused single sign-on comes back as ?sso_error=<code> (D-128).
+  const [ssoError] = useState(() => new URLSearchParams(window.location.search).get("sso_error"));
+  const code = login.error instanceof ApiError ? login.error.code : login.error ? "unexpected" : ssoError;
+
+  function startSso() {
+    const params = new URLSearchParams(window.location.search);
+    params.delete("sso_error");
+    const rest = params.toString();
+    const next = `${window.location.pathname}${rest ? `?${rest}` : ""}`;
+    window.location.assign(`/api/v1/auth/oidc/start?${new URLSearchParams({ next })}`);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +68,14 @@ export function Login() {
               {t("login.submit")}
             </Button>
           </form>
+          {sso.data?.enabled && (
+            <div className="mt-4 space-y-3 border-t border-border pt-4">
+              <p className="text-center text-xs text-fg-muted">{t("login.or")}</p>
+              <Button type="button" variant="secondary" className="w-full" onClick={startSso}>
+                {tx("login.sso", { provider: sso.data.label ?? "SSO" })}
+              </Button>
+            </div>
+          )}
         </Card>
       </div>
     </main>

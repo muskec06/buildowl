@@ -22,7 +22,7 @@ async function login(email) {
   await page.goto(`${base}/contract`);
   await page.getByLabel("E-posta").fill(email);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
-  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   await page.getByRole("heading", { name: "Sözleşmeler" }).waitFor();
   return page;
 }

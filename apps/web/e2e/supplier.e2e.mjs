@@ -20,7 +20,7 @@ try {
   await page.goto(`${base}/supplier`);
   await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
-  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   const table = page.getByRole("table", { name: "Firmalar" });
   await table.getByRole("cell", { name: "Örnek Taşeron E2E" }).dblclick();
   await page.getByRole("heading", { name: "Örnek Taşeron E2E" }).waitFor();

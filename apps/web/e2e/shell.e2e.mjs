@@ -19,7 +19,7 @@ try {
   await page.goto(base);
   await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
-  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
 
   const nav = page.getByRole("navigation", { name: "Menü" });
   await nav.getByRole("link", { name: "Sözleşmeler" }).waitFor();
@@ -41,7 +41,7 @@ try {
   check(true, "session survives reload");
 
   await page.getByRole("button", { name: "Çıkış" }).click();
-  await page.getByRole("button", { name: "Giriş yap" }).waitFor();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).waitFor();
   check(true, "logout returns to login");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {

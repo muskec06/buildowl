@@ -27,12 +27,18 @@ BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_
 pids=()
 cleanup() { for p in "${pids[@]}"; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
-uv run buildowl api >"$LOG/api.log" 2>&1 &
+# Single sign-on against a local fake identity provider (tests/fake_oidc.py; no network).
+uv run python -m tests.fake_oidc --port 8099 --email "$E2E_EMAIL" >"$LOG/oidc.log" 2>&1 &
+pids+=($!)
+BUILDOWL_OIDC_ISSUER=http://127.0.0.1:8099 BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
+  BUILDOWL_OIDC_CLIENT_SECRET=fake-client-secret BUILDOWL_OIDC_LABEL="Örnek Kimlik" \
+  uv run buildowl api >"$LOG/api.log" 2>&1 &
 pids+=($!)
 (cd apps/web && exec node node_modules/vite/bin/vite.js preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
 pids+=($!)
 
-for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/; do
+for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/ \
+  http://127.0.0.1:8099/.well-known/openid-configuration; do
   for _ in $(seq 60); do curl -fs -o /dev/null "$url" && break; sleep 0.5; done
 done
 

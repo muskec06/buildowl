@@ -90,6 +90,8 @@
   "login.otp": "Doğrulama kodu",
   "login.otp.hint": "Kimlik doğrulama uygulamasındaki 6 haneli kod",
   "login.submit": "Giriş yap",
+  "login.or": "veya",
+  "login.sso": "{provider} ile giriş yap",
   "contract.menu": "Sözleşmeler",
   "contract.title": "Sözleşme ve hakediş",
   "contract.doc.contract": "Sözleşme",
@@ -972,5 +974,14 @@
   "error.schedule_import_no_name": "Görevin adı yok; atlanır",
   "error.schedule_import_no_dates": "Görevin başlangıç/bitiş tarihi yok; atlanır",
   "error.schedule_import_bad_link": "Bağın öncülü bulunamadı veya özet görev; atlanır",
-  "error.schedule_import_sf_link": "Başlangıç → bitiş (SF) bağı desteklenmiyor; atlanır"
+  "error.schedule_import_sf_link": "Başlangıç → bitiş (SF) bağı desteklenmiyor; atlanır",
+  "error.oidc_state": "Oturum açma süresi doldu veya bağlantı geçersiz; yeniden deneyin",
+  "error.oidc_denied": "Kimlik sağlayıcıda giriş iptal edildi",
+  "error.oidc_provider": "Kimlik sağlayıcıya ulaşılamadı",
+  "error.oidc_exchange": "Kimlik sağlayıcı girişi tamamlamadı",
+  "error.oidc_token": "Kimlik sağlayıcının yanıtı doğrulanamadı",
+  "error.oidc_email": "Kimlik sağlayıcı doğrulanmış e-posta vermedi",
+  "error.oidc_domain": "Bu e-posta alan adıyla giriş izni yok",
+  "error.oidc_unknown_user": "Bu e-postayla kayıtlı kullanıcı yok; yöneticinize başvurun",
+  "error.oidc_inactive": "Kullanıcı devre dışı"
 }

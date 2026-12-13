@@ -90,6 +90,8 @@
   "login.otp": "Verification code",
   "login.otp.hint": "6-digit code from your authenticator app",
   "login.submit": "Sign in",
+  "login.or": "or",
+  "login.sso": "Sign in with {provider}",
   "contract.menu": "Contracts",
   "contract.title": "Contracts and claims",
   "contract.doc.contract": "Contract",
@@ -972,5 +974,14 @@
   "error.schedule_import_no_name": "The task has no name; skipped",
   "error.schedule_import_no_dates": "The task has no start/finish; skipped",
   "error.schedule_import_bad_link": "The link's predecessor is missing or a summary task; skipped",
-  "error.schedule_import_sf_link": "Start-to-finish (SF) links are not supported; skipped"
+  "error.schedule_import_sf_link": "Start-to-finish (SF) links are not supported; skipped",
+  "error.oidc_state": "The sign-in expired or the link is invalid; try again",
+  "error.oidc_denied": "Sign-in was cancelled at the identity provider",
+  "error.oidc_provider": "The identity provider could not be reached",
+  "error.oidc_exchange": "The identity provider did not complete the sign-in",
+  "error.oidc_token": "The identity provider's answer could not be verified",
+  "error.oidc_email": "The identity provider gave no verified e-mail",
+  "error.oidc_domain": "Sign-in is not allowed for this e-mail domain",
+  "error.oidc_unknown_user": "No user with this e-mail; contact your administrator",
+  "error.oidc_inactive": "The user is disabled"
 }

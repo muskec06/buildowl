@@ -33,7 +33,7 @@ try {
   await page.goto(base);
   await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
-  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   await page.getByRole("heading", { name: "Proje özeti" }).waitFor();
   check(true, "dashboard is the home page");
 

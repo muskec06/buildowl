@@ -18,6 +18,24 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
 
 Durum: `docker compose -f deploy/compose.yml ps`; sağlık: `https://<alan>/api/v1/health`.
 
+## Tek oturum açma (OpenID Connect)
+
+Firma hesabıyla giriş (Microsoft Entra, Google Workspace, Keycloak vb.; D-128). Yerel parola
+girişi her durumda açık kalır (ilk yönetici ve acil durum için).
+
+1. Kimlik sağlayıcıda bir "web uygulaması" kaydı açın. Yönlendirme (redirect) adresi:
+   `https://<alan>/api/v1/auth/oidc/callback`; kapsamlar `openid email profile`.
+2. `deploy/.env`: `BUILDOWL_PUBLIC_URL=https://<alan>`, `BUILDOWL_OIDC_ISSUER` (sağlayıcının
+   issuer adresi; örn. Entra `https://login.microsoftonline.com/<tenant>/v2.0`),
+   `BUILDOWL_OIDC_CLIENT_ID`, `BUILDOWL_OIDC_CLIENT_SECRET` (yalnız bu dosyada), düğme adı
+   `BUILDOWL_OIDC_LABEL` (örn. `Microsoft`).
+3. Kullanıcılar e-postayla eşleşir: önce `create-user` ile açın, rollerini verin. İsterseniz
+   `BUILDOWL_OIDC_ALLOWED_DOMAINS=firma.com.tr` ile alan adını sınırlayın; ayrıca
+   `BUILDOWL_OIDC_AUTO_CREATE=1` ilk girişte rolsüz kullanıcı açar (yönetici rol verir).
+   Birden çok firma (org) varsa `BUILDOWL_OIDC_ORG_ID` zorunludur.
+4. `bash deploy/upgrade.sh` (veya `docker compose -f deploy/compose.yml up -d`); giriş ekranında
+   "<ad> ile giriş yap" düğmesi çıkar. Her giriş ve ret denetim kaydına `method: oidc` ile yazılır.
+
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
   (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.
