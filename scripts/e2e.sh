@@ -32,6 +32,7 @@ uv run python -m tests.fake_oidc --port 8099 --email "$E2E_EMAIL" >"$LOG/oidc.lo
 pids+=($!)
 BUILDOWL_OIDC_ISSUER=http://127.0.0.1:8099 BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
   BUILDOWL_OIDC_CLIENT_SECRET=fake-client-secret BUILDOWL_OIDC_LABEL="Örnek Kimlik" \
+  BUILDOWL_PUBLIC_URL=http://127.0.0.1:4173 \
   uv run buildowl api >"$LOG/api.log" 2>&1 &
 pids+=($!)
 (cd apps/web && exec node node_modules/vite/bin/vite.js preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &

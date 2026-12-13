@@ -73,7 +73,8 @@ def max_upload_bytes() -> int:
 
 def public_url() -> str | None:
     """Address users reach the app at (e.g. https://buildowl.example.com); used for links
-    that leave the app, such as the OIDC redirect. Unset: taken from the request."""
+    that leave the app, such as the OIDC redirect. Unset: taken from the request, which is
+    wrong behind a proxy that rewrites Host (e.g. the Vite dev proxy): set it there."""
     url = os.environ.get("BUILDOWL_PUBLIC_URL", "").strip().rstrip("/")
     return url or None
 
