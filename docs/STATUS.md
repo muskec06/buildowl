@@ -41,7 +41,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 03a-hakedis-aciklamasi-ve-ekran-yardimi — tamam (HASH)
+### 03a-hakedis-aciklamasi-ve-ekran-yardimi — tamam (291d820)
 - Ne var: calc/claim.py (`explain_claim`, `explained_total`, `ExplainLine`); contract/explain.py (araçlar `contract.claims`, `contract.claim_explain`); assistant/screens.py (`assistant.screens`); menü etiketleri modül i18n'inde; altın test `test_v2_claim_explanations_add_up`
 - Sonraki adımın kullanacağı: araçlar `contract.monthly_flow`, `finance.cash_flow`, `cost.project_cost`, `site.progress`, `schedule.delays`; `chat.unverified(text, outputs)`; `providers.FakeProvider(turns=...)`
 - Çalıştır: uv run pytest -q tests/integration/test_assistant_explain.py tests/golden
