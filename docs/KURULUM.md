@@ -66,6 +66,9 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
   uygulamadan `docker compose -f deploy/compose.yml run --rm --no-deps api buildowl restore /backups/<yedek>`.
   Parmak izleri ve dosya özetleri tutmazsa işlem hata verir.
 
+## Başka sunucuya taşıma
+Adımlar ve doğrulama (`buildowl verify-restore`): docs/TASIMA.md.
+
 ## Sürüm yükseltme
 1. Yeni sürümün kaynağını alın: `git fetch --tags && git checkout v<sürüm>`; sürüm notunu okuyun
    (`docs/releases/`).

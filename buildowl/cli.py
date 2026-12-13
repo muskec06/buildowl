@@ -369,6 +369,44 @@ def _restore(args: argparse.Namespace) -> int:
     return 0
 
 
+def _verify_restore(args: argparse.Namespace) -> int:
+    """Exit 0 when the database is at the migration head, every referenced object is in the
+    store and nothing differs from the reference (D-131); 1 otherwise."""
+    from pathlib import Path
+
+    from buildowl.core import ops, verify
+    from buildowl.core.backup import BackupError
+    from buildowl.core.config import database_url
+    from buildowl.core.storage import make_store
+
+    try:
+        store = None if args.no_files else make_store()
+        result = asyncio.run(verify.report(database_url(), store, ops.migration_head()))
+        if args.against:
+            verify.compare(result, Path(args.against))
+        if args.compare:
+            old = verify.Report.from_json(Path(args.compare).read_text(encoding="utf-8"))
+            verify.compare(result, old)
+    except (BackupError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        Path(args.json).write_text(result.to_json(), encoding="utf-8")
+    rows = sum(int(v[0]) for v in result.tables.values())
+    print(f"revision {result.revision} (head {result.head})")
+    print(f"tables {len(result.tables)}, rows {rows}")
+    print(f"files {result.files}, missing {len(result.missing_files)}")
+    for key, total in result.amounts.items():
+        if total != "0.00":
+            print(f"total {key}: {total}")
+    for key in result.missing_files:
+        print(f"missing file {key}")
+    for line in result.mismatches:
+        print(f"differs {line}")
+    print("ok" if result.ok else "PROBLEMS")
+    return 0 if result.ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -422,6 +460,14 @@ def build_parser() -> argparse.ArgumentParser:
     oc.add_argument("--alert", action="store_true", help="notify system watchers (once a day)")
     oc.set_defaults(handler=_ops_check)
 
+    vr = sub.add_parser(
+        "verify-restore", help="consistency report: migration, tables, files, money totals"
+    )
+    vr.add_argument("--against", help="backup folder to compare table fingerprints with")
+    vr.add_argument("--compare", help="report of the old server (--json output) to compare with")
+    vr.add_argument("--json", help="also write the report to this file")
+    vr.add_argument("--no-files", action="store_true", help="skip the file store check")
+    vr.set_defaults(handler=_verify_restore)
     rs = sub.add_parser("restore", help="restore a verified backup into an empty database")
     rs.add_argument("path", help="backup folder (buildowl-<stamp>)")
     rs.add_argument("--no-files", action="store_true", help="database only")

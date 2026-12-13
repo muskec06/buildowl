@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/03-firma-sunucusuna-tasima-kilavuzu (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı kullanıcıda — şimdilik sahte sağlayıcı; pilot sunucu/alan adı, SMTP, onay limitleri, uzak yedek; vitrin onayı D-085) (pilot kurulum için kullanıcıdan bekleniyor: sunucu/alan adı, SMTP, pilot onay limitleri, uzak yedek hedefi; vitrin onayı D-085)
+**Sıradaki adım:** faz-11/01-arac-katmani (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Faz 11/02 için Claude API hesabı ve aylık harcama sınırı)
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-13-faz-10-ara.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12)
+**Son rapor:** docs/reports/2026-12-13-faz-10-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13)
 
 ## Fazlar
 
@@ -23,21 +23,27 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Cost | 5 | tamam |
 | 8 | Site + mobil | 5 | tamam |
 | 9 | Schedule + Contract+ | 9 | tamam |
-| 10 | Ops+ | 5 | aktif |
-| 11 | Assistant | 4 | bekliyor |
+| 10 | Ops+ | 5 | tamam |
+| 11 | Assistant | 4 | aktif |
 | 12 | Mobil paket | 3 | bekliyor |
 
-## Faz 10 — Ops+
+## Faz 11 — Assistant
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-sso-oidc | steps/faz-10/01-sso-oidc.md | tamam |
-| 02a-izleme-api | steps/faz-10/02a-izleme-api.md | tamam |
-| 02b-uyari-epostasi | steps/faz-10/02b-uyari-epostasi.md | tamam |
-| 02c-durum-ve-tercih-ekranlari | steps/faz-10/02c-durum-ve-tercih-ekranlari.md | tamam |
-| 03-firma-sunucusuna-tasima-kilavuzu | steps/faz-10/03-firma-sunucusuna-tasima-kilavuzu.md | bekliyor |
+| 01-arac-katmani | steps/faz-11/01-arac-katmani.md | bekliyor |
+| 02-saglayici-ve-sohbet | steps/faz-11/02-saglayici-ve-sohbet.md | bekliyor |
+| 03-aciklama-ve-rapor | steps/faz-11/03-aciklama-ve-rapor.md | bekliyor |
+| 04-degerlendirme-seti | steps/faz-11/04-degerlendirme-seti.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 03-firma-sunucusuna-tasima-kilavuzu — tamam (HASH)
+- Ne var: docs/TASIMA.md (dondur → rapor + yedek → restore → doğrula → DNS → salt-okunur, geri dönüş); core/verify.py (`report`, `compare`, `Report`; tutar sütunu toplamları), `buildowl verify-restore [--against <yedek>] [--compare <rapor>] [--json]`; backup `referenced_files`; tatbikat `test_move_drill_between_two_databases` (slow); Faz 10 raporu; Faz 11 adım dosyaları
+- Sonraki adımın kullanacağı: `core/tools.py` (`describe_tools`, `call_tool`), registry `AssistantTool`; `uv run buildowl new-module assistant`
+- Çalıştır: uv run pytest -q -m slow tests/db/test_backup.py
+- Karar: D-131; Faz 10 kapandı
+- Açık/sorun: tatbikat gerçek sunucuda yapılmadı; gerçek IdP/SMTP denemesi kullanıcı bilgisi bekliyor
 
 ### 02c-durum-ve-tercih-ekranlari — tamam (0ea4831)
 - Ne var: web `app/system/SystemStatus.tsx` (`/system`, menü yalnız `core.system.read`), `app/NotificationPreferences.tsx` (`/settings/notifications`, bildirim panelinden bağlantı); hooks `useSystemStatus`, `useNotificationPreferences`, `useSetNotificationPreference`; `Checkbox hideLabel`; e2e `system.e2e.mjs`; ara rapor
@@ -52,13 +58,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/db/test_mail.py
 - Karar: D-130; adım bölündü — web ekranları 02c'de
 - Açık/sorun: gerçek SMTP bilgisi kullanıcıda (sunucu, gönderen adresi)
-
-### 02a-izleme-api — tamam (bc35b94)
-- Ne var: core/ops.py (collect, evaluate, check, alert, record_error, prune_errors, latest_backup), core/api/observe.py (X-Request-ID, JSON log), core/api/admin.py (GET /admin/status), core_request_error (0027), /health DB'ye bakar (503)
-- Sonraki adımın kullanacağı: GET /api/v1/admin/status → SystemStatusOut; ops.alert bildirimi (24 saatte bir); izin core.system.read (admin)
-- Çalıştır: uv run buildowl ops-check [--alert] (çıkış 0/1/2)
-- Karar: D-129 (eşikler ops.* parametresi; compose'da saatlik ops servisi + log döndürme)
-- Açık/sorun: e-posta kanalı 02b'de, ekranlar 02c'de
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

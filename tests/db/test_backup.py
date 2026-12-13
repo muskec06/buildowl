@@ -8,9 +8,10 @@ from pathlib import Path
 
 import pytest
 from alembic import command
+from sqlalchemy import text
 from sqlalchemy.engine import URL
 
-from buildowl.core import backup, files
+from buildowl.core import backup, files, verify
 from buildowl.core.backup import BackupError, create_backup, fingerprints, prune, restore_backup
 from buildowl.core.context import ServiceContext
 from buildowl.core.db import make_engine, make_sessionmaker
@@ -141,3 +142,39 @@ async def test_newer_pg_restore_is_refused(
     monkeypatch.setattr(backup, "_major", newer)
     with pytest.raises(BackupError, match="pg_restore 99 cannot restore into PostgreSQL 16"):
         await backup.check_client(src)
+
+
+@pytest.mark.slow
+async def test_move_drill_between_two_databases(
+    databases: tuple[URL, URL], source: LocalDiskStore, tmp_path: Path
+) -> None:
+    """docs/TASIMA.md end to end: report on the old server, back up, restore on the new one,
+    verify against the backup and the old report; then a lost file and a changed row show."""
+    src, dst = databases
+    head = (await fingerprints(src))[0]
+    old_report = await verify.report(src, source, head)
+    assert old_report.ok and old_report.files == 1
+    assert old_report.amounts["contract_claim.gross"] != "0.00"
+    saved = verify.Report.from_json(old_report.to_json())
+
+    folder = await create_backup(tmp_path / "backups", url=src, store=source)
+    target = LocalDiskStore(tmp_path / "store-new")
+    assert await restore_backup(folder, url=dst, store=target) == 1
+
+    new = await verify.report(dst, target, head)
+    verify.compare(new, folder)
+    verify.compare(new, saved)
+    assert new.ok, new.mismatches
+    assert new.amounts == old_report.amounts
+
+    key = (await backup.referenced_files(dst))[0][0]
+    (tmp_path / "store-new" / key).unlink()
+    engine = make_engine(dst.render_as_string(hide_password=False))
+    async with engine.begin() as conn:
+        await conn.execute(text("UPDATE contract_claim SET gross = gross + 1"))
+    await engine.dispose()
+    broken = verify.compare(await verify.report(dst, target, head), saved)
+    assert broken.missing_files == [key]
+    assert any(m.startswith("table contract_claim:") for m in broken.mismatches)
+    assert any(m.startswith("total contract_claim.gross:") for m in broken.mismatches)
+    assert not broken.ok

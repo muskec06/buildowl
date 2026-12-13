@@ -128,7 +128,7 @@ async def fingerprints(url: str | URL) -> tuple[str | None, Fingerprints]:
     return revision, out
 
 
-async def _file_rows(url: URL) -> list[tuple[str, str]]:
+async def referenced_files(url: URL) -> list[tuple[str, str]]:
     """(storage key, content type) of every object the database refers to."""
     engine = make_engine(url.render_as_string(False))
     try:
@@ -182,7 +182,7 @@ async def create_backup(
         revision, tables = await fingerprints(db)
         files: list[FileEntry] = []
         if store is not None:
-            for key, content_type in await _file_rows(db):
+            for key, content_type in await referenced_files(db):
                 data = await store.get(key)
                 path = _file_path(folder, key)
                 path.parent.mkdir(parents=True, exist_ok=True)
