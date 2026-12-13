@@ -40,7 +40,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02b-sohbet-paneli — tamam (HASH)
+### 02b-sohbet-paneli — tamam (3de6586)
 - Ne var: app/AssistantPanel.tsx (sağ panel; kaynak ekran bağlantısı, `unverified` uyarısı, kullanım), Layout başlık düğmesi + komut; hooks `useAssistantUsage`, `useAssistantChat`; e2e/assistant.e2e.mjs (e2e.sh: `assistant.enabled`=1, sahte sağlayıcı); tests/test_live.py (`-m live`); KURULUM "Yapay zekâ asistanı", compose/.env.example anahtar ve model
 - Sonraki adımın kullanacağı: `chat.ask(session, ctx, question, provider=, locale=, project_id=, history=)`; `providers.get_provider()`; panel `AssistantPanel`
 - Çalıştır: bash scripts/e2e.sh (asistan: apps/web/e2e/assistant.e2e.mjs)
