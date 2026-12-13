@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04b-faz-kapanisi — tamam (HASH)
+### 04b-faz-kapanisi — tamam (7820e8b)
 - Ne var: Faz 11 raporu docs/reports/2026-12-13-faz-11-faz-sonu.md; Faz 12 adım dosyaları (docs/steps/faz-12/01-capacitor, 02-anlik-bildirim, 03-magaza-dagitimi); Faz 11 tablosu ve notları docs/history/faz-11.md'de
 - Sonraki adımın kullanacağı: `apps/web` derlemesi, `main.tsx` service worker kaydı, site çevrimdışı kuyruğu (`modules/site/parts.ts`), `core/notifications.py` `NotificationChannel`
 - Çalıştır: python3 scripts/progress.py
