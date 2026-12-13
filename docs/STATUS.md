@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-11/01-arac-katmani (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Faz 11/02 için Claude API hesabı ve aylık harcama sınırı)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-11/01b-modul-araclari (HATIRLAT: gerçek kimlik sağlayıcı seçimi ve kaydı, SMTP sunucusu ve gönderen adresi — şimdilik sahte sağlayıcı/sunucu; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Faz 11/02 için Claude API hesabı ve aylık harcama sınırı)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-13-faz-10-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13)
 
@@ -24,19 +24,27 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 8 | Site + mobil | 5 | tamam |
 | 9 | Schedule + Contract+ | 9 | tamam |
 | 10 | Ops+ | 5 | tamam |
-| 11 | Assistant | 4 | aktif |
+| 11 | Assistant | 5 | aktif |
 | 12 | Mobil paket | 3 | bekliyor |
 
 ## Faz 11 — Assistant
 
 | Adım | Dosya | Durum |
 | --- | --- | --- |
-| 01-arac-katmani | steps/faz-11/01-arac-katmani.md | bekliyor |
+| 01a-arac-katmani-cekirdek | steps/faz-11/01a-arac-katmani-cekirdek.md | tamam |
+| 01b-modul-araclari | steps/faz-11/01b-modul-araclari.md | bekliyor |
 | 02-saglayici-ve-sohbet | steps/faz-11/02-saglayici-ve-sohbet.md | bekliyor |
 | 03-aciklama-ve-rapor | steps/faz-11/03-aciklama-ve-rapor.md | bekliyor |
 | 04-degerlendirme-seti | steps/faz-11/04-degerlendirme-seti.md | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01a-arac-katmani-cekirdek — tamam (HASH)
+- Ne var: modül `assistant` (manifest: izin `assistant.use`, tablo yok); service.py (`load_settings`/`Settings`, `masker_for`/`Masker.mask|unmask`, `shrink`, `available_tools`, `run_tool` → `ToolResult(name, data, truncated)`, `allowed`); testler modülde + tests/integration/test_assistant_tools.py
+- Sonraki adımın kullanacağı: manifest `assistant_tools` deseni (contract `summary.py`); `run_tool(session, ctx, name, args, settings=, masker=)`
+- Çalıştır: uv run pytest -q buildowl/modules/assistant tests/integration/test_assistant_tools.py
+- Karar: D-132; adım bölündü (01b modül araçları)
+- Açık/sorun: maskeleme firma adını metin içinde de değiştirir (≥3 karakter); proje/kişi adları maskelenmez
 
 ### 03-firma-sunucusuna-tasima-kilavuzu — tamam (a7302ec)
 - Ne var: docs/TASIMA.md (dondur → rapor + yedek → restore → doğrula → DNS → salt-okunur, geri dönüş); core/verify.py (`report`, `compare`, `Report`; tutar sütunu toplamları), `buildowl verify-restore [--against <yedek>] [--compare <rapor>] [--json]`; backup `referenced_files`; tatbikat `test_move_drill_between_two_databases` (slow); Faz 10 raporu; Faz 11 adım dosyaları
@@ -51,13 +59,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh
 - Karar: yok (D-129/D-130 uygulandı); tercih anahtarı sunucu yanıtına kadar yerel durumda tutulur
 - Açık/sorun: gerçek SMTP ve kimlik sağlayıcı denemesi kullanıcı bilgisi bekliyor
-
-### 02b-uyari-epostasi — tamam (1ee94ba)
-- Ne var: core/mail.py (`SmtpSettings.from_env`, `compose`, `send`, `EmailChannel`, `install`, `wait`; posta commit sonrası iş parçacığında), config `smtp_settings`, `notifications.channel`; tests/fake_smtp.py (`FakeSmtp`); compose/.env.example SMTP; KURULUM "İzleme ve uyarılar"
-- Sonraki adımın kullanacağı: tercih kanalları `in_app`, `email` (`GET/PUT /notifications/preferences`); `GET /admin/status`
-- Çalıştır: uv run pytest -q tests/db/test_mail.py
-- Karar: D-130; adım bölündü — web ekranları 02c'de
-- Açık/sorun: gerçek SMTP bilgisi kullanıcıda (sunucu, gönderen adresi)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

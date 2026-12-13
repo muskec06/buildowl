@@ -1021,5 +1021,6 @@
   "prefs.kind.document.approved": "Belgem onaylandı",
   "prefs.kind.document.returned": "Belgem geri gönderildi",
   "prefs.kind.ops.alert": "Sistem uyarısı",
-  "prefs.failed": "Tercih kaydedilemedi"
+  "prefs.failed": "Tercih kaydedilemedi",
+  "assistant.title": "Asistan"
 }

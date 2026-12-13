@@ -1,5 +1,12 @@
 # Faz 10 — devir notu arşivi
 
+### 02b-uyari-epostasi — tamam (1ee94ba)
+- Ne var: core/mail.py (`SmtpSettings.from_env`, `compose`, `send`, `EmailChannel`, `install`, `wait`; posta commit sonrası iş parçacığında), config `smtp_settings`, `notifications.channel`; tests/fake_smtp.py (`FakeSmtp`); compose/.env.example SMTP; KURULUM "İzleme ve uyarılar"
+- Sonraki adımın kullanacağı: tercih kanalları `in_app`, `email` (`GET/PUT /notifications/preferences`); `GET /admin/status`
+- Çalıştır: uv run pytest -q tests/db/test_mail.py
+- Karar: D-130; adım bölündü — web ekranları 02c'de
+- Açık/sorun: gerçek SMTP bilgisi kullanıcıda (sunucu, gönderen adresi)
+
 ### 02a-izleme-api — tamam (bc35b94)
 - Ne var: core/ops.py (collect, evaluate, check, alert, record_error, prune_errors, latest_backup), core/api/observe.py (X-Request-ID, JSON log), core/api/admin.py (GET /admin/status), core_request_error (0027), /health DB'ye bakar (503)
 - Sonraki adımın kullanacağı: GET /api/v1/admin/status → SystemStatusOut; ops.alert bildirimi (24 saatte bir); izin core.system.read (admin)

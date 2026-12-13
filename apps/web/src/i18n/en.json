@@ -1021,5 +1021,6 @@
   "prefs.kind.document.approved": "My document was approved",
   "prefs.kind.document.returned": "My document was returned",
   "prefs.kind.ops.alert": "System alert",
-  "prefs.failed": "Preference could not be saved"
+  "prefs.failed": "Preference could not be saved",
+  "assistant.title": "Assistant"
 }
