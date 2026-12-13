@@ -41,7 +41,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 03b-rapor-taslagi — tamam (HASH)
+### 03b-rapor-taslagi — tamam (7eeceeb)
 - Ne var: assistant/report.py (`draft_report`, `SECTIONS`, `money_text`); api `POST /api/v1/assistant/report` (422 `invalid_period`); `chat.count`; web app/assistant/ReportDraft.tsx (`/assistant/report`; kopyala, Word .doc, `fileName`), panel `app/assistant/`'e taşındı; hooks `useAssistantReport`; e2e rapor akışı
 - Sonraki adımın kullanacağı: `chat.ask(...)`, `report.draft_report(session, ctx, project_id, from, to, locale=, provider=, summary=)`, `providers.FakeProvider(turns=...)`, `chat.unverified`
 - Çalıştır: uv run pytest -q tests/integration/test_assistant_report.py
