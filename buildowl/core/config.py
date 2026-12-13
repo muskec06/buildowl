@@ -106,3 +106,22 @@ def oidc_settings() -> dict[str, str] | None:
         "auto_create": os.environ.get("BUILDOWL_OIDC_AUTO_CREATE", "0"),
         "org_id": os.environ.get("BUILDOWL_OIDC_ORG_ID", "").strip(),
     }
+
+
+def smtp_settings() -> dict[str, str] | None:
+    """E-mail notifications (D-130): on when host and sender are set. The password comes only
+    from the environment (deploy/.env). `BUILDOWL_SMTP_TLS`: starttls (default), ssl, none."""
+    host = os.environ.get("BUILDOWL_SMTP_HOST", "").strip()
+    sender = os.environ.get("BUILDOWL_SMTP_FROM", "").strip()
+    if not host or not sender:
+        return None
+    tls = os.environ.get("BUILDOWL_SMTP_TLS", "starttls").strip().lower() or "starttls"
+    default_port = {"ssl": "465", "none": "25"}.get(tls, "587")
+    return {
+        "host": host,
+        "port": os.environ.get("BUILDOWL_SMTP_PORT", "").strip() or default_port,
+        "user": os.environ.get("BUILDOWL_SMTP_USER", "").strip(),
+        "password": os.environ.get("BUILDOWL_SMTP_PASSWORD", ""),
+        "from": sender,
+        "tls": tls,
+    }

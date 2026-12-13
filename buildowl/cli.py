@@ -326,12 +326,13 @@ def _backup(args: argparse.Namespace) -> int:
 
 def _ops_check(args: argparse.Namespace) -> int:
     """Exit 0 when all is well, 1 with warnings only, 2 with a critical finding (D-129)."""
-    from buildowl.core import audit, ops  # noqa: F401  (audit: register the flush listener)
+    from buildowl.core import audit, mail, ops  # noqa: F401  (audit: register the flush listener)
     from buildowl.core.db import make_engine, make_sessionmaker
     from buildowl.core.modules import load_modules
     from buildowl.core.storage import make_store
 
     load_modules()
+    mail.install()
 
     async def run() -> int:
         engine = make_engine()
@@ -340,6 +341,7 @@ def _ops_check(args: argparse.Namespace) -> int:
                 findings = await ops.check(session, make_store(), notify=args.alert)
         finally:
             await engine.dispose()
+        mail.wait()
         for f in findings:
             print(f"{f.severity} {f.code}" + (f" {f.subject}" if f.subject else ""))
         if not findings:

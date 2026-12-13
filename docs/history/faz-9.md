@@ -1,5 +1,12 @@
 # Faz 9 — devir notu arşivi
 
+### 05b-kapanis-ekranlari-faz-sonu — tamam (4924edb)
+- Ne var: web `modules/contract/closeout.tsx` (`CloseoutSection`, `CloseoutDialog`, `FinalAccountFigures`, `useCloseout`, `useRefreshCloseout`), `CloseoutRecord.tsx` (`/contract/closeout/:entityId`, belge başlığı + gönder); `GET /contract/closeout-records/{entity_id}`; web_path üç türde; e2e `contract-closeout.e2e.mjs`; Faz 9 raporu, Faz 10 adım dosyaları
+- Sonraki adımın kullanacağı: `core/auth/provider.py` (`AuthProvider`), giriş ekranı; e2e kullanıcıları scripts/e2e.sh
+- Çalıştır: bash scripts/e2e.sh
+- Karar: yok (D-127 uygulandı); canlı kesin hesapta "Hakediş ekle" gizlenir
+- Açık/sorun: kesin hesap onay beklerken gelen ödeme rakama girmez (gönderimde hesaplanır)
+
 ### 05a-ek-is-teminat-kesin-hesap-api — tamam (52040a9)
 - Ne var: calc/closeout.py (`final_account`, `releasable`, `total_extra_work`); contract/closeout.py (EKI/TIA/KHS oluştur/gönder, `get_closeout`, vetolar); göç 0026; `PaymentKind.RETENTION` + finance `on_release_cancelled`
 - Sonraki adımın kullanacağı: `GET /contract/contracts/{id}/closeout` (CloseoutOut), POST `.../extra-works|retention-releases|final-account`, `/extra-works|retention-releases|final-accounts/{id}/submit`

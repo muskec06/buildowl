@@ -6,5 +6,7 @@
   "status.draft": "Taslak",
   "status.pending": "Onayda",
   "status.approved": "Onaylı",
-  "status.cancelled": "İptal"
+  "status.cancelled": "İptal",
+  "mail.open": "Uygulamayı açın: {url}",
+  "mail.footer": "Bu e-posta BuildOwl bildirimidir. Hangi bildirimlerin e-postayla geleceğini uygulamadaki bildirim tercihlerinden değiştirebilirsiniz."
 }

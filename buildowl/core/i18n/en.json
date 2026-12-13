@@ -6,5 +6,7 @@
   "status.draft": "Draft",
   "status.pending": "Pending",
   "status.approved": "Approved",
-  "status.cancelled": "Cancelled"
+  "status.cancelled": "Cancelled",
+  "mail.open": "Open the app: {url}",
+  "mail.footer": "This is a BuildOwl notification. You can choose which notifications arrive by e-mail in the app's notification preferences."
 }

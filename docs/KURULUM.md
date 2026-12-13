@@ -36,6 +36,26 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
 4. `bash deploy/upgrade.sh` (veya `docker compose -f deploy/compose.yml up -d`); giriş ekranında
    "<ad> ile giriş yap" düğmesi çıkar. Her giriş ve ret denetim kaydına `method: oidc` ile yazılır.
 
+## İzleme ve uyarılar
+- `ops` servisi saatte bir `buildowl ops-check --alert` çalıştırır: veritabanı, dosya deposu,
+  bekleyen göç, son yedeğin yaşı, disk boşluğu ve son 24 saatin sunucu hataları (5xx) (D-129).
+  Bulgu varsa "Sistem uyarısı" bildirimi `core.system.read` izinli kullanıcılara (yönetici) gider;
+  aynı bulgular 24 saat içinde tekrar gönderilmez. Elle:
+  `docker compose -f deploy/compose.yml exec api buildowl ops-check` (çıkış 0 sorun yok,
+  1 uyarı, 2 kritik). Yöneticiler durumu `GET /api/v1/admin/status` ile de görür.
+- Eşikler kurum parametresidir: `ops.backup_max_age_hours` (26), `ops.disk_min_free_percent`
+  (10), `ops.errors_max_24h` (20).
+- Sağlık ucu `/api/v1/health` veritabanına ulaşamazsa 503 döner; her yanıtta `X-Request-ID`
+  vardır ve API logu satır başına bir JSON kaydıdır (`docker compose logs api`; loglar
+  servis başına 5×10 MB ile döner). Hata bildiriminde istek kimliğini isteyin.
+- E-posta (D-130): `deploy/.env` içine `BUILDOWL_SMTP_HOST`, `BUILDOWL_SMTP_FROM` (gönderen),
+  gerekirse `BUILDOWL_SMTP_USER` / `BUILDOWL_SMTP_PASSWORD` (yalnız bu dosyada),
+  `BUILDOWL_SMTP_TLS` (`starttls` varsayılan, port 587; `ssl` 465; `none` 25) ve
+  `BUILDOWL_SMTP_PORT`. Postadaki bağlantı için `BUILDOWL_PUBLIC_URL` de girilmelidir. Tanımlıysa
+  tüm bildirimler (onay bekleyen, onaylanan, geri gönderilen, sistem uyarısı) e-postayla da
+  gider; kullanıcı tür başına e-postayı kapatabilir. Gönderilemeyen posta loglanır, uygulama
+  içi bildirim yine durur.
+
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
   (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.

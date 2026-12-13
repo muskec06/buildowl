@@ -72,6 +72,10 @@ def unregister_channel(name: str) -> None:
     _channels.pop(name, None)
 
 
+def channel(name: str) -> NotificationChannel | None:
+    return _channels.get(name)
+
+
 def channel_names() -> tuple[str, ...]:
     return (IN_APP, *_channels)
 
