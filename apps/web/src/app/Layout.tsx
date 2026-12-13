@@ -6,7 +6,7 @@ import { useAssistantUsage, usePendingApprovals, useLogout, type Me, type Shell 
 import { Button, Select, cn, useDesign } from "@/design";
 import { useI18n } from "@/i18n";
 
-import { AssistantPanel } from "./AssistantPanel";
+import { AssistantPanel } from "./assistant/AssistantPanel";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
 import { useOfflineQueue } from "./offline/hooks";
@@ -95,6 +95,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
     ...(can("core.system.read") ? [{ id: "system", label: t("system.title"), run: () => navigate("/system") }] : []),
     ...(assistantReady ? [{ id: "assistant", label: t("assistant.chat.open"), run: () => setAssistantOpen(true) }] : []),
+    ...(can("assistant.use") ? [{ id: "report", label: t("assistant.report.open"), run: () => navigate("/assistant/report") }] : []),
     { id: "prefs", label: t("prefs.title"), run: () => navigate("/settings/notifications") },
     { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },

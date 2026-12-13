@@ -1,5 +1,5 @@
 // Assistant chat panel with the scripted fake provider (D-134): a question, the answer tied to
-// a tool, the link to the source screen, today's usage.
+// a tool, the link to the source screen, today's usage; the period report draft (D-137).
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -43,6 +43,20 @@ try {
   await source.click();
   await page.waitForURL(`${base}/contract/claims`);
   check(await panel.isVisible(), "panel stays open while moving to the screen");
+  // period report draft: reached from the panel, built from the tools, exported to Word
+  await panel.getByRole("link", { name: "Dönem raporu taslağı" }).click();
+  await page.getByRole("heading", { name: "Dönem raporu taslağı" }).waitFor();
+  await page.getByLabel("Dönem başı").fill("01.11.2026");
+  await page.getByLabel("Dönem sonu").fill("30.11.2026");
+  await page.getByLabel("Asistan özeti ekle").check();
+  await page.getByRole("button", { name: "Taslak oluştur" }).click();
+  const draft = page.getByRole("article", { name: "Taslak" });
+  await draft.getByText("Dönemde hakediş yok.").waitFor();
+  check(await draft.getByRole("heading", { name: "Özet" }).isVisible(), "draft with the assistant summary");
+  check(await page.getByText(/01\.11\.2026 – 30\.11\.2026 dönem raporu/).isVisible(), "draft titled with the period");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Word'e aktar" }).click()]);
+  check(download.suggestedFilename().endsWith(".doc"), "draft exported as a Word file");
+
   await panel.getByRole("button", { name: "Asistanı kapat" }).click();
   check(!(await panel.isVisible()), "panel closes");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);

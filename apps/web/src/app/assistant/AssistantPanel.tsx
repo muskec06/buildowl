@@ -51,6 +51,9 @@ export function AssistantPanel({
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
         <h2 className="text-base font-semibold text-fg">{t("assistant.title")}</h2>
+        <Link to="/assistant/report" className="ml-auto mr-2 text-sm text-brand underline">
+          {t("assistant.report.open")}
+        </Link>
         <Button variant="ghost" size="sm" aria-label={t("assistant.chat.close")} icon={<X className="size-4" aria-hidden />} onClick={onClose} />
       </div>
       <ol aria-label={t("assistant.chat.messages")} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm">

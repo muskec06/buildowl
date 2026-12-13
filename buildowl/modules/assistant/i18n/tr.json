@@ -5,5 +5,21 @@
   "assistant.screen.approvals": "Onayımı bekleyenler",
   "assistant.screen.structure": "Proje yapısı",
   "assistant.screen.system": "Sistem durumu",
-  "assistant.screen.prefs": "Bildirim tercihleri"
+  "assistant.screen.prefs": "Bildirim tercihleri",
+  "assistant.report.title": "{code} — {name}: {start} – {end} dönem raporu",
+  "assistant.report.claims.title": "Hakedişler",
+  "assistant.report.claims.none": "Dönemde hakediş yok.",
+  "assistant.report.claims.month": "{month}: {claims} hakediş; brüt {gross} TL, kesinti {deductions} TL, ödenecek {payable} TL.",
+  "assistant.report.cash.title": "Nakit",
+  "assistant.report.cash.line": "Dönemde ödenen {paid} TL, planlanan {scheduled} TL; açık borç {open_debt} TL.",
+  "assistant.report.cost.title": "Maliyet",
+  "assistant.report.cost.line": "Bütçe {budget} TL, gerçekleşen {actual} TL, tahmini son maliyet {forecast} TL, sapma {variance} TL (KDV hariç).",
+  "assistant.report.progress.title": "Fiziksel ilerleme",
+  "assistant.report.progress.line": "Fiziksel ilerleme %{percent} ({date} tarihli rapor).",
+  "assistant.report.progress.none": "Onaylı ilerleme raporu yok.",
+  "assistant.report.delays.title": "Takvim",
+  "assistant.report.delays.project": "Planlanan bitiş {finish}; temel plana göre kayma {days} gün.",
+  "assistant.report.delays.none": "Geciken iş yok.",
+  "assistant.report.delays.count": "Geciken iş sayısı: {count}.",
+  "assistant.report.delays.item": "{code} {name}: {days} gün kayma."
 }

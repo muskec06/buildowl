@@ -5,5 +5,21 @@
   "assistant.screen.approvals": "Awaiting my approval",
   "assistant.screen.structure": "Project structure",
   "assistant.screen.system": "System status",
-  "assistant.screen.prefs": "Notification preferences"
+  "assistant.screen.prefs": "Notification preferences",
+  "assistant.report.title": "{code} — {name}: period report {start} – {end}",
+  "assistant.report.claims.title": "Progress claims",
+  "assistant.report.claims.none": "No progress claims in the period.",
+  "assistant.report.claims.month": "{month}: {claims} claims; gross {gross} TRY, deductions {deductions} TRY, payable {payable} TRY.",
+  "assistant.report.cash.title": "Cash",
+  "assistant.report.cash.line": "Paid in the period {paid} TRY, scheduled {scheduled} TRY; open debt {open_debt} TRY.",
+  "assistant.report.cost.title": "Cost",
+  "assistant.report.cost.line": "Budget {budget} TRY, actual {actual} TRY, forecast {forecast} TRY, variance {variance} TRY (VAT excluded).",
+  "assistant.report.progress.title": "Physical progress",
+  "assistant.report.progress.line": "Physical progress {percent}% (report of {date}).",
+  "assistant.report.progress.none": "No approved progress report.",
+  "assistant.report.delays.title": "Schedule",
+  "assistant.report.delays.project": "Planned finish {finish}; slip against the baseline {days} days.",
+  "assistant.report.delays.none": "No delayed activities.",
+  "assistant.report.delays.count": "Delayed activities: {count}.",
+  "assistant.report.delays.item": "{code} {name}: {days} days slip."
 }

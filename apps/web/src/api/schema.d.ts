@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Report
+         * @description Period report draft (D-137); not saved.
+         */
+        post: operations["post_report_api_v1_assistant_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/usage": {
         parameters: {
             query?: never;
@@ -5495,6 +5515,61 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReportIn */
+        ReportIn: {
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Summary
+             * @default false
+             */
+            summary: boolean;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Sections */
+            sections: components["schemas"]["ReportSectionOut"][];
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+            /** Unverified */
+            unverified: string[];
+        };
+        /** ReportSectionOut */
+        ReportSectionOut: {
+            /** Key */
+            key: string;
+            /** Lines */
+            lines: string[];
+            /** Title */
+            title: string;
+            /** Web Path */
+            web_path: string;
+        };
         /** RequestCreate */
         RequestCreate: {
             /** Description */
@@ -6188,6 +6263,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_report_api_v1_assistant_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
                 };
             };
             /** @description Validation Error */

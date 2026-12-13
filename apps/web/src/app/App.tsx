@@ -17,6 +17,7 @@ import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { NotificationPreferences } from "./NotificationPreferences";
 import { SystemStatus } from "./system/SystemStatus";
+import { ReportDraft } from "./assistant/ReportDraft";
 import { ProjectProvider } from "./project";
 
 function Coming() {
@@ -56,6 +57,7 @@ function routes(me: Me, shell: Shell) {
         { path: "structure", element: <ProjectStructure /> },
         { path: "system", element: <SystemStatus /> },
         { path: "settings/notifications", element: <NotificationPreferences /> },
+        { path: "assistant/report", element: <ReportDraft /> },
         { path: "vitrin", element: <Showcase /> },
         { path: "*", element: <Coming /> },
       ],

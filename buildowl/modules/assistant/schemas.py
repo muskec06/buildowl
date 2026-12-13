@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -43,3 +44,26 @@ class ChatOut(BaseModel):
     truncated: list[str]
     stopped: bool
     usage: UsageOut
+
+
+class ReportIn(BaseModel):
+    project_id: uuid.UUID
+    period_from: date
+    period_to: date
+    summary: bool = False  # add the model's short overview (counts as one question)
+
+
+class ReportSectionOut(BaseModel):
+    key: str
+    title: str
+    lines: list[str]
+    web_path: str
+
+
+class ReportOut(BaseModel):
+    title: str
+    period_from: date
+    period_to: date
+    sections: list[ReportSectionOut]
+    summary: str | None
+    unverified: list[str]

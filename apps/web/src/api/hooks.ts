@@ -116,3 +116,14 @@ export function useAssistantChat() {
     onSuccess: (data) => client.setQueryData(["assistant", "usage"], data.usage),
   });
 }
+
+export type ReportDraft = Schemas["ReportOut"];
+
+/** Period report draft (D-137); nothing is saved. */
+export function useAssistantReport() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["ReportIn"]) => call(api.POST("/api/v1/assistant/report", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["assistant", "usage"] }),
+  });
+}

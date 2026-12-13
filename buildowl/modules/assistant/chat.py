@@ -39,7 +39,17 @@ from buildowl.modules.assistant.providers import (
 )
 from buildowl.modules.assistant.service import Masker, Settings
 
-__all__ = ["Answer", "AssistantOff", "LimitReached", "Usage", "ask", "numbers_in", "usage"]
+__all__ = [
+    "Answer",
+    "AssistantOff",
+    "LimitReached",
+    "Usage",
+    "ask",
+    "count",
+    "numbers_in",
+    "unverified",
+    "usage",
+]
 
 MAX_TURNS = 5  # model requests per question
 MAX_PROJECTS = 50
@@ -194,6 +204,16 @@ async def usage(session: AsyncSession, ctx: ServiceContext, settings: Settings) 
     )
 
 
+async def count(session: AsyncSession, ctx: ServiceContext, tokens_in: int, tokens_out: int
+                ) -> None:  # fmt: skip
+    """One question (and its tokens) against today's limits."""
+    row = await _row(session, ctx)
+    row.questions += 1
+    row.input_tokens += tokens_in
+    row.output_tokens += tokens_out
+    session.add(row)
+
+
 # --- the loop --------------------------------------------------------------------------
 
 
@@ -304,11 +324,7 @@ async def ask(
         if paths.get(name):
             answer.tools.append({"name": name, "web_path": paths[name]})
 
-    row = await _row(session, ctx)
-    row.questions += 1
-    row.input_tokens += tokens_in
-    row.output_tokens += tokens_out
-    session.add(row)
+    await count(session, ctx, tokens_in, tokens_out)
     record_event(session, action="ask", entity="assistant.chat", entity_id=str(ctx.user_id),
                  org_id=ctx.org_id, user_id=ctx.user_id,
                  changes={"question": question, "tools": used, "provider": provider.name,

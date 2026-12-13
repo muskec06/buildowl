@@ -117,6 +117,9 @@ def _demo(system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -
             return Turn(text=f"{name}: hata.", input_tokens=10, output_tokens=5)
         numbers = _NUMBER.findall(text)[:3]
         return Turn(text=f"{name}: {', '.join(numbers) or '-'}", input_tokens=40, output_tokens=12)
+    if not tools and isinstance(last, UserText):  # a summary of given text
+        figures = re.findall(r"\d{1,3}(?:[.,]\d{3})+[.,]\d{2}\b", last.text)[:2]
+        return Turn(text=f"Özet: {' / '.join(figures) or '-'}.", input_tokens=50, output_tokens=8)
     found = re.search(r"current project id: ([0-9a-f-]{36})", system)
     scoped = sorted(
         (t for t in tools if "project_id" in t.input_schema.get("required", ())),
