@@ -79,6 +79,10 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
   (ücretli; her soru bir sohbet sorusu kadar). Çıktı: soru başına araç isabeti, rakam isabeti,
   doğrulanamayan rakam; sonda toplam başarı oranı (`--fail-under 0.8` gibi eşik verilebilir).
 
+## Mobil uygulama
+- Telefon uygulaması (Android/iOS) firma sunucusunu açar; paket üretimi ve ayarlar
+  docs/MOBIL.md'de. Sunucunun https ile erişilebilir olması yeterlidir; sunucuda ek ayar yok.
+
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
   (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.

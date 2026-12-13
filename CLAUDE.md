@@ -43,6 +43,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - cd apps/web && pnpm dev   (vitrin/uygulama; /api → 127.0.0.1:8000)
 - bash scripts/e2e.sh   (uçtan uca, Playwright) ; ADMIN_EMAIL=<e> bash deploy/install.sh   (sunucu kurulumu, docs/KURULUM.md)
 - uv run buildowl approval-rules <toml> --dry-run   (onay kuralları dosyadan)
+- cd apps/mobile && pnpm install && pnpm test   (mobil kabuk; paket: docs/MOBIL.md)
 
 ## Oturum düzeni
 

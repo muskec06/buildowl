@@ -1087,5 +1087,8 @@
   "assistant.report.no_project": "Önce bir proje seçin",
   "assistant.report.not_saved": "Taslak kaydedilmez; kopyalayıp düzenleyin.",
   "assistant.report.open": "Dönem raporu taslağı",
-  "error.invalid_period": "Dönem sonu, dönem başından önce olamaz"
+  "error.invalid_period": "Dönem sonu, dönem başından önce olamaz",
+  "mobile.offline.title": "Sunucuya ulaşılamıyor",
+  "mobile.offline.body": "İnternet bağlantınızı kontrol edin. Bağlantı gelince yeniden deneyin; şantiyede çevrimdışı kaydettikleriniz cihazda bekler.",
+  "mobile.offline.retry": "Yeniden dene"
 }

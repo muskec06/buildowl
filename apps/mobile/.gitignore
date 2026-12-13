@@ -1,0 +1,4 @@
+# generated (D-139): local shell and native projects come from `pnpm add:android|add:ios` + `pnpm sync`
+www/
+android/
+ios/

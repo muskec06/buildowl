@@ -1,0 +1,25 @@
+{
+  "name": "@buildowl/mobile",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Capacitor shell for the BuildOwl web app (D-139): loads the company's own server",
+  "scripts": {
+    "shell": "node scripts/shell.mjs",
+    "sync": "node scripts/shell.mjs && cap sync",
+    "add:android": "node scripts/shell.mjs && cap add android",
+    "add:ios": "node scripts/shell.mjs && cap add ios",
+    "open:android": "cap open android",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "typescript": "~6.0.3"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
