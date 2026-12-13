@@ -15,6 +15,8 @@ import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
+import { NotificationPreferences } from "./NotificationPreferences";
+import { SystemStatus } from "./system/SystemStatus";
 import { ProjectProvider } from "./project";
 
 function Coming() {
@@ -52,6 +54,8 @@ function routes(me: Me, shell: Shell) {
         }),
         { path: "approvals", element: <ApprovalsInbox /> },
         { path: "structure", element: <ProjectStructure /> },
+        { path: "system", element: <SystemStatus /> },
+        { path: "settings/notifications", element: <NotificationPreferences /> },
         { path: "vitrin", element: <Showcase /> },
         { path: "*", element: <Coming /> },
       ],

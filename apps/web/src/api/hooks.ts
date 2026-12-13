@@ -69,3 +69,29 @@ export function usePendingApprovals() {
     refetchInterval: 60_000,
   });
 }
+
+/** Server checks for administrators (core.system.read; D-129). */
+export function useSystemStatus() {
+  return useQuery({
+    queryKey: ["admin", "status"],
+    queryFn: () => call(api.GET("/api/v1/admin/status")),
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/** {kind: {channel: enabled}} for the caller. */
+export function useNotificationPreferences() {
+  return useQuery({
+    queryKey: ["notifications", "preferences"],
+    queryFn: () => call(api.GET("/api/v1/notifications/preferences")),
+  });
+}
+
+export function useSetNotificationPreference() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { kind: string; channel: string; enabled: boolean }) =>
+      call(api.PUT("/api/v1/notifications/preferences", { body })),
+    onSuccess: (data) => client.setQueryData(["notifications", "preferences"], data),
+  });
+}

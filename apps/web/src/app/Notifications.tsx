@@ -1,5 +1,6 @@
 import { Bell } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 
 import { useMarkAllRead, useNotifications, useUnreadCount } from "@/api/hooks";
 import { Button, DateText, EmptyState, Popover, cn } from "@/design";
@@ -46,6 +47,11 @@ export function NotificationBell() {
           </li>
         ))}
       </ul>
+      <div className="border-t border-border px-3 py-2">
+        <Link to="/settings/notifications" onClick={() => setOpen(false)} className="text-sm font-medium text-brand hover:underline">
+          {t("prefs.title")}
+        </Link>
+      </div>
     </Popover>
   );
 }

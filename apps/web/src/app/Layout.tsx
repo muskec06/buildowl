@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import { Activity, Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
@@ -89,6 +89,8 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     ...shell.menu.map((m) => ({ id: m.path, label: tx(m.key), run: () => navigate(m.path) })),
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
+    ...(can("core.system.read") ? [{ id: "system", label: t("system.title"), run: () => navigate("/system") }] : []),
+    { id: "prefs", label: t("prefs.title"), run: () => navigate("/settings/notifications") },
     { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },
     { id: "logout", label: t("shell.logout"), run: () => logout.mutate() },
@@ -122,6 +124,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
         ))}
         <div className="mt-auto">
           {can("core.structure.write") && <NavItem to="/structure" label={t("structure.title")} icon={Network} />}
+          {can("core.system.read") && <NavItem to="/system" label={t("system.title")} icon={Activity} />}
           <NavItem to="/vitrin" label={t("shell.showcase")} icon={Palette} />
         </div>
       </nav>

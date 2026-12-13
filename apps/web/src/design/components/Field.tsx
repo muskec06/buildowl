@@ -63,13 +63,18 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 /** Checkbox with its label (lists of toggles: columns, dashboard tiles). */
 export function Checkbox({
   label,
+  hideLabel,
   className,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  label: string;
+  /** Label only for screen readers (e.g. a column header already names it). */
+  hideLabel?: boolean;
+}) {
   return (
     <label className={cn("flex items-center gap-2 text-sm text-fg", className)}>
       <input type="checkbox" className="size-4 accent-brand" {...rest} />
-      {label}
+      {hideLabel ? <span className="sr-only">{label}</span> : label}
     </label>
   );
 }
