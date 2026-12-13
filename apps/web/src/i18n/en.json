@@ -102,6 +102,7 @@
   "notification.approval.pending": "{number} is waiting for your approval",
   "notification.document.approved": "{number} was approved",
   "notification.document.returned": "{number} was returned for correction: {note}",
+  "notification.ops.alert": "System alert: {count} problem(s) found ({codes})",
   "error.invalid_credentials": "Wrong email or password",
   "error.totp_required": "Verification code required",
   "error.invalid_totp": "Wrong verification code",

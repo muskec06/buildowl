@@ -452,3 +452,17 @@ class SavedView(OrgScoped, Base):
     list_key: Mapped[str] = mapped_column(String(100))
     name: Mapped[str] = mapped_column(String(100))
     state: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+
+
+class RequestError(Base):
+    """A 5xx answer (ops, D-129): written best-effort with a plain INSERT (not audited),
+    counted by `buildowl ops-check`, pruned after 30 days. No request body, no personal data."""
+
+    __tablename__ = "core_request_error"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(index=True)
+    method: Mapped[str] = mapped_column(String(10))
+    path: Mapped[str] = mapped_column(String(200))
+    status: Mapped[int]
+    request_id: Mapped[str] = mapped_column(String(64))

@@ -1,8 +1,16 @@
 # Single-server installation (PROJECT.md section 7). Usage: deploy/install.sh
 name: buildowl
 
+# Container logs rotate (ops, D-129): at most 5 x 10 MB per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
+    logging: *logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,6 +25,7 @@ services:
       retries: 20
 
   api:
+    logging: *logging
     image: buildowl-api:${BUILDOWL_VERSION:-dev}
     build:
       context: ..
@@ -36,6 +45,8 @@ services:
       BUILDOWL_S3_ENDPOINT: ${BUILDOWL_S3_ENDPOINT:-}
       BUILDOWL_S3_REGION: ${BUILDOWL_S3_REGION:-}
       BUILDOWL_PUBLIC_URL: ${BUILDOWL_PUBLIC_URL:-}
+      BUILDOWL_BACKUP_PATH: /backups
+      BUILDOWL_LOG_FORMAT: json
       BUILDOWL_OIDC_ISSUER: ${BUILDOWL_OIDC_ISSUER:-}
       BUILDOWL_OIDC_CLIENT_ID: ${BUILDOWL_OIDC_CLIENT_ID:-}
       BUILDOWL_OIDC_CLIENT_SECRET: ${BUILDOWL_OIDC_CLIENT_SECRET:-}
@@ -48,6 +59,7 @@ services:
       - ${BUILDOWL_BACKUP_DIR:-./backups}:/backups
 
   backup:
+    logging: *logging
     # Daily verified backup (database + files) into BUILDOWL_BACKUP_DIR; keeps the newest N.
     image: buildowl-api:${BUILDOWL_VERSION:-dev}
     restart: unless-stopped
@@ -74,7 +86,37 @@ services:
           sleep 86400
         done
 
+  ops:
+    logging: *logging
+    # Hourly server checks (database, store, backup age, disk, 5xx); findings notify the
+    # users who may read the system status, once a day per set of findings.
+    image: buildowl-api:${BUILDOWL_VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      BUILDOWL_DATABASE_URL: postgresql+asyncpg://buildowl:${BUILDOWL_DB_PASSWORD}@db:5432/buildowl
+      BUILDOWL_STORAGE: ${BUILDOWL_STORAGE:-local}
+      BUILDOWL_S3_BUCKET: ${BUILDOWL_S3_BUCKET:-}
+      BUILDOWL_S3_ENDPOINT: ${BUILDOWL_S3_ENDPOINT:-}
+      BUILDOWL_S3_REGION: ${BUILDOWL_S3_REGION:-}
+      BUILDOWL_BACKUP_PATH: /backups
+    volumes:
+      - files:/data/files:ro
+      - ${BUILDOWL_BACKUP_DIR:-./backups}:/backups:ro
+    healthcheck:
+      disable: true
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          buildowl ops-check --alert || true
+          sleep 3600
+        done
+
   web:
+    logging: *logging
     image: buildowl-web:${BUILDOWL_VERSION:-dev}
     build:
       context: ..

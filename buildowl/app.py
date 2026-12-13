@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Response
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from buildowl.core import audit, config, documents  # noqa: F401  (register flush listeners)
-from buildowl.core.api import auth, files, notifications, reference, shell, views
+from buildowl.core.api import admin, auth, files, notifications, observe, reference, shell, views
 from buildowl.core.api import documents as documents_api
 from buildowl.core.api.common import install_errors, module_gate
 from buildowl.core.db import make_engine, make_sessionmaker
@@ -32,6 +33,8 @@ def create_app(engine: AsyncEngine | None = None, store: ObjectStore | None = No
     app = FastAPI(title="BuildOwl", version=config.version(), lifespan=lifespan)
     app.state.sessionmaker = make_sessionmaker(db)
     app.state.store = store or make_store()
+    observe.install(app)
+    app.include_router(admin.router)
     app.include_router(auth.router)
     app.include_router(files.router)
     app.include_router(notifications.router)
@@ -47,7 +50,14 @@ def create_app(engine: AsyncEngine | None = None, store: ObjectStore | None = No
             )
 
     @app.get("/api/v1/health", tags=["meta"])
-    async def health() -> dict[str, str]:
+    async def health(response: Response) -> dict[str, str]:
+        """Public liveness: the database answers (no details, D-129)."""
+        try:
+            async with app.state.sessionmaker() as session:
+                await session.execute(text("SELECT 1"))
+        except Exception:
+            response.status_code = 503
+            return {"status": "down", "version": config.version()}
         return {"status": "ok", "version": config.version()}
 
     return app

@@ -102,6 +102,7 @@
   "notification.approval.pending": "{number} onayınızı bekliyor",
   "notification.document.approved": "{number} onaylandı",
   "notification.document.returned": "{number} düzeltme için geri gönderildi: {note}",
+  "notification.ops.alert": "Sistem uyarısı: {count} sorun bulundu ({codes})",
   "error.invalid_credentials": "E-posta veya parola hatalı",
   "error.totp_required": "Doğrulama kodu gerekli",
   "error.invalid_totp": "Doğrulama kodu hatalı",

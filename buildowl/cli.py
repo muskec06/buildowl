@@ -324,6 +324,32 @@ def _backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ops_check(args: argparse.Namespace) -> int:
+    """Exit 0 when all is well, 1 with warnings only, 2 with a critical finding (D-129)."""
+    from buildowl.core import audit, ops  # noqa: F401  (audit: register the flush listener)
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.modules import load_modules
+    from buildowl.core.storage import make_store
+
+    load_modules()
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session:
+                findings = await ops.check(session, make_store(), notify=args.alert)
+        finally:
+            await engine.dispose()
+        for f in findings:
+            print(f"{f.severity} {f.code}" + (f" {f.subject}" if f.subject else ""))
+        if not findings:
+            print("ok")
+            return 0
+        return 2 if any(f.severity == ops.Severity.CRITICAL for f in findings) else 1
+
+    return asyncio.run(run())
+
+
 def _restore(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -389,6 +415,10 @@ def build_parser() -> argparse.ArgumentParser:
     bk.add_argument("--keep", type=int, default=0, help="keep the newest N backups (0: all)")
     bk.add_argument("--no-files", action="store_true", help="database only (e.g. versioned S3)")
     bk.set_defaults(handler=_backup)
+
+    oc = sub.add_parser("ops-check", help="server checks: database, store, backup, disk, errors")
+    oc.add_argument("--alert", action="store_true", help="notify system watchers (once a day)")
+    oc.set_defaults(handler=_ops_check)
 
     rs = sub.add_parser("restore", help="restore a verified backup into an empty database")
     rs.add_argument("path", help="backup folder (buildowl-<stamp>)")

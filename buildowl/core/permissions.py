@@ -36,12 +36,15 @@ APPROVALS_MANAGE = "core.approvals.manage"
 PARTIES_READ = "core.parties.read"
 PARTIES_WRITE = "core.parties.write"
 STRUCTURE_WRITE = "core.structure.write"
+SYSTEM_READ = "core.system.read"
 CORE_PERMISSIONS: tuple[Permission, ...] = (
     # Monetary fields (contract price, payments ...) are hidden without it (site role).
     Permission(
         AMOUNTS_READ, roles=("viewer", "editor", "approver", "finance", "purchasing", "admin")
     ),
     Permission(USERS_MANAGE, roles=("admin",)),
+    # Server health: backups, disk, errors (ops, D-129).
+    Permission(SYSTEM_READ, roles=("admin",)),
     # Project-level attachments (no document); document attachments follow the document.
     Permission(
         FILES_READ,

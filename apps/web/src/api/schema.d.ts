@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/admin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System Status */
+        get: operations["system_status_api_v1_admin_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/pending": {
         parameters: {
             query?: never;
@@ -1152,7 +1169,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Public liveness: the database answers (no details, D-129).
+         */
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
@@ -4025,6 +4045,15 @@ export interface components {
             /** Unbilled */
             unbilled: string | null;
         };
+        /** FindingOut */
+        FindingOut: {
+            /** Code */
+            code: string;
+            /** Severity */
+            severity: string;
+            /** Subject */
+            subject: string;
+        };
         /** GroupOut */
         GroupOut: {
             /** Advance Offset */
@@ -5700,6 +5729,42 @@ export interface components {
             /** Tax No */
             tax_no: string | null;
         };
+        /** SystemStatusOut */
+        SystemStatusOut: {
+            /** Backup At */
+            backup_at: string | null;
+            /** Backup Bytes */
+            backup_bytes: number | null;
+            /** Backups Watched */
+            backups_watched: boolean;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Database Ok */
+            database_ok: boolean;
+            /** Disk Free Percent */
+            disk_free_percent: {
+                [key: string]: string;
+            };
+            /** Errors 24H */
+            errors_24h: number | null;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Head */
+            head: string | null;
+            /** Revision */
+            revision: string | null;
+            /** Storage Ok */
+            storage_ok: boolean;
+            /** Thresholds */
+            thresholds: {
+                [key: string]: string;
+            };
+            /** Version */
+            version: string;
+        };
         /**
          * TargetOut
          * @description A payable target for the payment form: `allocated` by other live payments, `open`
@@ -5968,6 +6033,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    system_status_api_v1_admin_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatusOut"];
+                };
+            };
+        };
+    };
     pending_api_v1_approvals_pending_get: {
         parameters: {
             query?: never;

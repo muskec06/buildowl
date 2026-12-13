@@ -67,6 +67,17 @@ def s3_settings() -> dict[str, str | None]:
     }
 
 
+def backup_path() -> Path:
+    """Where `buildowl backup` writes (compose mounts it at /backups); read by ops checks."""
+    default = Path(__file__).resolve().parents[2] / "data" / "backups"
+    return Path(os.environ.get("BUILDOWL_BACKUP_PATH", str(default)))
+
+
+def log_json() -> bool:
+    """One JSON object per request on stdout (BUILDOWL_LOG_FORMAT=json; compose sets it)."""
+    return os.environ.get("BUILDOWL_LOG_FORMAT", "") == "json"
+
+
 def max_upload_bytes() -> int:
     return int(os.environ.get("BUILDOWL_MAX_UPLOAD_MB", "25")) * 1024 * 1024
 

@@ -1,5 +1,12 @@
 # Faz 9 — devir notu arşivi
 
+### 05a-ek-is-teminat-kesin-hesap-api — tamam (52040a9)
+- Ne var: calc/closeout.py (`final_account`, `releasable`, `total_extra_work`); contract/closeout.py (EKI/TIA/KHS oluştur/gönder, `get_closeout`, vetolar); göç 0026; `PaymentKind.RETENTION` + finance `on_release_cancelled`
+- Sonraki adımın kullanacağı: `GET /contract/contracts/{id}/closeout` (CloseoutOut), POST `.../extra-works|retention-releases|final-account`, `/extra-works|retention-releases|final-accounts/{id}/submit`
+- Çalıştır: uv run pytest -q tests/integration/test_contract_closeout.py
+- Karar: D-127 (kapanış belgeleri, "kapandı" türetilir); rapor sayacı 4/4 — rapor 05b faz sonu raporuyla birleşir
+- Açık/sorun: yeni belge türlerinde web_path yok (05b sözleşme sayfasına bağlar); hata kodları `contract_closed|not_approved|open_items|release_exceeds` i18n'i 05b'de
+
 ### 04b-is-plani-ice-aktarma-ekrani — tamam (f9749f0)
 - Ne var: web `modules/schedule/ImportScreen.tsx` (`/schedule/import`: XML seç → önizleme (sayılar, tür/kod/ad/işlem/hata tablosu, döngü uyarısı) → Uygula → `/schedule`); iş programında "İçe aktar" düğmesi; `schedule_import_*` hata metinleri; e2e örnek XML aktarımı
 - Sonraki adımın kullanacağı: yok (05 contract modülünde)

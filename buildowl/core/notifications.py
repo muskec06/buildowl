@@ -46,7 +46,8 @@ IN_APP = "in_app"
 APPROVAL_PENDING = "approval.pending"
 DOCUMENT_APPROVED = "document.approved"
 DOCUMENT_RETURNED = "document.returned"
-KINDS = (APPROVAL_PENDING, DOCUMENT_APPROVED, DOCUMENT_RETURNED)
+OPS_ALERT = "ops.alert"  # server checks failed (core.ops)
+KINDS = (APPROVAL_PENDING, DOCUMENT_APPROVED, DOCUMENT_RETURNED, OPS_ALERT)
 MAX_PAGE = 100
 
 

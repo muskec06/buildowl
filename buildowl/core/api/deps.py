@@ -49,6 +49,7 @@ async def current_user(request: Request, session: SessionDep) -> User:
         or user.token_version != claims.version
     ):
         raise unauthorized("invalid_session")
+    request.state.user_id, request.state.org_id = user.id, user.org_id  # request log (ops)
     return user
 
 

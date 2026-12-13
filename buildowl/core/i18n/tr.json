@@ -2,6 +2,7 @@
   "notification.approval.pending": "{number} onayınızı bekliyor",
   "notification.document.approved": "{number} onaylandı",
   "notification.document.returned": "{number} düzeltme için geri gönderildi: {note}",
+  "notification.ops.alert": "Sistem uyarısı: {count} sorun bulundu ({codes})",
   "status.draft": "Taslak",
   "status.pending": "Onayda",
   "status.approved": "Onaylı",
