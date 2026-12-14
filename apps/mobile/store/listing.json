@@ -1,0 +1,14 @@
+{
+  "tr": {
+    "title": "BuildOwl Şantiye",
+    "short": "Şantiye fotoğrafı, günlük rapor, onaylar ve bildirimler; firmanızın sunucusunda.",
+    "full": "BuildOwl, inşaat firmalarının proje yönetim platformunun mobil uygulamasıdır. Uygulama yalnızca firmanızın kendi BuildOwl sunucusuyla çalışır; hesabınızı firmanızın yöneticisi açar.\n\nŞantiyede:\n- Fotoğraf çekip etiketleyerek yükleyin\n- Günlük rapor, ilerleme ve eksik iş girin; bağlantı yokken kayıtlar cihazda bekler\n- Onay bekleyen belgeleri görün ve karar verin\n- Onay ve sistem uyarılarını telefon bildirimi olarak alın\n\nHakediş, sözleşme ve sipariş gibi uzun veri girişleri masaüstü sürümündedir.",
+    "keywords": "inşaat, şantiye, hakediş, günlük rapor, proje yönetimi"
+  },
+  "en": {
+    "title": "BuildOwl Site",
+    "short": "Site photos, daily reports, approvals and alerts, on your company's own server.",
+    "full": "BuildOwl is the mobile app of a project management platform for construction companies. The app works only with your company's own BuildOwl server; your account is created by your company's administrator.\n\nOn site:\n- Take, tag and upload photos\n- Enter daily reports, progress and punch items; records wait on the device while offline\n- See documents waiting for your approval and decide\n- Get approval and system alerts as phone notifications\n\nLong data entry such as progress payments, contracts and orders stays on the desktop version.",
+    "keywords": "construction, site, progress payment, daily report, project management"
+  }
+}

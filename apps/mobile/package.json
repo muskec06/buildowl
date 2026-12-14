@@ -6,11 +6,13 @@
   "description": "Capacitor shell for the BuildOwl web app (D-139): loads the company's own server",
   "scripts": {
     "shell": "node scripts/shell.mjs",
-    "sync": "node scripts/shell.mjs && cap sync",
+    "sync": "node scripts/shell.mjs && cap sync && node scripts/native.mjs",
     "add:android": "node scripts/shell.mjs && cap add android",
     "add:ios": "node scripts/shell.mjs && cap add ios",
     "open:android": "cap open android",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "version": "node scripts/native.mjs",
+    "release:android": "node scripts/release-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

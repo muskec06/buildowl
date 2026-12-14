@@ -32,3 +32,10 @@ Bu sürümde:
 - <öne çıkan 1–3 değişiklik>
 
 Sorun görürseniz <iletişim> adresine yazabilirsiniz.
+
+---
+
+## Mobil uygulama (yalnız kabuk değiştiyse: simge, ad, izin, eklenti)
+- Sürüm: `<sürüm>` (kod `pnpm version` çıktısı); mağaza notu:
+  - TR: <en fazla 500 karakter>
+  - EN: <en fazla 500 karakter>
