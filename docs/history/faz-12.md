@@ -1,6 +1,6 @@
 # Faz 12 — devir notu arşivi
 
-### 03-magaza-dagitimi — tamam (HASH)
+### 03-magaza-dagitimi — tamam (1697124)
 - Ne var: apps/mobile/scripts/native.mjs (`appVersion`, `patchAndroid`, `patchIos`, `androidReleaseArgs`, `stampVersions`), release-android.mjs (`pnpm release:android`), store/listing.json + privacy.md, test/native+store; .github/workflows/mobile-release.yml (elle); docs/MOBIL.md sürüm/imza/dağıtım/kontrol listesi; sürüm notu şablonu mobil bölümü; Faz 12 raporu
 - Sonraki adımın kullanacağı: docs/MOBIL.md "Yayın kontrol listesi"; `BUILDOWL_ANDROID_*`, `BUILDOWL_MOBILE_BUILD`
 - Çalıştır: cd apps/mobile && pnpm test
