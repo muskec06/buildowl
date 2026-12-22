@@ -42,7 +42,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Sonraki adımın kullanacağı: `documents.lock_document(session, ctx, DOC, gövde)`; `audit.delete_rows(session, select(...))`; `world` fikstürü (commit edilen veritabanı)
 - Çalıştır: uv run pytest -q tests/db/test_consistency.py
 - Karar: D-142
-- Açık/sorun: üst belge ↔ bağlı kayıt yarışları ve CSP 02'de; GitHub CI 2026-12-22'ye dek ödeme sorunu yüzünden hiç çalışmamıştı (87 çalıştırma)
+- Açık/sorun: üst belge ↔ bağlı kayıt yarışları ve CSP 02'de; GitHub CI 2026-12-22'ye dek ödeme sorunu yüzünden hiç çalışmamıştı (87 çalıştırma); pnpm sürümü, PostgreSQL 16 istemcisi ve e2e adresi düzeltildi, ilk yeşil çalıştırma 51016679828. Her push sonrası CI sonucuna bakılır; repo private olunca ödeme sorunu çözülmezse CI yine durur
 
 ### 03-magaza-dagitimi — tamam (1697124)
 - Ne var: apps/mobile/scripts/native.mjs (`appVersion`, `patchAndroid`, `patchIos`, `androidReleaseArgs`, `stampVersions`), release-android.mjs (`pnpm release:android`), store/listing.json + privacy.md, test/native+store; .github/workflows/mobile-release.yml (elle); docs/MOBIL.md sürüm/imza/dağıtım/kontrol listesi; sürüm notu şablonu mobil bölümü; Faz 12 raporu
