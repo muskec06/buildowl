@@ -110,4 +110,16 @@ describe("DataTable", () => {
     render(<Harness data={[]} />);
     expect(screen.getByText("Kayıt yok")).toBeTruthy();
   });
+
+  it("draws a long list in parts; End and the button reach the rest", () => {
+    const many = Array.from({ length: 250 }, (_, i) => ({ id: String(i), name: `Örnek ${i}`, amount: null }));
+    render(<Harness data={many} />);
+    expect(names()).toHaveLength(100);
+    expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("250");
+    fireEvent.click(screen.getByRole("button", { name: /daha/i }));
+    expect(names()).toHaveLength(200);
+    fireEvent.keyDown(screen.getAllByRole("row")[1]!, { key: "End" });
+    expect(document.activeElement?.textContent).toContain("Örnek 249");
+    expect(screen.queryByRole("button", { name: /daha/i })).toBeNull();
+  });
 });

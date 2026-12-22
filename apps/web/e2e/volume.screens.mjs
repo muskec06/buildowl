@@ -1,0 +1,147 @@
+// Every screen in a real browser on the large data of scripts/volume.py (scripts/screens.sh).
+// Per screen: time until it is complete, the longest freeze of the page and the size of the
+// document, on a desktop and on a phone with a four times slower processor. Limits come from
+// MAX_FREEZE_MS / MAX_NODES; an error on a page always fails.
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("playwright");
+
+const base = process.env.E2E_URL ?? "http://127.0.0.1:4173";
+const maxFreeze = Number(process.env.MAX_FREEZE_MS ?? 0);
+const maxNodes = Number(process.env.MAX_NODES ?? 0);
+const only = process.env.ONLY;
+const problems = [];
+
+const settle = async (page) => {
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 60000 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))));
+};
+
+async function open(browser, device) {
+  const context = await browser.newContext({ ...device, locale: "tr-TR", timezoneId: "Europe/Istanbul", serviceWorkers: "block" });
+  await context.addInitScript(() => {
+    window.__tasks = [];
+    new PerformanceObserver((list) => window.__tasks.push(...list.getEntries().map((e) => e.duration))).observe({ type: "longtask", buffered: true });
+  });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
+  await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
+  await page.getByLabel("E-posta").waitFor({ state: "detached" });
+  await settle(page);
+  return page;
+}
+
+/** One record id of each kind, from the lists the caller sees. */
+async function records(page) {
+  return page.evaluate(async () => {
+    const get = async (path) => (await fetch(`/api/v1/${path}`)).json();
+    const first = async (path) => (await get(path)).items[0].id;
+    const contract = await first("contract/contracts");
+    const project = (await get("contract/contracts")).items[0].project_id;
+    return {
+      contract,
+      claim: await first(`contract/claims?contract_id=${contract}`),
+      budget: (await get("cost/budgets"))[0]?.id,
+      expense: await first("cost/expenses"),
+      payment: await first("finance/payments"),
+      cheque: await first("finance/cheques"),
+      request: await first("procurement/requests"),
+      order: await first("procurement/orders"),
+      report: await first(`site/reports?project_id=${project}`),
+      punch: await first(`site/punch?project_id=${project}`),
+      party: (await get("parties"))[0].id,
+    };
+  });
+}
+
+const screens = (r) => [
+  "/", "/approvals", "/structure", "/system", "/settings/notifications", "/assistant/report",
+  "/contract", "/contract/claims", `/contract/${r.contract}`, `/contract/${r.contract}/claims/new`, "/contract/new",
+  `/contract/claims/${r.claim}`,
+  "/cost", "/cost/budgets", ...(r.budget ? [`/cost/budgets/${r.budget}`] : []), "/cost/budgets/new", "/cost/expenses", `/cost/expenses/${r.expense}`, "/cost/expenses/new",
+  "/finance", `/finance/payments/${r.payment}`, "/finance/payments/new", "/finance/cheques", `/finance/cheques/${r.cheque}`, "/finance/cheques/new",
+  "/procurement", `/procurement/requests/${r.request}`, "/procurement/requests/new", "/procurement/orders", `/procurement/orders/${r.order}`, "/procurement/orders/new",
+  "/schedule", "/schedule/import",
+  "/site/photos", "/site/photos/upload", "/site/reports", `/site/reports/${r.report}`, "/site/reports/new", "/site/progress", "/site/punch", `/site/punch/${r.punch}`, "/site/punch/new",
+  "/supplier", `/supplier/${r.party}`, "/supplier/new",
+];
+
+/** Work in a long list: filter it (all pages are fetched), sort it, scroll to its end. */
+const actions = {
+  "/contract/claims filter": ["/contract/claims", async (page) => page.getByRole("searchbox").first().fill("K-01")],
+  "/contract/claims sort": ["/contract/claims", async (page) => page.getByRole("columnheader").getByRole("button").first().click()],
+  "/finance sort": ["/finance", async (page) => page.getByRole("columnheader").getByRole("button").first().click()],
+  "/site/reports filter": ["/site/reports", async (page) => page.getByRole("searchbox").first().fill("2024")],
+  "/schedule scroll": ["/schedule", async (page) => {
+    const chart = page.locator("figure div.overflow-auto").first();
+    await chart.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await settle(page);
+    // The last activity is drawn where the scroll ended.
+    const inside = await chart.evaluate((el) => el.querySelector("li:last-child").getBoundingClientRect().top < el.getBoundingClientRect().bottom);
+    if (!inside) throw new Error("the end of the program is not drawn");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/schedule-${page.viewportSize().width}.png` });
+  }],
+  "/site/photos scroll": ["/site/photos", async (page) => {
+    for (let i = 0; i < 20; i += 1) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(150);
+    }
+  }],
+};
+
+async function run(name, device, slow) {
+  const browser = await chromium.launch();
+  const page = await open(browser, device);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${new URL(r.url()).pathname}`));
+  const cdp = await page.context().newCDPSession(page);
+  const ids = await records(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });
+  const rows = [];
+  const measure = async (label, act) => {
+    errors.length = 0;
+    const start = Date.now();
+    try {
+      await act();
+      await settle(page);
+    } catch (e) {
+      errors.push(e.message.split("\n")[0]);
+    }
+    const ms = Date.now() - start;
+    const facts = await page.evaluate(() => ({
+      freeze: Math.round(Math.max(0, ...window.__tasks)),
+      nodes: document.getElementsByTagName("*").length,
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      alert: document.querySelector('main [role="alert"]')?.textContent?.slice(0, 80),
+    }));
+    const notes = [...new Set(errors)];
+    if (facts.alert) notes.push(`alert: ${facts.alert}`);
+    if (facts.wide > 1) notes.push(`page wider than the screen by ${facts.wide}px`);
+    if (maxFreeze && facts.freeze > maxFreeze) notes.push(`freeze over ${maxFreeze} ms`);
+    if (maxNodes && facts.nodes > maxNodes) notes.push(`more than ${maxNodes} elements`);
+    if (notes.length) problems.push(`${name} ${label}: ${notes.join("; ")}`);
+    rows.push({ label, ms, ...facts });
+  };
+  for (const path of screens(ids)) if (!only || path.includes(only)) await measure(path, () => page.goto(base + path));
+  for (const [label, [path, act]] of Object.entries(actions)) {
+    if (only && !label.includes(only)) continue;
+    await page.goto(base + path);
+    await settle(page);
+    await page.evaluate(() => void (window.__tasks.length = 0));
+    await measure(label, () => act(page));
+  }
+  console.log(`# ${name}${slow > 1 ? ` (processor ${slow}x slower)` : ""}\n     ms  freeze  elements  screen`);
+  for (const r of rows.sort((a, b) => b.freeze - a.freeze).slice(0, Number(process.env.TOP ?? 14)))
+    console.log(`${String(r.ms).padStart(7)} ${String(r.freeze).padStart(7)} ${String(r.nodes).padStart(9)}  ${r.label.replace(/[0-9a-f-]{36}/, ":id")}`);
+  await browser.close();
+}
+
+// Two browsers at once: half the time, and one processor core each.
+await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }, 1), run("phone", devices["Pixel 7"], 4)]);
+for (const p of problems) console.log(`PROBLEM ${p.replace(/[0-9a-f-]{36}/g, ":id")}`);
+process.exit(problems.length ? 1 : 0);

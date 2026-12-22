@@ -80,4 +80,16 @@ describe("Gantt", () => {
     fireEvent.pointerUp(bar, { pointerId: 1 });
     expect(onMove).toHaveBeenCalledWith("b", "2027-01-09");
   });
+
+  it("draws only the rows near the visible part of a long program", () => {
+    const many = Array.from({ length: 500 }, (_, i) => ({ id: `r${i}`, code: `N${i}`, name: "Örnek", start: "2027-01-04", finish: "2027-01-05" }));
+    draw({ rows: many, links: [{ id: "l", from: "r498", to: "r499", kind: "FS" }] });
+    expect(screen.getAllByRole("listitem").length).toBeLessThan(120);
+    const first = screen.getByRole("button", { name: /^N0 / });
+    first.focus();
+    fireEvent.keyDown(first, { key: "End" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^N499 / }));
+    expect(screen.queryByRole("button", { name: /^N0 / })).toBeNull();
+    expect(screen.getAllByRole("listitem").length).toBeLessThan(120);
+  });
 });

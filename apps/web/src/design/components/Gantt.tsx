@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { useI18n, type Locale } from "@/i18n";
 
@@ -53,6 +54,9 @@ const DAY_MS = 86_400_000;
 const ROW = 36;
 const HEAD = 44;
 const LABEL_WIDTH = 256;
+/** Longer programs draw only the rows near the visible part. */
+const DRAW_ALL = 100;
+const MARGIN = 20;
 const DAY_WIDTH: Record<GanttScale, number> = { day: 28, week: 12, month: 4 };
 const SCALES: GanttScale[] = ["day", "week", "month"];
 
@@ -156,9 +160,21 @@ export function Gantt({ label, rows, links = [], scale, onScaleChange, today, se
   const x = (iso: string) => (dayNumber(iso) - first) * dayWidth;
   const index = new Map(rows.map((r, i) => [r.id, i]));
 
+  // Rows on screen, in steps of MARGIN so that scrolling rarely draws again.
+  const [near, setNear] = useState(0);
+  const step = (row: number) => Math.floor(row / MARGIN) * MARGIN;
+  const all = rows.length <= DRAW_ALL;
+  const from = all ? 0 : Math.max(0, Math.min(near, rows.length) - MARGIN);
+  const to = all ? rows.length : Math.min(rows.length, near + Math.ceil(window.innerHeight / ROW) + 2 * MARGIN);
+  const drawn = rows.slice(from, to);
+  const tabStop = Math.max(from, Math.min(to - 1, focus));
+
   function focusRow(i: number) {
     const next = Math.max(0, Math.min(rows.length - 1, i));
-    setFocus(next);
+    flushSync(() => {
+      setFocus(next);
+      if (next < from || next >= to) setNear(step(next));
+    });
     buttons.current[next]?.focus();
   }
 
@@ -189,6 +205,8 @@ export function Gantt({ label, rows, links = [], scale, onScaleChange, today, se
   function arrow(link: GanttLink) {
     const a = rows[index.get(link.from) ?? -1];
     const b = rows[index.get(link.to) ?? -1];
+    const [i, j] = [index.get(link.from) ?? -1, index.get(link.to) ?? -1];
+    if (Math.max(i, j) < from || Math.min(i, j) >= to) return null;
     if (!a?.start || !a.finish || !b?.start || !b.finish) return null;
     const ay = (index.get(link.from)! + 0.5) * ROW;
     const by = (index.get(link.to)! + 0.5) * ROW;
@@ -224,22 +242,22 @@ export function Gantt({ label, rows, links = [], scale, onScaleChange, today, se
           ))}
         </div>
       )}
-      <div className="relative max-h-[70vh] overflow-auto">
+      <div className="relative max-h-[70vh] overflow-auto" onScroll={(e) => setNear(step(e.currentTarget.scrollTop / ROW))}>
         <div className="flex" style={{ width: LABEL_WIDTH + width }}>
           {/* Labels: sticky on the left. */}
           <div className="sticky left-0 z-20 shrink-0 border-r border-border bg-surface" style={{ width: LABEL_WIDTH }}>
             <div className="sticky top-0 z-30 flex items-end border-b border-border bg-surface px-3 pb-1 text-xs text-fg-muted" style={{ height: HEAD }}>
               {t("gantt.activity")}
             </div>
-            <ul aria-label={label}>
-              {rows.map((r, i) => (
-                <li key={r.id} style={{ height: ROW }}>
+            <ul aria-label={label} style={{ height, paddingTop: from * ROW }}>
+              {drawn.map((r, n) => [r, from + n] as const).map(([r, i]) => (
+                <li key={r.id} style={{ height: ROW }} aria-setsize={rows.length} aria-posinset={i + 1}>
                   <button
                     ref={(el) => {
                       buttons.current[i] = el;
                     }}
                     type="button"
-                    tabIndex={i === focus ? 0 : -1}
+                    tabIndex={i === tabStop ? 0 : -1}
                     aria-current={r.id === selectedId ? "true" : undefined}
                     aria-label={describe(r, locale, t)}
                     onFocus={() => setFocus(i)}
@@ -293,11 +311,12 @@ export function Gantt({ label, rows, links = [], scale, onScaleChange, today, se
                 Array.from({ length: last - first + 1 }, (_, k) => first + k)
                   .filter(weekend)
                   .map((day) => <rect key={day} x={(day - first) * dayWidth} width={dayWidth} height={height} fill="var(--bo-surface-muted)" />)}
-              {rows.map((r, i) => (
+              {drawn.map((r, n) => [r, from + n] as const).map(([r, i]) => (
                 <line key={r.id} x2={width} y1={(i + 1) * ROW - 0.5} y2={(i + 1) * ROW - 0.5} stroke="var(--bo-border)" />
               ))}
               {links.map(arrow)}
-              {rows.map((r, i) => {
+              {drawn.map((r, n) => {
+                const i = from + n;
                 if (!r.start || !r.finish) return null;
                 const offset = drag?.id === r.id ? drag.dx : 0;
                 const x0 = x(r.start) + offset;

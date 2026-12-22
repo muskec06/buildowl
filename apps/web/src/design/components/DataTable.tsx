@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-table";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronsUpDown, Columns3, FileSpreadsheet, Rows3, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { useI18n } from "@/i18n";
 
@@ -97,6 +98,9 @@ export interface ExportView {
   filter: string;
 }
 
+/** Rows drawn at first and added each time the end of the table is reached. */
+const DRAW_STEP = 100;
+
 /**
  * List pattern: quick filter, sort, column chooser, density, keyboard navigation and cursor
  * infinite scroll. Sorting and filtering run on loaded rows; while either is active every
@@ -147,6 +151,9 @@ export function DataTable<T>({
     getFilteredRowModel: getFilteredRowModel(),
   });
   const rows = table.getRowModel().rows;
+  // Drawing thousands of rows freezes a phone: draw the first ones, the rest while scrolling.
+  const [drawn, setDrawn] = useState(DRAW_STEP);
+  const undrawn = rows.length > drawn;
 
   // Exact sort/filter: pull the remaining pages while either is active.
   const narrowing = state.sorting.length > 0 || state.filter.trim() !== "";
@@ -158,20 +165,25 @@ export function DataTable<T>({
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !hasMore || typeof IntersectionObserver === "undefined") return;
+    if (!node || !(hasMore || undrawn) || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && !loadingMore) onLoadMore?.();
+      if (!entries.some((e) => e.isIntersecting)) return;
+      if (undrawn) setDrawn((n) => n + DRAW_STEP);
+      else if (!loadingMore) onLoadMore?.();
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loadingMore, onLoadMore]);
+  }, [hasMore, undrawn, drawn, loadingMore, onLoadMore]);
 
   // Roving focus over rows: ↑/↓ move, Home/End jump, Enter opens.
   const [active, setActive] = useState(0);
   const body = useRef<HTMLTableSectionElement>(null);
   function focusRow(index: number) {
     const next = Math.max(0, Math.min(index, rows.length - 1));
-    setActive(next);
+    flushSync(() => {
+      setActive(next);
+      if (next >= drawn) setDrawn(next + 1);
+    });
     body.current?.querySelectorAll<HTMLTableRowElement>("tr")[next]?.focus();
   }
   function onKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, row: Row<T>, index: number) {
@@ -313,7 +325,7 @@ export function DataTable<T>({
                     ))}
                   </Tr>
                 ))
-              : rows.map((row, index) => (
+              : rows.slice(0, drawn).map((row, index) => (
                   <Tr
                     key={row.id}
                     tabIndex={index === active ? 0 : -1}
@@ -336,9 +348,9 @@ export function DataTable<T>({
       {!loading && !error && rows.length === 0 && !hasMore && (
         <EmptyState title={state.filter ? t("list.no_match") : (empty?.title ?? t("list.empty"))} body={state.filter ? undefined : empty?.body} action={state.filter ? undefined : empty?.action} />
       )}
-      {hasMore && !error && (
+      {(hasMore || undrawn) && !error && (
         <div ref={sentinel} className="flex justify-center py-2">
-          <Button variant="ghost" size="sm" loading={loadingMore} onClick={onLoadMore}>
+          <Button variant="ghost" size="sm" loading={loadingMore && !undrawn} onClick={() => (undrawn ? setDrawn((n) => n + DRAW_STEP) : onLoadMore?.())}>
             {t("list.more")}
           </Button>
         </div>

@@ -46,7 +46,9 @@ export function Select({
           "data-[placeholder]:text-fg-muted disabled:bg-muted disabled:text-fg-muted",
         )}
       >
-        <SelectPrimitive.Value placeholder={placeholder} />
+        <span className="line-clamp-1 text-left">
+          <SelectPrimitive.Value placeholder={placeholder} />
+        </span>
         <SelectPrimitive.Icon>
           <ChevronDown className="size-4 text-fg-muted" aria-hidden />
         </SelectPrimitive.Icon>

@@ -29,16 +29,23 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 13 | Sağlamlaştırma | 2 | tamam |
 | 14 | Sunucusuz prova | 2 | tamam |
 | 15 | Büyük veri | 1 | tamam |
-| 16 | Erişim ve yük | 2 | tamam |
+| 16 | Erişim ve yük | 3 | tamam |
 
 ## Devir notları (son 3)
+
+### 03-tarayici-hizi — tamam (HASH)
+- Ne var: scripts/screens.sh + apps/web/e2e/volume.screens.mjs (bütün ekranlar, masaüstü ve 4 kat yavaş telefon); `DataTable` ilk 100 satırı çizer, kalanını kaydırdıkça; `Gantt` 100 satırdan uzunsa yalnız görünen kısmı çizer
+- Sonraki adımın kullanacağı: yeni ekran `screens()` listesine eklenir
+- Çalıştır: uv run python scripts/volume.py && bash scripts/screens.sh
+- Karar: D-149
+- Açık/sorun: uzun listede sıralama ve süzme bütün sayfaları indirir (yavaş telefonda ~4 sn); gerçek telefonda ölçülmedi
 
 ### 02-eszamanli-kullanici — tamam (e0c68a7)
 - Ne var: scripts/load.py (sanal kullanıcılar, gerçek süreç); `BUILDOWL_API_WORKERS` (compose varsayılanı 2); çok süreçte ortak oturum anahtarı (cli.py `_api`); CI `volume` işinde 50 kullanıcı
 - Sonraki adımın kullanacağı: süreçler arasında bellek paylaşılmaz; ortak durum veritabanında tutulur
 - Çalıştır: uv run python scripts/volume.py && uv run python scripts/load.py --users 50 --workers 2
 - Karar: D-148
-- Açık/sorun: gerçek sunucuda ölçülmedi; tarayıcı çizim hızı ölçülmedi
+- Açık/sorun: gerçek sunucuda ölçülmedi
 
 ### 01-erisim-taramasi — tamam (e0c68a7)
 - Ne var: tests/integration/test_access_sweep.py: OpenAPI'deki bütün uçlar; başka kuruluş (adres, gövde, süzgeç), başka proje üyesi, tutar yetkisi olmayan rol; veri parmak izi `state`, kontrol istekleri
@@ -46,13 +53,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/integration/test_access_sweep.py
 - Karar: D-147
 - Açık/sorun: sızıntı bulunmadı; asistan ve bildirim uçları bu taramada değil (kendi testleri var)
-
-### 01-veri-hacmi — tamam (737b011)
-- Ne var: scripts/volume.py (kurgusal büyük kuruluş, bütün GET uçlarının süre/sorgu/boyut ölçümü); CI `volume` işi; core/approvals.py `pending_for_user` sabit sayıda sorgu; `/site/reports` ve `/site/punch` sayfalı (`cursor`, `next_cursor`); liste Excel'i ayrı iş parçacığında
-- Sonraki adımın kullanacağı: yeni GET ucu kendiliğinden ölçülür; yeni yol parametresi `ID_SQL`'e eklenir
-- Çalıştır: uv run python scripts/volume.py (yaklaşık 1 dk; `--reuse` hazır veriyle)
-- Karar: D-146
-- Açık/sorun: eşzamanlı kullanıcı yükü ve tarayıcı çizim hızı ölçülmedi; 13 bin satırlık Excel yaklaşık 3 sn sürer
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

@@ -64,6 +64,23 @@ jobs:
       - run: uv run python scripts/volume.py --max-queries 30 --max-ms 10000
       # Fifty people at once over HTTP on two processes: no request may fail.
       - run: uv run python scripts/load.py --users 50 --workers 2
+      # Every screen in a browser on the same data: no error, no page wider than the screen, no
+      # runaway drawing. The freeze limit is loose on purpose, runners differ.
+      - uses: pnpm/action-setup@v4  # version from package.json "packageManager"
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      - run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - run: MAX_NODES=15000 MAX_FREEZE_MS=3000 bash scripts/screens.sh
 
   web:
     runs-on: ubuntu-latest

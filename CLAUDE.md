@@ -45,6 +45,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - uv run buildowl approval-rules <toml> --dry-run   (onay kuralları dosyadan)
 - uv run python scripts/volume.py   (büyük kurgusal veride bütün GET uçlarının süresi ve sorgu sayısı)
 - uv run python scripts/load.py --users 50 --workers 2   (volume.py verisinde eşzamanlı kullanıcı)
+- bash scripts/screens.sh   (volume.py verisinde bütün ekranlar gerçek tarayıcıda: süre, donma, taşma)
 - cd apps/mobile && pnpm install && pnpm test   (mobil kabuk; paket: docs/MOBIL.md)
 
 ## Oturum düzeni

@@ -2,10 +2,10 @@ import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
 
 import { cn } from "../cn";
 
-/** Table shell; row height follows density (`--bo-row-h`). DataTable (Faz 3/03) builds on it. */
+/** Table shell (`relative`: hidden absolute parts of inputs scroll with it, not with the page); row height follows density (`--bo-row-h`). DataTable (Faz 3/03) builds on it. */
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
       <table className={cn("w-full border-collapse text-[length:var(--bo-text-size)]", className)} {...rest} />
     </div>
   );
