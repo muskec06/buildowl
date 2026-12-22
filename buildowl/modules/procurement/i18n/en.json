@@ -3,5 +3,14 @@
   "procurement.menu": "Procurement",
   "procurement.menu.orders": "Orders",
   "order.delivered_all": "Fully delivered",
-  "order.delivery_open": "Awaiting goods"
+  "order.delivery_open": "Awaiting goods",
+  "order.field.delivery": "Delivery",
+  "order.field.delivery_due": "Delivery due",
+  "order.field.order_date": "Order date",
+  "order.list.title": "Purchase orders",
+  "quote.total.gross": "Total (incl. VAT)",
+  "request.field.line_count": "Lines",
+  "request.field.needed_by": "Needed by",
+  "request.field.request_date": "Request date",
+  "request.list.title": "Purchase requests"
 }

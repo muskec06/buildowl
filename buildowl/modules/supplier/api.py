@@ -8,9 +8,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from buildowl.core.api.common import IdempotencyDep
+from buildowl.core.api.common import (
+    XLSX_ROUTE,
+    IdempotencyDep,
+    XlsxColumns,
+    xlsx_response,
+)
 from buildowl.core.api.deps import ContextDep, SessionDep
-from buildowl.modules.supplier import service
+from buildowl.modules.supplier import list_export, service
 from buildowl.modules.supplier.schemas import (
     ContactIn,
     ContactOut,
@@ -22,6 +27,7 @@ from buildowl.modules.supplier.schemas import (
     SupplierDocumentIn,
     SupplierDocumentOut,
     SupplierFilter,
+    SupplierListFilter,
     SupplierRow,
 )
 
@@ -120,3 +126,15 @@ async def delete_evaluation(
 ) -> Response:
     await service.delete_evaluation(session, ctx, evaluation_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+
+@router.get("/export/suppliers.xlsx", **XLSX_ROUTE)
+async def export_suppliers(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[SupplierListFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.suppliers_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("firmalar.xlsx", data)

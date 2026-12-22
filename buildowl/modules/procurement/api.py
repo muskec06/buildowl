@@ -15,11 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.calc import quote_total
 from buildowl.core.api.common import (
     MAX_PAGE,
+    XLSX_ROUTE,
     IdempotencyDep,
     Page,
+    XlsxColumns,
     list_out,
     page_start,
     require_aware,
+    xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
@@ -27,7 +30,7 @@ from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
 from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import mask_amounts
-from buildowl.modules.procurement import service
+from buildowl.modules.procurement import list_export, service
 from buildowl.modules.procurement.models import Delivery, DeliveryLine, Request, RequestLine
 from buildowl.modules.procurement.schemas import (
     ComparedLine,
@@ -428,3 +431,24 @@ async def record_delivery(
     rows = await service.list_deliveries(session, ctx, delivery.order_id)
     [(d, lines)] = [(d, x) for d, x in rows if d.id == delivery.id]
     return await idem.remember(201, _delivery_out(d, lines))
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+
+@router.get("/export/requests.xlsx", **XLSX_ROUTE)
+async def export_requests(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[RequestFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.requests_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("talepler.xlsx", data)
+
+
+@router.get("/export/orders.xlsx", **XLSX_ROUTE)
+async def export_orders(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[OrderFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.orders_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("siparisler.xlsx", data)

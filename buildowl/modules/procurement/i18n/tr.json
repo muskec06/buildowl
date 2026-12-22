@@ -3,5 +3,14 @@
   "procurement.menu": "Satın alma",
   "procurement.menu.orders": "Siparişler",
   "order.delivered_all": "Tamamı teslim alındı",
-  "order.delivery_open": "Teslim bekliyor"
+  "order.delivery_open": "Teslim bekliyor",
+  "order.field.delivery": "Teslim",
+  "order.field.delivery_due": "Teslim tarihi",
+  "order.field.order_date": "Sipariş tarihi",
+  "order.list.title": "Satın alma siparişleri",
+  "quote.total.gross": "Toplam (KDV dahil)",
+  "request.field.line_count": "Kalem",
+  "request.field.needed_by": "İhtiyaç tarihi",
+  "request.field.request_date": "Talep tarihi",
+  "request.list.title": "Satın alma talepleri"
 }

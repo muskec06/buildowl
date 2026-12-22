@@ -24,10 +24,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.core import files
 from buildowl.core.api.common import (
     MAX_PAGE,
+    XLSX_ROUTE,
     IdempotencyDep,
     Page,
+    XlsxColumns,
     decode_cursor,
     encode_cursor,
+    xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
@@ -35,7 +38,7 @@ from buildowl.core.api.files import StoreDep
 from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
 from buildowl.core.filetypes import UnsupportedFile
-from buildowl.modules.site import punch, service
+from buildowl.modules.site import list_export, punch, service
 from buildowl.modules.site.progress import EntryRow
 from buildowl.modules.site.schemas import (
     CrewOut,
@@ -57,11 +60,13 @@ from buildowl.modules.site.schemas import (
     PunchDetailOut,
     PunchEventOut,
     PunchFilter,
+    PunchListFilter,
     PunchOut,
     PunchPhotoOut,
     PunchPhotosIn,
     PunchTransition,
     PunchUpdate,
+    ReportListFilter,
 )
 
 router = APIRouter(prefix="/api/v1/site", tags=["site"])
@@ -365,3 +370,24 @@ async def add_punch_photos(
 ) -> PunchDetailOut:  # fmt: skip
     await punch.add_photos(session, ctx, item_id, data.photo_ids)
     return await idem.remember(200, await _punch_detail(session, ctx, item_id))
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+
+@router.get("/export/reports.xlsx", **XLSX_ROUTE)
+async def export_reports(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[ReportListFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.reports_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("gunluk-raporlar.xlsx", data)
+
+
+@router.get("/export/punch.xlsx", **XLSX_ROUTE)
+async def export_punch(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[PunchListFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.punch_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("eksik-isler.xlsx", data)

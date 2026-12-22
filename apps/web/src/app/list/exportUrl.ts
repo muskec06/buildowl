@@ -7,12 +7,12 @@ import type { Locale } from "@/i18n";
  */
 export function exportUrl(
   path: string,
-  filters: Record<string, string | undefined>,
+  filters: Record<string, string | boolean | undefined>,
   view: ExportView,
   locale: Locale,
 ): string {
   const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) if (value) query.append(key, value);
+  for (const [key, value] of Object.entries(filters)) if (value) query.append(key, String(value));
   for (const id of view.columns) query.append("columns", id);
   for (const s of view.sorting) query.append("sort", s.desc ? `${s.id}:desc` : s.id);
   if (view.filter) query.set("q", view.filter);

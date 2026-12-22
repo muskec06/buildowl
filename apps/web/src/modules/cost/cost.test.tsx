@@ -53,12 +53,22 @@ const EXPENSE = {
   number_series: null, status: "draft", changed_at: "2026-12-11T09:00:00Z",
 };
 
+const SHEET = {
+  sheet: "Örnek Bütçe", total: "300.00", file_total: "310.00",
+  rows: [
+    { line: 2, code: "01", name: "Örnek", cost_code_id: "c1", amount: "300.00", state: "subtotal" },
+    { line: 3, code: "01.1", name: "Örnek", cost_code_id: "c2", amount: "300.00", state: "ok" },
+    { line: 4, code: "9", name: "Bilinmeyen", cost_code_id: null, amount: "10.00", state: "code_unknown" },
+  ],
+};
+
 function serve({ current = true } = {}) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
       const url = new URL(request.url);
+      if (url.pathname === "/api/v1/cost/budgets/read-xlsx") return json(SHEET);
       const text = request.method === "GET" ? "" : await request.text();
       calls.push({ method: request.method, path: url.pathname, body: text ? JSON.parse(text) : undefined });
       if (url.pathname === "/api/v1/parties") return json([{ id: "f1", name: "Örnek Tedarikçi A" }]);
@@ -146,6 +156,7 @@ describe("budgets", () => {
   it("lists budgets and hides the new button for readers", async () => {
     serve();
     renderAt("/cost/budgets", ["cost.read"]);
+    expect((await screen.findByRole("link", { name: "Excel" })).getAttribute("href")).toContain("/api/v1/cost/export/budgets.xlsx?project_id=p1");
     const table = await screen.findByRole("table", { name: "Bütçeler" });
     await waitFor(() => expect(within(table).getByText("BTC-2026-0001")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Yeni bütçe" })).toBeNull();
@@ -166,6 +177,22 @@ describe("budgets", () => {
       project_id: "p1", revision_of: "b1",
       lines: expect.arrayContaining([{ cost_code_id: "c2", amount: "120.00" }, { cost_code_id: "c3", amount: "50.00" }]),
     });
+  });
+
+  it("takes the amounts of an Excel file after showing what cannot be used", async () => {
+    const calls = serve();
+    renderAt("/cost/budgets/new");
+    const input = await screen.findByLabelText("Tutar 01.1");
+    fireEvent.change(screen.getByLabelText("Excel'den al"), { target: { files: [new File(["x"], "butce.xlsx")] } });
+    const preview = await screen.findByRole("region", { name: "Excel önizlemesi" });
+    expect(within(preview).getByText("9 Bilinmeyen")).toBeTruthy();
+    expect(within(preview).getByText("Bu kodda gider türü yok")).toBeTruthy();
+    expect(within(preview).getByRole("alert").textContent).toContain("310,00 ₺");
+    fireEvent.click(within(preview).getByRole("button", { name: "Tutarları forma aktar" }));
+    expect((input as HTMLInputElement).value).toBe("300,00");
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ lines: [{ cost_code_id: "c2", amount: "300.00" }] });
   });
 
   it("asks for at least one amount", async () => {

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
@@ -18,7 +19,7 @@ const ALL = "__all__";
 
 /** Punch list of the current project: open items first, earliest due date first. */
 export function PunchList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const parties = useParties();
@@ -91,6 +92,7 @@ export function PunchList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/site/punch/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/site/export/punch.xlsx", query, view, locale)}
         empty={{ title: t("punch.list.empty") }}
         toolbar={
           <>

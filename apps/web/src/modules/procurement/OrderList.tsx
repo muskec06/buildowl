@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
@@ -18,7 +19,7 @@ const ALL = "__all__";
 
 /** Purchase orders of the current project. */
 export function OrderList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const parties = useParties();
@@ -99,6 +100,7 @@ export function OrderList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/procurement/orders/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/procurement/export/orders.xlsx", query, view, locale)}
         empty={{ title: t("order.list.empty") }}
         toolbar={
           <>

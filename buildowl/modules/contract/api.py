@@ -16,19 +16,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.calc import ClaimResult
 from buildowl.core.api.common import (
     MAX_PAGE,
-    ApiError,
+    XLSX_ROUTE,
     IdempotencyDep,
     Page,
+    XlsxColumns,
     list_out,
     page_start,
     require_aware,
+    xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document, Org
 from buildowl.core.permissions import mask_amounts
-from buildowl.core.xlsx import XLSX_MEDIA_TYPE, ExportTooLarge
 from buildowl.modules.contract import closeout, list_export, service, summary, xlsx_export
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.schemas import (
@@ -366,14 +367,7 @@ async def contract_warnings(
     return await summary.warnings(session, ctx, query)
 
 
-XLSX = XLSX_MEDIA_TYPE
-
-
-@router.get(
-    "/report.xlsx",
-    response_class=Response,
-    responses={200: {"content": {XLSX: {}}, "description": "Tracking-list workbook"}},
-)
+@router.get("/report.xlsx", **XLSX_ROUTE)
 async def tracking_report(
     session: SessionDep, ctx: ContextDep, query: Annotated[summary.WarningsQuery, Query()]
 ) -> Response:
@@ -381,49 +375,25 @@ async def tracking_report(
     name, data = await xlsx_export.build_report(
         session, ctx, query.project_id, query.basis, query.today
     )
-    return Response(
-        data, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'}
-    )
+    return xlsx_response(name, data)
 
 
 # --- list export (the web list view: columns, text filter, sort) ----------------------
 
-Columns = Annotated[list[str] | None, Query(description="visible column ids, in order")]
 
-
-def _xlsx(name: str, data: bytes) -> Response:
-    return Response(
-        data, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'}
-    )
-
-
-@router.get(
-    "/export/contracts.xlsx",
-    response_class=Response,
-    responses={200: {"content": {XLSX: {}}, "description": "Contract list workbook"}},
-)
+@router.get("/export/contracts.xlsx", **XLSX_ROUTE)
 async def export_contracts(
     session: SessionDep, ctx: ContextDep, filters: Annotated[ContractFilter, Query()],
-    columns: Columns = None,
+    columns: XlsxColumns = None,
 ) -> Response:  # fmt: skip
-    try:
-        data = await list_export.contracts_xlsx(session, ctx, filters, columns=columns or [])
-    except ExportTooLarge:
-        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
-    return _xlsx("sozlesmeler.xlsx", data)
+    data = await list_export.contracts_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("sozlesmeler.xlsx", data)
 
 
-@router.get(
-    "/export/claims.xlsx",
-    response_class=Response,
-    responses={200: {"content": {XLSX: {}}, "description": "Claim list workbook"}},
-)
+@router.get("/export/claims.xlsx", **XLSX_ROUTE)
 async def export_claims(
     session: SessionDep, ctx: ContextDep, filters: Annotated[ClaimFilter, Query()],
-    columns: Columns = None,
+    columns: XlsxColumns = None,
 ) -> Response:  # fmt: skip
-    try:
-        data = await list_export.claims_xlsx(session, ctx, filters, columns=columns or [])
-    except ExportTooLarge:
-        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
-    return _xlsx("hakedisler.xlsx", data)
+    data = await list_export.claims_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("hakedisler.xlsx", data)

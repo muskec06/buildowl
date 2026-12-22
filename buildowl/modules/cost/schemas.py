@@ -96,6 +96,10 @@ class BudgetFilter(BaseModel):
     status: Status | None = None
 
 
+class BudgetListFilter(BudgetFilter, ListView):
+    """The list as the web shows it, for its Excel export."""
+
+
 # --- expenses ----------------------------------------------------------------------------
 
 

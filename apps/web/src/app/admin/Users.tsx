@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { api, call } from "@/api/client";
 import { useMe } from "@/api/hooks";
+import { exportUrl } from "@/app/list/exportUrl";
 import { Badge, Button, DataTable, DateText, emptyViewState } from "@/design";
 import { useI18n } from "@/i18n";
 
@@ -14,7 +15,7 @@ import { UserDialog, useRoles, type Account } from "./UserDialog";
 
 /** /admin/users — accounts, organization roles and project roles. */
 export function AdminUsers() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const me = useMe();
   const { roles, roleName } = useRoles();
   const projects = useAdminProjects();
@@ -81,6 +82,7 @@ export function AdminUsers() {
         error={list.error ? t("list.error") : undefined}
         onRetry={() => void list.refetch()}
         onRowOpen={(u) => setEditing(u.id)}
+        exportHref={(view) => exportUrl("/api/v1/admin/users.xlsx", {}, view, locale)}
         empty={{ title: t("admin.users.empty") }}
       />
       {(editing === "new" || account) && (

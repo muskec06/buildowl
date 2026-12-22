@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import openpyxl
 from openpyxl.workbook import Workbook
@@ -34,7 +34,7 @@ class Row:
     cached: dict[str, Any]  # Excel's computed values
 
 
-def open_workbook(path: Path) -> tuple[Workbook, Workbook]:
+def open_workbook(path: Path | IO[bytes]) -> tuple[Workbook, Workbook]:
     """(as written, computed values)."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # print-area definitions openpyxl cannot parse
@@ -50,16 +50,16 @@ def blank(value: Any) -> bool:
 
 
 def header_map(ws: Worksheet, sheet: str, columns: Columns) -> tuple[int, dict[str, int]]:
-    """(header row, field -> column); the header row holds the first field's text."""
+    """(header row, field -> column); the header row holds a text of the first field."""
     wanted = {f: [normalize_key(h) for h in hs] for f, hs in columns.items()}
-    first = next(iter(wanted.values()))[0]
+    first = next(iter(wanted.values()))
     for r in range(1, 15):
         headers = {
             normalize_key(c.value): c.column
             for c in ws[r]
             if not blank(c.value) and isinstance(c.column, int)
         }
-        if first in headers:
+        if any(h in headers for h in first):
             return r, {
                 f: next(headers[h] for h in hs if h in headers)
                 for f, hs in wanted.items()

@@ -30,6 +30,7 @@ from buildowl.calc import (
     total_summaries,
 )
 from buildowl.core.context import ServiceContext
+from buildowl.core.list_export import names
 from buildowl.core.models import CostCode, Party, Project
 from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import AMOUNTS_READ
@@ -271,8 +272,8 @@ async def build_report(
     amounts = ctx.can(AMOUNTS_READ, project_id)
     project = await session.get(Project, project_id)
     assert project is not None  # load_project checked access in this org
-    units = await summary.names(session, CostCode, {c.unit_id for c, _, _ in rows if c.unit_id})
-    parties = await summary.names(session, Party, {c.party_id for c, _, _ in rows})
+    units = await names(session, CostCode, {c.unit_id for c, _, _ in rows if c.unit_id})
+    parties = await names(session, Party, {c.party_id for c, _, _ in rows})
 
     contract_rows: list[_ContractRow] = []
     claim_rows: list[_ClaimRow] = []

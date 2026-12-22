@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Button, DataTable, DateText, EmptyState, Select, StatusBadge, PageTitle } from "@/design";
@@ -17,7 +18,7 @@ type Status = (typeof REPORT_STATUSES)[number];
 
 /** Daily reports of the current project, newest day first. */
 export function ReportList() {
-  const { t, tx } = useI18n();
+  const { t, tx, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const saved = useSavedViews("site.reports");
@@ -65,6 +66,7 @@ export function ReportList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/site/reports/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/site/export/reports.xlsx", { project_id: current?.id, status }, view, locale)}
         empty={{ title: t("report.list.empty") }}
         toolbar={
           <>

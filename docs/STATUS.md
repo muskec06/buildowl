@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-20/02-excel-aktarimlari. Faz 0–19 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-20/03-guvenlik-erisilebilirlik. Faz 0–19 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-22-faz-19-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22)
 
@@ -40,11 +40,18 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum |
 | --- | --- |
 | 01-odeme-ve-teklif | tamam |
-| 02-excel-aktarimlari | bekliyor |
+| 02-excel-aktarimlari | tamam |
 | 03-guvenlik-erisilebilirlik | bekliyor |
 | 04-kilavuz-ve-demo | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-excel-aktarimlari — tamam (HASH)
+- Ne var: `core/list_export.py` (`Spec`, `list_xlsx`, `arrange`), modüllerde `list_export.py`: ödeme, çek, talep, sipariş, bütçe, gider, firma, günlük rapor, eksik iş, kullanıcı listeleri Excel'e çıkar; `cost/xlsx_import.py` (`read_budget`), `cost/BudgetImport.tsx` (önizleme, alınamayan satırlar)
+- Sonraki adımın kullanacağı: yeni liste için docs/MODULE_GUIDE.md 4d
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/cost.e2e.mjs
+- Karar: D-165, D-166
+- Açık/sorun: fotoğraf galerisi ve iş programı tablo değil, dışa aktarılmaz
 
 ### 01-odeme-ve-teklif — tamam (5d62a17)
 - Ne var: `calc/cashflow.py` (`CashSource`, `split_item`), nakit akışı API/Excel/pano kutusunda hakediş, avans, teminat, sipariş, gider, dağıtılmamış satırları; `procurement/Quotes.tsx` teklif düzenleme (kalem başına KDV, not), karşılaştırmada `ordered`
@@ -59,13 +66,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/contract.e2e.mjs
 - Karar: D-163
 - Açık/sorun: telefon uygulamasında yazdırma penceresi yok, düğme orada görünmez; firma logosu gelince başlığa eklenecek
-
-### 04-excel-odemeleri — tamam (2d8635a)
-- Ne var: `core/sheets.py` (Excel hücre/başlık okuma; contract içe aktarması da kullanır), `modules/finance/xlsx_import.py` (`import_payments`), sağlayıcı `finance.project_targets`
-- Sonraki adımın kullanacağı: yeni içe aktarma `core/sheets.py` `read_rows` + `Row` ile yazılır
-- Çalıştır: uv run buildowl import-xlsx <dosya>.xlsx --dry-run [--undated-payments YYYY-AA-GG]
-- Karar: D-162
-- Açık/sorun: örnek dosyadaki ödeme satırında tarih ve ödeme şekli yok; pilotta tarih kullanıcıdan istenecek
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

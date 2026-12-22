@@ -14,5 +14,13 @@
   "cost.export.total": "Total",
   "cost.tool.project_cost": "Project cost summary (VAT excluded): budget, commitment, actual, forecast, variance and paid per cost code; source documents.",
   "cost.menu": "Cost",
-  "cost.menu.expenses": "Expenses"
+  "cost.menu.expenses": "Expenses",
+  "budget.field.kind": "Kind",
+  "budget.field.total": "Total",
+  "budget.kind.first": "First budget",
+  "budget.kind.revision": "Revision",
+  "budget.list.title": "Budgets",
+  "expense.field.expense_date": "Expense date",
+  "expense.field.gross": "Amount incl. VAT",
+  "expense.list.title": "Expenses without contract"
 }

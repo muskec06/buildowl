@@ -1347,5 +1347,22 @@
   "finance.cashflow.source": "Neye ödendi",
   "quote.edit": "Teklifi düzenle",
   "quote.ordered": "Sipariş verildi",
-  "quote.vat_all": "KDV (tüm kalemler)"
+  "quote.vat_all": "KDV (tüm kalemler)",
+  "budget.import.pick": "Excel'den al",
+  "budget.import.hint": "Gider türü kodu ve tutar sütunları olan bir .xlsx dosyası; önce ne okunduğu gösterilir.",
+  "budget.import.preview": "Excel önizlemesi",
+  "budget.import.found": "“{sheet}” sayfasında {count} tutar okundu, toplam:",
+  "budget.import.subtotals": "{count} ara toplam satırı atlandı (alt türlerinin toplamı).",
+  "budget.import.differs": "Dosyadaki toplam satırı farklı:",
+  "budget.import.bad": "Alınamayan satırlar",
+  "budget.import.line": "Satır",
+  "budget.import.problem": "Sorun",
+  "budget.import.state.code_missing": "Gider türü kodu yok",
+  "budget.import.state.code_unknown": "Bu kodda gider türü yok",
+  "budget.import.state.code_repeated": "Kod birden çok satırda",
+  "budget.import.state.amount_invalid": "Tutar okunamadı",
+  "budget.import.apply": "Tutarları forma aktar",
+  "error.workbook_unreadable": "Dosya okunamadı: gider türü kodu ve tutar sütunları olan bir .xlsx dosyası seçin",
+  "list.document_no": "Belge no",
+  "list.status": "Durum"
 }

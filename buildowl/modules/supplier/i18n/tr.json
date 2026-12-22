@@ -1,3 +1,17 @@
 {
-  "supplier.menu": "Firmalar"
+  "supplier.menu": "Firmalar",
+  "party.role.client": "İşveren",
+  "party.role.consultant": "Danışman",
+  "party.role.other": "Diğer",
+  "party.role.subcontractor": "Taşeron",
+  "party.role.supplier": "Tedarikçi",
+  "supplier.docs.expired": "{count} süresi geçmiş belge",
+  "supplier.docs.expiring": "{count} belge bitiyor",
+  "supplier.field.categories": "Kategoriler",
+  "supplier.field.documents": "Belgeler",
+  "supplier.field.name": "Firma adı",
+  "supplier.field.phone": "Telefon",
+  "supplier.field.roles": "Rol",
+  "supplier.field.tax_no": "Vergi no",
+  "supplier.list.title": "Firmalar"
 }

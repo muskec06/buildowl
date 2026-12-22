@@ -26,5 +26,20 @@
   "finance.cashflow.source.retention": "Teminat iadesi",
   "finance.cashflow.source.purchase_order": "Sipariş",
   "finance.cashflow.source.expense": "Gider",
-  "finance.cashflow.source.other": "Dağıtılmamış"
+  "finance.cashflow.source.other": "Dağıtılmamış",
+  "cheque.field.amount": "Tutar",
+  "cheque.field.bank": "Banka",
+  "cheque.field.cheque_no": "Çek no",
+  "cheque.field.direction": "Yön",
+  "cheque.field.due_date": "Vade",
+  "cheque.field.party": "Firma",
+  "cheque.field.status": "Durum",
+  "cheque.list.title": "Çekler",
+  "payment.field.amount": "Tutar (KDV dahil)",
+  "payment.field.method": "Ödeme aracı",
+  "payment.field.party": "Firma",
+  "payment.field.payment_date": "Ödeme tarihi",
+  "payment.field.reference": "Dekont no",
+  "payment.field.unallocated": "Dağıtılmamış",
+  "payment.list.title": "Ödemeler"
 }

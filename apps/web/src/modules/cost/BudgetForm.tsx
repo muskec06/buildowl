@@ -10,6 +10,7 @@ import { useProject } from "@/app/project";
 import { Button, Card, EmptyState, Field, MoneyInput, MoneyText, Skeleton, Table, Td, Textarea, Th, Tr, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { BudgetImport } from "./BudgetImport";
 import { indent, useCodeTree } from "./parts";
 
 type Detail = Schemas["BudgetDetailOut"];
@@ -106,6 +107,7 @@ function FormBody({ budget, base }: { budget?: Detail; base: Detail | null }) {
       </Card>
       <Card title={t("budget.form.lines")}>
         <p className="mb-2 text-xs text-fg-muted">{t("budget.form.hint")}</p>
+        {!form.readOnly && current && <BudgetImport projectId={budget?.budget.project_id ?? current.id} onApply={setAmounts} />}
         <Table aria-label={t("budget.form.lines")}>
           <thead>
             <tr>

@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Button, DataTable, MoneyText, StatusBadge, PageTitle } from "@/design";
@@ -16,7 +17,7 @@ type Budget = Schemas["BudgetOut"];
 
 /** Budgets (and revisions) of the current project, newest first. */
 export function BudgetList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const saved = useSavedViews("cost.budgets");
@@ -78,6 +79,7 @@ export function BudgetList() {
         error={list.isError ? t("list.error") : undefined}
         onRetry={() => void list.refetch()}
         onRowOpen={(r) => navigate(`/cost/budgets/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/cost/export/budgets.xlsx", { project_id: current?.id }, view, locale)}
         empty={{ title: t("budget.list.empty") }}
       />
     </div>

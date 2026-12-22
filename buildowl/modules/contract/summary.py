@@ -25,6 +25,7 @@ from buildowl.calc import (
 )
 from buildowl.core.context import ServiceContext, require
 from buildowl.core.db import utcnow
+from buildowl.core.list_export import names
 from buildowl.core.models import CostCode, Document, Org, Party
 from buildowl.core.permissions import AMOUNT, mask_amounts
 from buildowl.modules.contract.models import Claim, Contract
@@ -203,15 +204,6 @@ async def _contracts(
 def _totals(ctx: ServiceContext, totals: SummaryTotals, project_id: uuid.UUID) -> TotalsOut:
     out = TotalsOut(**{f: getattr(totals, f) for f in TotalsOut.model_fields})
     return mask_amounts(out, ctx, project_id)
-
-
-async def names(
-    session: AsyncSession, model: type[Party] | type[CostCode], ids: set[uuid.UUID]
-) -> dict[uuid.UUID, str]:
-    if not ids:
-        return {}
-    rows = await session.execute(select(model.id, model.name).where(model.id.in_(ids)))
-    return {i: n for i, n in rows}
 
 
 # --- tools -----------------------------------------------------------------------------

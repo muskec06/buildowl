@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Badge, Button, Checkbox, DataTable, Select, PageTitle } from "@/design";
@@ -18,7 +19,7 @@ const ALL = "__all__";
 
 /** Company cards with role/category filters and document warnings. */
 export function SupplierList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { can } = useProject();
   const roleLabel = useRoleLabel();
@@ -95,6 +96,7 @@ export function SupplierList() {
         error={list.error ? t("list.error") : undefined}
         onRetry={() => void list.refetch()}
         onRowOpen={(r) => navigate(`/supplier/${r.party_id}`)}
+        exportHref={(view) => exportUrl("/api/v1/supplier/export/suppliers.xlsx", query, view, locale)}
         empty={{ title: t("supplier.list.empty") }}
         toolbar={
           <>

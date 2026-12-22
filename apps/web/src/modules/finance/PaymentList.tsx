@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
@@ -17,7 +18,7 @@ const ALL = "__all__";
 
 /** Payments of the current project: date and status filters, saved views. */
 export function PaymentList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const parties = useParties();
@@ -111,6 +112,7 @@ export function PaymentList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/finance/payments/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/finance/export/payments.xlsx", query, view, locale)}
         empty={{ title: t("payment.list.empty") }}
         toolbar={
           <>

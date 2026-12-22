@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from buildowl.core.api.documents import DocumentOut
+from buildowl.core.listing import ListView
 
 MAX_TAGS = 10
 TAG_LENGTH = 32
@@ -278,6 +279,10 @@ class DailyReportFilter(BaseModel):
     status: Status | None = None
 
 
+class ReportListFilter(DailyReportFilter, ListView):
+    """The list as the web shows it, for its Excel export."""
+
+
 # --- punch list --------------------------------------------------------------------------
 
 PunchStatus = Literal["open", "resolved", "closed"]
@@ -325,6 +330,10 @@ class PunchFilter(BaseModel):
     party_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
     overdue: bool = False
+
+
+class PunchListFilter(PunchFilter, ListView):
+    """The list as the web shows it, for its Excel export."""
 
 
 class PunchOut(BaseModel):

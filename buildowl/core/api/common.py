@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Annotated, Any, Protocol
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -31,6 +31,7 @@ from buildowl.core.documents import DocumentLocked, InvalidTransition
 from buildowl.core.listing import ListView, Start
 from buildowl.core.models import IdempotencyRecord
 from buildowl.core.modules import enabled_modules
+from buildowl.core.xlsx import XLSX_MEDIA_TYPE, ExportTooLarge
 
 MAX_PAGE = 200
 
@@ -42,6 +43,7 @@ ERRORS: tuple[tuple[type[Exception], int, str], ...] = (
     (PermissionDenied, status.HTTP_403_FORBIDDEN, "forbidden"),
     (InvalidTransition, status.HTTP_409_CONFLICT, "invalid_transition"),
     (DocumentLocked, status.HTTP_409_CONFLICT, "document_locked"),
+    (ExportTooLarge, status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large"),
     (AmountRequired, status.HTTP_422_UNPROCESSABLE_CONTENT, "amount_required"),
     (WeakPassword, status.HTTP_422_UNPROCESSABLE_CONTENT, "weak_password"),
 )
@@ -91,6 +93,22 @@ def install_errors(app: FastAPI) -> None:
 
     app.add_exception_handler(ApiError, api_error)
     app.add_exception_handler(_Replay, replay)
+
+
+# --- Excel files ------------------------------------------------------------------------
+
+XlsxColumns = Annotated[list[str] | None, Query(description="visible column ids, in order")]
+XLSX_ROUTE: dict[str, Any] = {
+    "response_class": Response,
+    "responses": {200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "Excel workbook"}},
+}
+
+
+def xlsx_response(name: str, data: bytes) -> Response:
+    return Response(
+        data, media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )  # fmt: skip
 
 
 # --- cursor pages ----------------------------------------------------------------------

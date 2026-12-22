@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
@@ -18,7 +19,7 @@ const ALL = "__all__";
 
 /** Expenses without contract or order of the current project. */
 export function ExpenseList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const costCodes = useCostCodes();
@@ -98,6 +99,7 @@ export function ExpenseList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/cost/expenses/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/cost/export/expenses.xlsx", query, view, locale)}
         empty={{ title: t("expense.list.empty") }}
         toolbar={
           <>

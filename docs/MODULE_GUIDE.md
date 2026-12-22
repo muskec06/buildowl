@@ -44,6 +44,10 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    Pano: `widgets=(DashboardWidget("<ad>.<parça>", "<ad>.read", order=, size="half|full",
    roles=(...)),)`; web'de `MODULE_WIDGETS["<ad>.<parça>"]` (props `projectId, basis, today`),
    başlık i18n anahtarı `widget.<ad>.<parça>`; grafik yalnız tasarımdaki `Chart` ile (D-097).
+4d. **Listenin Excel'i** (`list_export.py`): sütunlar `Spec` (web'deki sütun kimliği → i18n anahtarı,
+   tür), satırlar `core/list_export.list_xlsx`; uç `@router.get("/export/<liste>.xlsx",
+   **XLSX_ROUTE)`; web'de `DataTable`'a `exportHref`. Süzgeci tarayıcıda çalışan kısa liste
+   `view=filters` verir. Başlık metinleri modülün `i18n/` kataloğundadır (D-165).
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

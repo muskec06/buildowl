@@ -23,11 +23,14 @@ from buildowl.calc import (
 )
 from buildowl.core.api.common import (
     MAX_PAGE,
+    XLSX_ROUTE,
     IdempotencyDep,
     Page,
+    XlsxColumns,
     list_out,
     page_start,
     require_aware,
+    xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
@@ -35,8 +38,7 @@ from buildowl.core.context import ServiceContext
 from buildowl.core.models import Document
 from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import AMOUNTS_READ, mask_amounts
-from buildowl.core.xlsx import XLSX_MEDIA_TYPE
-from buildowl.modules.finance import cashflow, cheques, service
+from buildowl.modules.finance import cashflow, cheques, list_export, service
 from buildowl.modules.finance.models import Cheque, Payment
 from buildowl.modules.finance.schemas import (
     AllocationOut,
@@ -301,11 +303,7 @@ async def cash_flow_tool(
     return await cash_flow(session, ctx, query)
 
 
-@router.get(
-    "/cash-flow.xlsx",
-    response_class=Response,
-    responses={200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "Cash flow workbook"}},
-)
+@router.get("/cash-flow.xlsx", **XLSX_ROUTE)
 async def cash_flow_xlsx(
     session: SessionDep, ctx: ContextDep, query: Annotated[CashFlowQuery, Query()],
     lang: Literal["tr", "en"] = "tr",
@@ -314,7 +312,25 @@ async def cash_flow_xlsx(
         session, ctx, query.project_id, query.date_from, query.date_to
     )
     data = cashflow.to_xlsx(flow, amounts=ctx.can(AMOUNTS_READ, query.project_id), locale=lang)
-    return Response(
-        data, media_type=XLSX_MEDIA_TYPE,
-        headers={"Content-Disposition": 'attachment; filename="nakit-akisi.xlsx"'},
-    )  # fmt: skip
+    return xlsx_response("nakit-akisi.xlsx", data)
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+
+@router.get("/export/payments.xlsx", **XLSX_ROUTE)
+async def export_payments(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[PaymentFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.payments_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("odemeler.xlsx", data)
+
+
+@router.get("/export/cheques.xlsx", **XLSX_ROUTE)
+async def export_cheques(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[ChequeFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.cheques_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("cekler.xlsx", data)

@@ -10,31 +10,36 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, File, Query, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc.cost import CostFigures
 from buildowl.core.api.common import (
     MAX_PAGE,
+    XLSX_ROUTE,
+    ApiError,
     IdempotencyDep,
     Page,
+    XlsxColumns,
     list_out,
     page_start,
     require_aware,
+    xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.api.documents import DocumentOut, document_out
+from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import CostCode, Document
-from buildowl.core.xlsx import XLSX_MEDIA_TYPE
-from buildowl.modules.cost import export, service
+from buildowl.modules.cost import export, list_export, service, xlsx_import
 from buildowl.modules.cost.models import Budget, Expense
 from buildowl.modules.cost.schemas import (
     BudgetCreate,
     BudgetDetailOut,
     BudgetFilter,
     BudgetLineOut,
+    BudgetListFilter,
     BudgetOut,
     BudgetUpdate,
     CostFiguresOut,
@@ -96,6 +101,18 @@ async def create_budget(
     budget = await service.create_budget(session, ctx, data)
     st = await service.get_budget(session, ctx, budget.id)
     return await idem.remember(201, await _detail(session, ctx, st))
+
+
+@router.post("/budgets/read-xlsx")
+async def read_budget_xlsx(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep,
+    file: Annotated[UploadFile, File()],
+) -> xlsx_import.BudgetSheet:  # fmt: skip
+    """The budget lines found in an Excel file; nothing is saved."""
+    data = await file.read(max_upload_bytes() + 1)
+    if len(data) > max_upload_bytes():
+        raise ApiError(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
+    return await xlsx_import.read_budget(session, ctx, project_id, data)
 
 
 @router.get("/budget")
@@ -261,18 +278,32 @@ async def project_cost_tool(
     return await project_cost(query.project_id, session, ctx)
 
 
-@router.get(
-    "/summary.xlsx",
-    response_class=Response,
-    responses={200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "Project cost workbook"}},
-)
+@router.get("/summary.xlsx", **XLSX_ROUTE)
 async def project_cost_xlsx(
     project_id: uuid.UUID, session: SessionDep, ctx: ContextDep,
     lang: Literal["tr", "en"] = "tr",
 ) -> Response:  # fmt: skip
     cost = await service.project_cost(session, ctx, project_id)
     data = export.to_xlsx(cost, await _codes(session, list(cost.rolled)), locale=lang)
-    return Response(
-        data, media_type=XLSX_MEDIA_TYPE,
-        headers={"Content-Disposition": 'attachment; filename="proje-maliyeti.xlsx"'},
-    )  # fmt: skip
+    return xlsx_response("proje-maliyeti.xlsx", data)
+
+
+# --- list export (the web list view: columns, text filter, sort) ----------------------
+
+
+@router.get("/export/budgets.xlsx", **XLSX_ROUTE)
+async def export_budgets(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[BudgetListFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.budgets_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("butceler.xlsx", data)
+
+
+@router.get("/export/expenses.xlsx", **XLSX_ROUTE)
+async def export_expenses(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[ExpenseFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await list_export.expenses_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("giderler.xlsx", data)

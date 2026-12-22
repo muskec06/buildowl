@@ -4,10 +4,12 @@ figures shown, pages join up, and amounts a reader may not see decide nothing.""
 from __future__ import annotations
 
 from decimal import Decimal
+from io import BytesIO
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from openpyxl import load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl import assistant_eval
@@ -134,6 +136,50 @@ async def test_words_are_found_as_shown(api: AsyncClient, session: AsyncSession)
     assert len(await _all(api, "finance/cheques", q="received", lang="en")) == 3
     drafts = await _all(api, "procurement/orders", q="taslak teslim")
     assert {r["status"] for r in drafts} == {"draft"} and len(drafts) == 3
+
+
+async def test_exports_hold_what_the_lists_show(api: AsyncClient, session: AsyncSession) -> None:
+    data = await _data(session)
+    await _reader(session, data)
+    await login(api, "liste@example.com")
+
+    async def export(path: str, **params: Any) -> list[list[Any]]:
+        got = await api.get(f"/api/v1/{path}.xlsx", params=params)
+        assert got.status_code == 200, (path, got.text)
+        ws = load_workbook(BytesIO(got.content)).active
+        assert ws is not None
+        return [list(r) for r in ws.iter_rows(min_row=3, values_only=True)]
+
+    for path, (day, amounts, _) in LISTS.items():
+        module, name = path.split("/")
+        for column in (day, *amounts):
+            view = {"sort": [f"{column}:desc"], "q": "202"}
+            shown = await _all(api, path, limit=200, **view)
+            head, *rows = await export(f"{module}/export/{name}", columns=[column], **view)
+            assert len(head) == 1 and shown, path
+            if column == day:
+                assert [r[0] and f"{r[0]:%Y-%m-%d}" for r in rows] == [r[column] for r in shown], (
+                    path
+                )
+            else:
+                wanted = [Decimal(r[column]) for r in shown]
+                assert [Decimal(str(r[0])) for r in rows] == wanted, (path, column)
+        head, *rows = await export(f"{module}/export/{name}")
+        assert len(rows) == len(await _all(api, path, limit=200)), path
+        assert not any("." in str(h) for h in head), head  # every header has its text
+
+    project = {"project_id": str(data.project_id)}
+    for path, params in {
+        "cost/export/budgets": project,
+        "site/export/reports": project,
+        "site/export/punch": project,
+        "supplier/export/suppliers": {},
+        "admin/users": {},
+    }.items():
+        head, *_ = await export(path, **params)
+        assert len(head) >= 5 and not any("." in str(h) for h in head), (path, head)
+    found = await export("admin/users", q="liste@example.com yönetici", columns=["email"])
+    assert found == [["E-posta"], ["liste@example.com"]]
 
 
 async def test_a_cursor_of_another_order_is_refused(

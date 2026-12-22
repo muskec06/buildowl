@@ -148,6 +148,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Users */
+        get: operations["export_users_api_v1_admin_users_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -1038,6 +1055,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost/budgets/read-xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Budget Xlsx
+         * @description The budget lines found in an Excel file; nothing is saved.
+         */
+        post: operations["read_budget_xlsx_api_v1_cost_budgets_read_xlsx_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cost/budgets/{budget_id}": {
         parameters: {
             query?: never;
@@ -1120,6 +1157,40 @@ export interface paths {
         put?: never;
         /** Submit Expense */
         post: operations["submit_expense_api_v1_cost_expenses__expense_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost/export/budgets.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Budgets */
+        get: operations["export_budgets_api_v1_cost_export_budgets_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost/export/expenses.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Expenses */
+        get: operations["export_expenses_api_v1_cost_export_expenses_xlsx_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1435,6 +1506,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/export/cheques.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Cheques */
+        get: operations["export_cheques_api_v1_finance_export_cheques_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/export/payments.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Payments */
+        get: operations["export_payments_api_v1_finance_export_payments_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/payments": {
         parameters: {
             query?: never;
@@ -1700,6 +1805,40 @@ export interface paths {
         put?: never;
         /** Record Delivery */
         post: operations["record_delivery_api_v1_procurement_deliveries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/export/orders.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Orders */
+        get: operations["export_orders_api_v1_procurement_export_orders_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/export/requests.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Requests */
+        get: operations["export_requests_api_v1_procurement_export_requests_xlsx_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2110,6 +2249,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/export/punch.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Punch */
+        get: operations["export_punch_api_v1_site_export_punch_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/export/reports.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Reports */
+        get: operations["export_reports_api_v1_site_export_reports_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/photos": {
         parameters: {
             query?: never;
@@ -2379,6 +2552,23 @@ export interface paths {
         post?: never;
         /** Delete Evaluation */
         delete: operations["delete_evaluation_api_v1_supplier_evaluations__evaluation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier/export/suppliers.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Suppliers */
+        get: operations["export_suppliers_api_v1_supplier_export_suppliers_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2819,6 +3009,14 @@ export interface components {
              */
             file: string;
         };
+        /** Body_read_budget_xlsx_api_v1_cost_budgets_read_xlsx_post */
+        Body_read_budget_xlsx_api_v1_cost_budgets_read_xlsx_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_api_v1_files_post */
         Body_upload_api_v1_files_post: {
             /** Document Id */
@@ -2928,6 +3126,38 @@ export interface components {
             revision_of: string | null;
             /** Status */
             status: string;
+            /** Total */
+            total: string;
+        };
+        /** BudgetRow */
+        BudgetRow: {
+            /** Amount */
+            amount: string | null;
+            /** Code */
+            code: string | null;
+            /** Cost Code Id */
+            cost_code_id: string | null;
+            /** Line */
+            line: number;
+            /** Name */
+            name: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "subtotal" | "code_missing" | "code_unknown" | "code_repeated" | "amount_invalid";
+        };
+        /**
+         * BudgetSheet
+         * @description `total`: sum of the `ok` rows; `file_total`: the total row of the sheet, if any.
+         */
+        BudgetSheet: {
+            /** File Total */
+            file_total: string | null;
+            /** Rows */
+            rows: components["schemas"]["BudgetRow"][];
+            /** Sheet */
+            sheet: string;
             /** Total */
             total: string;
         };
@@ -7257,6 +7487,43 @@ export interface operations {
             };
         };
     };
+    export_users_api_v1_admin_users_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_user_api_v1_admin_users__user_id__patch: {
         parameters: {
             query?: never;
@@ -8542,7 +8809,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Claim list workbook */
+            /** @description Excel workbook */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8584,7 +8851,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Contract list workbook */
+            /** @description Excel workbook */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8679,7 +8946,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Tracking-list workbook */
+            /** @description Excel workbook */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9055,6 +9322,41 @@ export interface operations {
             };
         };
     };
+    read_budget_xlsx_api_v1_cost_budgets_read_xlsx_post: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_budget_xlsx_api_v1_cost_budgets_read_xlsx_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetSheet"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_budget_api_v1_cost_budgets__budget_id__get: {
         parameters: {
             query?: never;
@@ -9326,6 +9628,89 @@ export interface operations {
             };
         };
     };
+    export_budgets_api_v1_cost_export_budgets_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_expenses_api_v1_cost_export_expenses_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                cost_code_id?: string | null;
+                party_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     project_cost_api_v1_cost_summary_get: {
         parameters: {
             query: {
@@ -9369,7 +9754,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Project cost workbook */
+            /** @description Excel workbook */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9858,7 +10243,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cash flow workbook */
+            /** @description Excel workbook */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -10009,6 +10394,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChequeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_cheques_api_v1_finance_export_cheques_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                party_id?: string | null;
+                direction?: components["schemas"]["ChequeDirection"] | null;
+                status?: components["schemas"]["ChequeStatus"] | null;
+                due_from?: string | null;
+                due_to?: string | null;
+                overdue?: boolean | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_payments_api_v1_finance_export_payments_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                party_id?: string | null;
+                contract_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */
@@ -10685,6 +11159,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_orders_api_v1_procurement_export_orders_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                party_id?: string | null;
+                request_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_requests_api_v1_procurement_export_requests_xlsx_get: {
+        parameters: {
+            query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                updated_after?: string | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */
@@ -11769,6 +12327,89 @@ export interface operations {
             };
         };
     };
+    export_punch_api_v1_site_export_punch_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id: string;
+                status?: ("open" | "resolved" | "closed") | null;
+                party_id?: string | null;
+                location_id?: string | null;
+                overdue?: boolean;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_reports_api_v1_site_export_reports_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                project_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_photos_api_v1_site_photos_get: {
         parameters: {
             query: {
@@ -12538,6 +13179,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_suppliers_api_v1_supplier_export_suppliers_xlsx_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
+                role?: string | null;
+                category?: string | null;
+                documents?: ("expired" | "expiring") | null;
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

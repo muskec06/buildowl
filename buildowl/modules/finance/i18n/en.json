@@ -26,5 +26,20 @@
   "finance.cashflow.source.retention": "Retention releases",
   "finance.cashflow.source.purchase_order": "Purchase orders",
   "finance.cashflow.source.expense": "Expenses",
-  "finance.cashflow.source.other": "Not allocated"
+  "finance.cashflow.source.other": "Not allocated",
+  "cheque.field.amount": "Amount",
+  "cheque.field.bank": "Bank",
+  "cheque.field.cheque_no": "Cheque no",
+  "cheque.field.direction": "Direction",
+  "cheque.field.due_date": "Due date",
+  "cheque.field.party": "Party",
+  "cheque.field.status": "Status",
+  "cheque.list.title": "Cheques",
+  "payment.field.amount": "Amount (VAT incl.)",
+  "payment.field.method": "Method",
+  "payment.field.party": "Company",
+  "payment.field.payment_date": "Payment date",
+  "payment.field.reference": "Receipt no",
+  "payment.field.unallocated": "Unallocated",
+  "payment.list.title": "Payments"
 }

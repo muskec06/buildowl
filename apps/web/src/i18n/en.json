@@ -1347,5 +1347,22 @@
   "finance.cashflow.source": "Paid for",
   "quote.edit": "Edit quote",
   "quote.ordered": "Ordered",
-  "quote.vat_all": "VAT (all lines)"
+  "quote.vat_all": "VAT (all lines)",
+  "budget.import.pick": "Read from Excel",
+  "budget.import.hint": "An .xlsx file with cost code and amount columns; what was read is shown first.",
+  "budget.import.preview": "Excel preview",
+  "budget.import.found": "Sheet “{sheet}”: {count} amounts read, total:",
+  "budget.import.subtotals": "{count} subtotal rows left out (the sum of their sub-codes).",
+  "budget.import.differs": "The total row of the file differs:",
+  "budget.import.bad": "Rows that cannot be used",
+  "budget.import.line": "Row",
+  "budget.import.problem": "Problem",
+  "budget.import.state.code_missing": "No cost code",
+  "budget.import.state.code_unknown": "Unknown cost code",
+  "budget.import.state.code_repeated": "Code is on several rows",
+  "budget.import.state.amount_invalid": "Amount cannot be read",
+  "budget.import.apply": "Put the amounts in the form",
+  "error.workbook_unreadable": "The file cannot be read: choose an .xlsx file with cost code and amount columns",
+  "list.document_no": "Document no",
+  "list.status": "Status"
 }

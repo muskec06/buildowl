@@ -1,3 +1,17 @@
 {
-  "supplier.menu": "Companies"
+  "supplier.menu": "Companies",
+  "party.role.client": "Client",
+  "party.role.consultant": "Consultant",
+  "party.role.other": "Other",
+  "party.role.subcontractor": "Subcontractor",
+  "party.role.supplier": "Supplier",
+  "supplier.docs.expired": "{count} expired document(s)",
+  "supplier.docs.expiring": "{count} expiring",
+  "supplier.field.categories": "Categories",
+  "supplier.field.documents": "Documents",
+  "supplier.field.name": "Company name",
+  "supplier.field.phone": "Phone",
+  "supplier.field.roles": "Role",
+  "supplier.field.tax_no": "Tax no",
+  "supplier.list.title": "Companies"
 }

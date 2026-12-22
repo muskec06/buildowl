@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
@@ -19,7 +20,7 @@ const ALL = "__all__";
 
 /** Cheques of the current project: direction, status, due window and overdue filters. */
 export function ChequeList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const parties = useParties();
@@ -104,6 +105,7 @@ export function ChequeList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/finance/cheques/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/finance/export/cheques.xlsx", query, view, locale)}
         empty={{ title: t("cheque.list.empty") }}
         toolbar={
           <>

@@ -50,12 +50,15 @@ try {
   await page.getByRole("button", { name: "Bütçeler" }).click();
   await page.getByRole("button", { name: "Yeni bütçe" }).click();
   const amounts = page.getByRole("table", { name: "Gider türü tutarları" });
-  await amounts.getByRole("textbox").first().fill("1000000");
-  await amounts.getByRole("textbox").first().blur();
+  const sample = new URL("../../../tests/fixtures/ornek_butce.xlsx", import.meta.url);
+  await page.locator('input[type="file"]').setInputFiles(sample.pathname);
+  const preview = page.getByRole("region", { name: "Excel önizlemesi" });
+  await preview.getByText("Bu kodda gider türü yok").waitFor();
+  await preview.getByRole("button", { name: "Tutarları forma aktar" }).click();
   await amounts.getByText("1.000.000,00 ₺").waitFor();
   await page.getByRole("button", { name: "Kaydet" }).click();
   await page.getByRole("heading", { level: 1 }).getByText("Taslak").waitFor();
-  check(true, "budget saved as draft");
+  check(true, "amounts read from Excel, budget saved as draft");
   page = await submitAndApproveElsewhere(page, process.env.E2E_APPROVER);
   check(true, "budget approved by the other user");
 

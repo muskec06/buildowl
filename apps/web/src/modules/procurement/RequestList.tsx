@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
+import { exportUrl } from "@/app/list/exportUrl";
 import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Button, DataTable, DateText, Select, StatusBadge, PageTitle } from "@/design";
@@ -17,7 +18,7 @@ const ALL = "__all__";
 
 /** Purchase requests of the current project. */
 export function RequestList() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { current, can } = useProject();
   const saved = useSavedViews("procurement.requests");
@@ -90,6 +91,7 @@ export function RequestList() {
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/procurement/requests/${r.id}`)}
+        exportHref={(view) => exportUrl("/api/v1/procurement/export/requests.xlsx", query, view, locale)}
         empty={{ title: t("request.list.empty") }}
         toolbar={
           <>

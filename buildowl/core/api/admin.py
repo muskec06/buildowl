@@ -8,15 +8,21 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from buildowl.core import accounts, config, ops, projects, settings
+from buildowl.core import accounts, accounts_export, config, ops, projects, settings
 from buildowl.core.accounts import Account, Password, ProjectRole, UserIn, UserUpdate
-from buildowl.core.api.common import IdempotencyDep
+from buildowl.core.api.common import (
+    XLSX_ROUTE,
+    IdempotencyDep,
+    XlsxColumns,
+    xlsx_response,
+)
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.approvals import RuleSpec
 from buildowl.core.context import require
+from buildowl.core.listing import ListView
 from buildowl.core.models import Project
 from buildowl.core.projects import ProjectIn, ProjectUpdate
 
@@ -109,6 +115,15 @@ async def list_roles(session: SessionDep, ctx: ContextDep) -> list[RoleOut]:
 @router.get("/users")
 async def list_users(session: SessionDep, ctx: ContextDep) -> list[AccountOut]:
     return [_account(a) for a in await accounts.list_accounts(session, ctx)]
+
+
+@router.get("/users.xlsx", **XLSX_ROUTE)
+async def export_users(
+    session: SessionDep, ctx: ContextDep, view: Annotated[ListView, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await accounts_export.accounts_xlsx(session, ctx, view, columns=columns)
+    return xlsx_response("kullanicilar.xlsx", data)
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)

@@ -9,6 +9,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from buildowl.core.listing import ListView
+
 DocumentKind = Literal[
     "tax_certificate",  # vergi levhası
     "signature_circular",  # imza sirküleri
@@ -102,6 +104,10 @@ class SupplierFilter(BaseModel):
     category: Annotated[str, Field(max_length=64)] | None = None
     q: Annotated[str, Field(max_length=100)] | None = None
     documents: Literal["expired", "expiring"] | None = None  # firms with such a document
+
+
+class SupplierListFilter(SupplierFilter, ListView):
+    """The list as the web shows it, for its Excel export."""
 
 
 class SupplierRow(BaseModel):

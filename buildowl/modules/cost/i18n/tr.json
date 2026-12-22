@@ -14,5 +14,13 @@
   "cost.export.total": "Toplam",
   "cost.tool.project_cost": "Projenin maliyet özeti (KDV hariç): maliyet kodu ağacında bütçe, taahhüt, gerçekleşen, tahmin, sapma ve ödenen; kaynak belgeler.",
   "cost.menu": "Maliyet",
-  "cost.menu.expenses": "Giderler"
+  "cost.menu.expenses": "Giderler",
+  "budget.field.kind": "Tür",
+  "budget.field.total": "Toplam",
+  "budget.kind.first": "İlk bütçe",
+  "budget.kind.revision": "Revizyon",
+  "budget.list.title": "Bütçeler",
+  "expense.field.expense_date": "Gider tarihi",
+  "expense.field.gross": "KDV dahil tutar",
+  "expense.list.title": "Sözleşmesiz giderler"
 }

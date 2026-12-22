@@ -1,5 +1,12 @@
 # Faz 20 — devir notu arşivi
 
+### 02-excel-aktarimlari — tamam (HASH)
+- Ne var: `core/list_export.py` (`Spec`, `list_xlsx`, `arrange`), modüllerde `list_export.py`: ödeme, çek, talep, sipariş, bütçe, gider, firma, günlük rapor, eksik iş, kullanıcı listeleri Excel'e çıkar; `cost/xlsx_import.py` (`read_budget`), `cost/BudgetImport.tsx` (önizleme, alınamayan satırlar)
+- Sonraki adımın kullanacağı: yeni liste için docs/MODULE_GUIDE.md 4d
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/cost.e2e.mjs
+- Karar: D-165, D-166
+- Açık/sorun: fotoğraf galerisi ve iş programı tablo değil, dışa aktarılmaz
+
 ### 01-odeme-ve-teklif — tamam (5d62a17)
 - Ne var: `calc/cashflow.py` (`CashSource`, `split_item`), nakit akışı API/Excel/pano kutusunda hakediş, avans, teminat, sipariş, gider, dağıtılmamış satırları; `procurement/Quotes.tsx` teklif düzenleme (kalem başına KDV, not), karşılaştırmada `ordered`
 - Sonraki adımın kullanacağı: —
