@@ -1,6 +1,6 @@
 # Faz 19 — devir notu arşivi
 
-### 05-yazdirma — tamam (HASH)
+### 05-yazdirma — tamam (9afc11d)
 - Ne var: design `PrintSheet`/`PrintFields`/`PrintTable`, `app/document/PrintButton.tsx`, `GET /api/v1/documents/{id}/printout` (kuruluş, proje, hazırlayan, onaylayan adları); hakediş, sipariş, ödeme ekranında "Yazdır"
 - Sonraki adımın kullanacağı: başka belgeye baskı için `DocumentHeader`'a `printout={{ heading, partyId, role, content }}` verilir
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/contract.e2e.mjs
