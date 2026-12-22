@@ -29,6 +29,7 @@ finish() {
   set +e
   if [ "$code" != 0 ]; then
     step "logs"
+    sudo ss -ltnp | grep -E ':(80|443|8025|8443|9000) '
     services logs --tail 40
     for s in "$OLD" "$NEW"; do use "$s"; [ -f "$s/deploy/.env" ] && server logs --tail 60; done
   fi

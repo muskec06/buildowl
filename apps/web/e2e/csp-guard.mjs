@@ -13,12 +13,15 @@ function watch(context) {
   return context;
 }
 
-chromium.launch = async (...args) => {
-  const browser = await launch(...args);
+// E2E_INSECURE_TLS=1: the rehearsal server has a certificate of its own authority (checked with
+// curl there). The switch covers service workers, the context option covers `page.request`.
+const ignoreHTTPSErrors = process.env.E2E_INSECURE_TLS === "1";
+
+chromium.launch = async (options = {}) => {
+  const args = [...(options.args ?? []), ...(ignoreHTTPSErrors ? ["--ignore-certificate-errors"] : [])];
+  const browser = await launch({ ...options, args });
   const newContext = browser.newContext.bind(browser);
-  // E2E_INSECURE_TLS=1: the rehearsal server has a certificate of its own authority
-  const ignoreHTTPSErrors = process.env.E2E_INSECURE_TLS === "1";
-  browser.newContext = async (options = {}) => watch(await newContext({ ignoreHTTPSErrors, ...options }));
+  browser.newContext = async (context = {}) => watch(await newContext({ ignoreHTTPSErrors, ...context }));
   browser.newPage = async (...options) => (await browser.newContext(...options)).newPage();
   return browser;
 };
