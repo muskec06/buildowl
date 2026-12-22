@@ -39,12 +39,18 @@ BUILDOWL_OIDC_ISSUER=http://127.0.0.1:8099 BUILDOWL_OIDC_CLIENT_ID=buildowl-test
   BUILDOWL_PUBLIC_URL=http://127.0.0.1:4173 BUILDOWL_ASSISTANT_PROVIDER=fake \
   uv run buildowl api >"$LOG/api.log" 2>&1 &
 pids+=($!)
-(cd apps/web && exec node node_modules/vite/bin/vite.js preview --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
+(cd apps/web && exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort) >"$LOG/preview.log" 2>&1 &
 pids+=($!)
 
 for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/ \
   http://127.0.0.1:8099/.well-known/openid-configuration; do
-  for _ in $(seq 60); do curl -fs -o /dev/null "$url" && break; sleep 0.5; done
+  up=0
+  for _ in $(seq 60); do curl -fs -o /dev/null "$url" && up=1 && break; sleep 0.5; done
+  if [ "$up" = 0 ]; then
+    echo "not reachable: $url" >&2
+    tail -n 20 "$LOG"/{api,preview,oidc}.log >&2
+    exit 1
+  fi
 done
 
 for test in apps/web/e2e/*.e2e.mjs; do
