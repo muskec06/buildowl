@@ -33,6 +33,7 @@ USERS_MANAGE = "core.users.manage"
 PROJECTS_MANAGE = "core.projects.manage"
 FILES_READ = "core.files.read"
 FILES_WRITE = "core.files.write"
+SETTINGS_MANAGE = "core.settings.manage"
 APPROVALS_MANAGE = "core.approvals.manage"
 PARTIES_READ = "core.parties.read"
 PARTIES_WRITE = "core.parties.write"
@@ -55,6 +56,8 @@ CORE_PERMISSIONS: tuple[Permission, ...] = (
     ),
     Permission(FILES_WRITE, roles=("editor", "finance", "purchasing", "site", "admin")),
     Permission(APPROVALS_MANAGE, roles=("admin",)),
+    # Parameters (rates, limits), cost codes and module switches.
+    Permission(SETTINGS_MANAGE, roles=("admin",)),
     # Company cards: contact details and notes (names alone are readable by everyone).
     Permission(
         PARTIES_READ, roles=("viewer", "editor", "approver", "finance", "purchasing", "admin")

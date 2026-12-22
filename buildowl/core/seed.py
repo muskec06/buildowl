@@ -100,9 +100,10 @@ async def seed(
         session.add(OrgModule(org_id=org.id, module=name, enabled=True))
         created += 1
 
+    # Only a new organization: a cost code the administrator deleted stays deleted.
     codes = set(await session.scalars(select(CostCode.code).where(CostCode.org_id == org.id)))
     for order, (code, name) in enumerate(UNITS):
-        if code not in codes:
+        if not codes:
             session.add(CostCode(org_id=org.id, code=code, name=name, sort_order=order))
             created += 1
 

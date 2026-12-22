@@ -67,6 +67,7 @@ MANIFEST = Manifest(
             label_key="procurement.doc.request",
             table="procurement_request",
             web_path="/procurement/requests/{entity_id}",
+            has_amount=False,
         ),
         DocumentType(
             code="procurement.order",

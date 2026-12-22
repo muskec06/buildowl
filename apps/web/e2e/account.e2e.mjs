@@ -27,9 +27,19 @@ function totp(secret) {
   return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+/** Mails received: a file written by tests/fake_smtp.py, or Mailpit's API (server rehearsal). */
+async function mails() {
+  const pit = process.env.E2E_MAILPIT;
+  if (!pit) return readFileSync(process.env.E2E_MAILS, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const found = (await (await fetch(`${pit}/api/v1/messages?limit=200`)).json()).messages;
+  return Promise.all(
+    found.map(async (m) => ({ to: m.To.map((a) => a.Address), text: (await (await fetch(`${pit}/api/v1/message/${m.ID}`)).json()).Text })),
+  );
+}
+
 async function mailTo(address) {
   for (let i = 0; i < 40; i += 1) {
-    const found = readFileSync(process.env.E2E_MAILS, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.to.includes(address));
+    const found = (await mails()).find((m) => m.to.includes(address));
     if (found) return found;
     await new Promise((r) => setTimeout(r, 250));
   }

@@ -1,6 +1,13 @@
 """schedule module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import AssistantTool, DashboardWidget, Manifest, MenuItem, Permission
+from buildowl.core.registry import (
+    AssistantTool,
+    DashboardWidget,
+    Manifest,
+    MenuItem,
+    Permission,
+    Setting,
+)
 
 MANIFEST = Manifest(
     name="schedule",
@@ -35,5 +42,6 @@ MANIFEST = Manifest(
             web_path="/schedule",
         ),
     ),
+    settings=(Setting("schedule.delay_threshold", "decimal", "5", maximum="100", project=True),),
     router="buildowl.modules.schedule.api:router",
 )

@@ -1,5 +1,12 @@
 # Faz 19 — devir notu arşivi
 
+### 03-ayarlar — tamam (HASH)
+- Ne var: `core/registry.py` `Setting` (manifest `settings`), `core/settings.py` (ayar, modül, onay kuralı), `core/cost_codes.py`; web `app/admin/{Settings,CostCodes,ApprovalRules,Modules}.tsx`
+- Sonraki adımın kullanacağı: yeni parametre manifeste `Setting(...)` + web `setting.<key>` ve `.hint` metni olarak eklenir; test eksik metni yakalar
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/admin.e2e.mjs
+- Karar: D-159, D-160, D-161
+- Açık/sorun: değerlendirme ölçütleri kod olarak yazılır (özel ölçütün adı yok); sunucu provası parola yenilemeyi artık Mailpit ile dener
+
 ### 02-hesabim — tamam (f69c4e8)
 - Ne var: web `/account`, `/reset-password`, `PasswordScreens`, design `QrCode`; `core/auth/recovery.py` (`request_reset`, `reset`), `core/mail.py` (`message`, `enqueue`, `active_settings`); göç 0030
 - Sonraki adımın kullanacağı: 401'i "parola hatalı" sayan istek `mutationKey: KEEP_SESSION` alır; `tests/fake_smtp.py` e2e'de postayı dosyaya yazar (`E2E_MAILS`)

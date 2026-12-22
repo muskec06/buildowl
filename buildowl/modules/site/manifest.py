@@ -39,6 +39,7 @@ MANIFEST = Manifest(
             label_key="site.doc.daily_report",
             table="site_daily_report",
             web_path="/site/reports/{entity_id}",
+            has_amount=False,
         ),
     ),
     menu=(

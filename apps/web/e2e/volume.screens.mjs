@@ -59,7 +59,7 @@ async function records(page) {
 }
 
 const screens = (r) => [
-  "/", "/approvals", "/structure", "/system", "/admin/users", "/admin/projects", "/account", "/settings/notifications", "/assistant/report",
+  "/", "/approvals", "/structure", "/system", "/admin/users", "/admin/projects", "/admin/settings", "/admin/cost-codes", "/admin/approval-rules", "/admin/modules", "/account", "/settings/notifications", "/assistant/report",
   "/contract", "/contract/claims", `/contract/${r.contract}`, `/contract/${r.contract}/claims/new`, "/contract/new",
   `/contract/claims/${r.claim}`,
   "/cost", "/cost/budgets", ...(r.budget ? [`/cost/budgets/${r.budget}`] : []), "/cost/budgets/new", "/cost/expenses", `/cost/expenses/${r.expense}`, "/cost/expenses/new",

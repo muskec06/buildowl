@@ -10,7 +10,7 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
    `BUILDOWL_DB_PASSWORD` (rastgele, uzun). `deploy/.env` git'e girmez.
 2. `ADMIN_EMAIL=<e-posta> bash deploy/install.sh` — imajları derler, göçleri ve tohum veriyi
    uygular, ilk yöneticiyi oluşturur (parola sorulur), servisleri başlatır. Tekrar çalıştırılabilir.
-3. Onay kuralları: `deploy/approval-rules.example.toml`'u kopyalayıp düzenleyin, sonra
+3. Onay kuralları: Yönetim → Onay kuralları ekranından ya da dosyadan: `deploy/approval-rules.example.toml`'u kopyalayıp düzenleyin, sonra
    `docker compose run --rm -v "$PWD:/cfg:ro" api buildowl approval-rules /cfg/<dosya>.toml --dry-run`
    (çıktı doğruysa `--dry-run` olmadan).
 4. Mevcut Excel listesi: `docker compose run --rm -v "<klasör>:/in:ro" api buildowl import-xlsx /in/<dosya>.xlsx --dry-run`
@@ -104,12 +104,11 @@ kaydıyla ekran süresinin ortancası: 50 kişi 2 süreçle 0,1 sn; 100 kişi 2 
   `BUILDOWL_ANTHROPIC_MODEL` (Anthropic belgelerindeki güncel Haiku sınıfı model kimliği)
   yazın; ikisi de dolu değilse asistan "yapılandırılmamış" görünür. Sunucu `api.anthropic.com`
   adresine HTTPS ile çıkabilmelidir.
-- Kurum parametreleri (`core_parameter`, metin değer):
+- Kurum parametreleri (Yönetim → Ayarlar ekranından değiştirilir):
   `assistant.enabled` (`1` açık; varsayılan kapalı), `assistant.mask_parties` (`1` varsayılan:
   firma adları sağlayıcıya "Firma-N" olarak gider, yanıtta geri konur),
   `assistant.daily_limit_user` (30 soru/gün), `assistant.daily_limit_org` (300),
-  `assistant.max_rows` (araç başına en çok 50 satır). Açmak için:
-  `docker compose exec db psql -U buildowl -c "INSERT INTO core_parameter (id, org_id, key, value) SELECT gen_random_uuid(), id, 'assistant.enabled', '1' FROM core_org"`
+  `assistant.max_rows` (araç başına en çok 50 satır). Açmak için: Yönetim → Ayarlar → Asistan.
 - Panel yalnız `assistant.use` izni olanlara (tüm temel roller) ve asistan açık ve
   yapılandırılmışken görünür; yanıttaki rakam ekran verisinde bulunamazsa uyarı çıkar. Her soru
   ve kullanılan araçlar denetim kaydına yazılır; günlük kullanım `GET /api/v1/assistant/usage`.

@@ -1,5 +1,6 @@
 """contract module manifest: everything core needs to know about this module."""
 
+from buildowl.calc import ClaimRates
 from buildowl.core.registry import (
     AssistantTool,
     DashboardWidget,
@@ -8,6 +9,7 @@ from buildowl.core.registry import (
     MenuItem,
     Permission,
     Provider,
+    Setting,
     Subscription,
 )
 from buildowl.modules.contract import events
@@ -15,6 +17,8 @@ from buildowl.modules.contract import events
 _SUMMARY = "buildowl.modules.contract.summary"
 _CLOSEOUT = "buildowl.modules.contract.closeout"
 _EXPLAIN = "buildowl.modules.contract.explain"
+
+_RATES = ClaimRates()
 
 MANIFEST = Manifest(
     name="contract",
@@ -161,6 +165,10 @@ MANIFEST = Manifest(
         Provider("finance.claim_payables", "buildowl.modules.contract.service:claim_payables"),
         Provider("finance.open_targets", "buildowl.modules.contract.service:open_targets"),
         Provider("cost.sources", "buildowl.modules.contract.service:cost_sources"),
+    ),
+    settings=tuple(
+        Setting(f"rate.{name}", "rate", str(getattr(_RATES, name)), project=True)
+        for name in ("retention", "overhead", "stamp", "vat", "withholding")
     ),
     router="buildowl.modules.contract.api:router",
 )

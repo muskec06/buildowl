@@ -4,7 +4,7 @@ The assistant (PROJECT.md section 10) reads only through the read-only tools oth
 declare in their manifests; it owns no business data. It stays off until the org parameter
 `assistant.enabled` is "1" (D-132)."""
 
-from buildowl.core.registry import AssistantTool, Manifest, Permission
+from buildowl.core.registry import AssistantTool, Manifest, Permission, Setting
 
 _SCREENS = "buildowl.modules.assistant.screens"
 
@@ -25,6 +25,13 @@ MANIFEST = Manifest(
             output_model=f"{_SCREENS}:ScreensOut",
             web_path="/",
         ),
+    ),
+    settings=(
+        Setting("assistant.enabled", "bool", "0"),
+        Setting("assistant.mask_parties", "bool", "1"),
+        Setting("assistant.daily_limit_user", "int", "30", maximum="100000"),
+        Setting("assistant.daily_limit_org", "int", "300", maximum="1000000"),
+        Setting("assistant.max_rows", "int", "50", minimum="1", maximum="1000"),
     ),
     router="buildowl.modules.assistant.api:router",
 )

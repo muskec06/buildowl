@@ -15,10 +15,11 @@ from pydantic import BaseModel
 from sqlalchemy import any_, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.core import parties, structure
+from buildowl.core import cost_codes, parties, structure
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import NotFound, ServiceContext
+from buildowl.core.cost_codes import CostCodeIn, CostCodeUpdate
 from buildowl.core.models import CostCode, Location, Party, Project, WorkItem
 from buildowl.core.parties import PartyCreate, PartyUpdate
 
@@ -101,10 +102,34 @@ async def list_cost_codes(
     )
     if roots_only:
         query = query.where(CostCode.parent_id.is_(None))
-    return [
-        CostCodeOut(id=c.id, parent_id=c.parent_id, code=c.code, name=c.name)
-        for c in await session.scalars(query)
-    ]
+    return [_cost_code(c) for c in await session.scalars(query)]
+
+
+def _cost_code(c: CostCode) -> CostCodeOut:
+    return CostCodeOut(id=c.id, parent_id=c.parent_id, code=c.code, name=c.name)
+
+
+@router.post("/cost-codes", status_code=status.HTTP_201_CREATED)
+async def create_cost_code(
+    data: CostCodeIn, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> CostCodeOut:
+    record = await cost_codes.create_cost_code(session, ctx, data)
+    return await idem.remember(201, _cost_code(record))
+
+
+@router.patch("/cost-codes/{cost_code_id}")
+async def update_cost_code(
+    cost_code_id: uuid.UUID, data: CostCodeUpdate, session: SessionDep, ctx: ContextDep
+) -> CostCodeOut:
+    return _cost_code(await cost_codes.update_cost_code(session, ctx, cost_code_id, data))
+
+
+@router.delete("/cost-codes/{cost_code_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_cost_code(
+    cost_code_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> Response:
+    await cost_codes.delete_cost_code(session, ctx, cost_code_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 class LocationOut(BaseModel):

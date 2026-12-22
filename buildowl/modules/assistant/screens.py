@@ -17,11 +17,16 @@ from buildowl.core.registry import registry
 CORE_SCREENS: tuple[tuple[str, str, str], ...] = (
     ("/", "assistant.screen.home", ""),
     ("/approvals", "assistant.screen.approvals", ""),
+    ("/account", "assistant.screen.account", ""),
     ("/settings/notifications", "assistant.screen.prefs", ""),
     ("/structure", "assistant.screen.structure", "core.structure.write"),
     ("/system", "assistant.screen.system", "core.system.read"),
     ("/admin/users", "assistant.screen.users", "core.users.manage"),
     ("/admin/projects", "assistant.screen.projects", "core.projects.manage"),
+    ("/admin/settings", "assistant.screen.settings", "core.settings.manage"),
+    ("/admin/cost-codes", "assistant.screen.cost_codes", "core.settings.manage"),
+    ("/admin/approval-rules", "assistant.screen.approval_rules", "core.approvals.manage"),
+    ("/admin/modules", "assistant.screen.modules", "core.settings.manage"),
 )
 
 

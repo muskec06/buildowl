@@ -4,6 +4,45 @@
  */
 
 export interface paths {
+    "/api/v1/admin/approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Approval Rules */
+        get: operations["list_approval_rules_api_v1_admin_approval_rules_get"];
+        /**
+         * Set Approval Rules
+         * @description Replaces the rules of the document type; an empty list removes them.
+         */
+        put: operations["set_approval_rules_api_v1_admin_approval_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Modules */
+        get: operations["list_modules_api_v1_admin_modules_get"];
+        /** Switch Module */
+        put: operations["switch_module_api_v1_admin_modules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/projects": {
         parameters: {
             query?: never;
@@ -49,6 +88,24 @@ export interface paths {
         /** List Roles */
         get: operations["list_roles_api_v1_admin_roles_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Settings */
+        get: operations["list_settings_api_v1_admin_settings_get"];
+        /** Set Setting */
+        put: operations["set_setting_api_v1_admin_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -917,11 +974,30 @@ export interface paths {
         /** List Cost Codes */
         get: operations["list_cost_codes_api_v1_cost_codes_get"];
         put?: never;
-        post?: never;
+        /** Create Cost Code */
+        post: operations["create_cost_code_api_v1_cost_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cost-codes/{cost_code_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Cost Code */
+        delete: operations["delete_cost_code_api_v1_cost_codes__cost_code_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Cost Code */
+        patch: operations["update_cost_code_api_v1_cost_codes__cost_code_id__patch"];
         trace?: never;
     };
     "/api/v1/cost/budget": {
@@ -2625,6 +2701,51 @@ export interface components {
              */
             target_id: string;
         };
+        /** ApprovalPlanOut */
+        ApprovalPlanOut: {
+            /** Doc Type */
+            doc_type: string;
+            /** Has Amount */
+            has_amount: boolean;
+            /** Label Key */
+            label_key: string;
+            /** Roles */
+            roles: components["schemas"]["RoleOut"][];
+            /** Rules */
+            rules: components["schemas"]["ApprovalRuleOut"][];
+        };
+        /**
+         * ApprovalRuleIn
+         * @description Applies when min_amount < amount <= max_amount (null = no limit).
+         */
+        ApprovalRuleIn: {
+            /** Max Amount */
+            max_amount?: number | string | null;
+            /** Min Amount */
+            min_amount?: number | string | null;
+            /** Role */
+            role: string;
+            /** Sequence */
+            sequence: number;
+        };
+        /** ApprovalRuleOut */
+        ApprovalRuleOut: {
+            /** Max Amount */
+            max_amount: string | null;
+            /** Min Amount */
+            min_amount: string | null;
+            /** Role */
+            role: string;
+            /** Sequence */
+            sequence: number;
+        };
+        /** ApprovalRulesIn */
+        ApprovalRulesIn: {
+            /** Doc Type */
+            doc_type: string;
+            /** Rules */
+            rules: components["schemas"]["ApprovalRuleIn"][];
+        };
         /** AttachmentOut */
         AttachmentOut: {
             /** Content Type */
@@ -3607,6 +3728,15 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CostCodeIn */
+        CostCodeIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
         /** CostCodeOut */
         CostCodeOut: {
             /** Code */
@@ -3620,6 +3750,18 @@ export interface components {
             name: string;
             /** Parent Id */
             parent_id: string | null;
+        };
+        /**
+         * CostCodeUpdate
+         * @description PATCH: fields sent change; `parent_id` moves a code below another one.
+         */
+        CostCodeUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
         };
         /**
          * CostFiguresOut
@@ -4651,6 +4793,22 @@ export interface components {
             module: string;
             /** Path */
             path: string;
+        };
+        /** ModuleIn */
+        ModuleIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+        };
+        /** ModuleOut */
+        ModuleOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Label Key */
+            label_key: string;
+            /** Name */
+            name: string;
         };
         /** MonthOut */
         MonthOut: {
@@ -6144,6 +6302,39 @@ export interface components {
             /** Total */
             total: string;
         };
+        /**
+         * SettingIn
+         * @description `value` null: back to the inherited value.
+         */
+        SettingIn: {
+            /** Key */
+            key: string;
+            /** Project Id */
+            project_id?: string | null;
+            /** Value */
+            value: string | null;
+        };
+        /** SettingOut */
+        SettingOut: {
+            /** Default */
+            default: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Maximum */
+            maximum: string | null;
+            /** Minimum */
+            minimum: string;
+            /** Module */
+            module: string;
+            /** Org Value */
+            org_value: string | null;
+            /** Project */
+            project: boolean;
+            /** Project Value */
+            project_value: string | null;
+        };
         /** ShellOut */
         ShellOut: {
             /** Document Types */
@@ -6650,6 +6841,108 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_approval_rules_api_v1_admin_approval_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalPlanOut"][];
+                };
+            };
+        };
+    };
+    set_approval_rules_api_v1_admin_approval_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_modules_api_v1_admin_modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleOut"][];
+                };
+            };
+        };
+    };
+    switch_module_api_v1_admin_modules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_projects_api_v1_admin_projects_get: {
         parameters: {
             query?: never;
@@ -6754,6 +7047,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleOut"][];
+                };
+            };
+        };
+    };
+    list_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_setting_api_v1_admin_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8423,6 +8778,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostCodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cost_code_api_v1_cost_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cost_code_api_v1_cost_codes__cost_code_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cost_code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cost_code_api_v1_cost_codes__cost_code_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cost_code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCodeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCodeOut"];
                 };
             };
             /** @description Validation Error */

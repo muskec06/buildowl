@@ -55,6 +55,56 @@ try {
   await dialog.waitFor({ state: "detached" });
   check(await admin.getByText("ZZ-E2E: Şantiye").isVisible(), "the new user is listed with the project role");
 
+  // Settings: a rate for this project only, a cost code, an approval rule and a module switch.
+  const saved = async () => admin.getByRole("dialog").waitFor({ state: "detached" });
+  await admin.getByRole("link", { name: "Ayarlar", exact: true }).click();
+  await admin.getByRole("combobox", { name: "Kapsam" }).click();
+  await admin.getByRole("option", { name: /ZZ-E2E/ }).click();
+  await admin.getByRole("button", { name: "Düzenle — Teminat kesintisi" }).click();
+  await admin.getByLabel("Değer").fill("7,5");
+  await admin.getByRole("dialog").getByRole("button", { name: "Kaydet" }).click();
+  await saved();
+  const retention = admin.getByRole("row", { name: /Teminat kesintisi/ });
+  await retention.getByText("%7,5").waitFor();
+  check(await retention.getByText("Proje", { exact: true }).isVisible(), "a project gets its own retention rate");
+
+  await admin.getByRole("link", { name: "Gider türleri", exact: true }).click();
+  await admin.getByRole("button", { name: "Gider türü ekle" }).click();
+  await admin.getByLabel("Kod").fill("E2E-T");
+  await admin.getByLabel("Ad", { exact: true }).fill("Örnek yeni tür");
+  await admin.getByRole("dialog").getByRole("button", { name: "Kaydet" }).click();
+  await saved();
+  await admin.getByRole("button", { name: "Sil — E2E-T" }).click();
+  await admin.getByRole("cell", { name: "E2E-T", exact: true }).waitFor({ state: "detached" });
+  check(true, "an unused cost code is added and deleted");
+
+  await admin.getByRole("link", { name: "Onay kuralları", exact: true }).click();
+  const claims = admin.getByRole("row", { name: /^Bütçe/ });
+  await claims.getByRole("button").click();
+  await admin.getByRole("button", { name: "Kural ekle" }).click();
+  await admin.getByRole("combobox", { name: "Rol" }).click();
+  await admin.getByRole("option", { name: "Yönetici" }).click();
+  await admin.getByLabel(/Bu tutarın üstünde/).fill("1000000");
+  await admin.getByRole("dialog").getByRole("button", { name: "Kaydet" }).click();
+  await saved();
+  await claims.getByText(/1\.000\.000,00/).waitFor();
+  check(true, "an approval rule with a limit is saved");
+  await claims.getByRole("button").click();
+  await admin.getByRole("button", { name: "Kuralı kaldır" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Kaydet" }).click();
+  await saved();
+
+  await admin.getByRole("link", { name: "Modüller", exact: true }).click();
+  await admin.getByRole("button", { name: "Kapat — İş programı" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Modülü kapat" }).click();
+  await admin.getByRole("button", { name: "Aç — İş programı" }).waitFor();
+  const menuLink = admin.getByRole("navigation", { name: "Menü" }).getByRole("link", { name: "İş programı" });
+  await menuLink.waitFor({ state: "detached" });
+  await admin.getByRole("button", { name: "Aç — İş programı" }).click();
+  await menuLink.waitFor();
+  check(true, "a module is switched off and on");
+  await admin.getByRole("link", { name: "Kullanıcılar" }).click();
+
   const user = await signIn(USER, password);
   await user.getByLabel("Şimdiki parola").fill(password);
   await user.getByLabel("Yeni parola", { exact: true }).fill("kendi-uzun-parolam");

@@ -106,8 +106,14 @@ async def set_rules(
 ) -> list[ApprovalRule]:
     """Replace the rules of a document type. Documents already submitted keep their plan."""
     require(ctx, APPROVALS_MANAGE)
-    if doc_type not in {t.code for t in reg.document_types()}:
+    known = {t.code: t for t in reg.document_types()}
+    if doc_type not in known:
         raise ValueError(f"unknown document type {doc_type!r}")
+    limited = any(s.min_amount is not None or s.max_amount is not None for s in specs)
+    if limited and not known[doc_type].has_amount:
+        raise ValueError(f"{doc_type} has no amount to limit")
+    if len({(s.sequence, s.role) for s in specs}) != len(specs):
+        raise ValueError("a role once per step")
     codes = {s.role for s in specs}
     roles = {
         r.code: r.id

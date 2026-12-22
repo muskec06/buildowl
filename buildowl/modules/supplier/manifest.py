@@ -1,6 +1,6 @@
 """supplier module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission
+from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission, Setting
 
 MANIFEST = Manifest(
     name="supplier",
@@ -33,5 +33,6 @@ MANIFEST = Manifest(
             owner="buildowl.modules.supplier.service:document_owner",
         ),
     ),
+    settings=(Setting("supplier.criteria", "codes", "quality,time,price,communication"),),
     router="buildowl.modules.supplier.api:router",
 )

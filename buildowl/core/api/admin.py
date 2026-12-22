@@ -1,19 +1,21 @@
-"""/api/v1/admin: server status (ops, D-129), users with their roles (core/accounts.py) and
-projects (core/projects.py)."""
+"""/api/v1/admin: server status (ops, D-129), users with their roles (core/accounts.py),
+projects (core/projects.py), settings, modules and approval rules (core/settings.py)."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
 from fastapi import APIRouter, Request, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from buildowl.core import accounts, config, ops, projects
+from buildowl.core import accounts, config, ops, projects, settings
 from buildowl.core.accounts import Account, Password, ProjectRole, UserIn, UserUpdate
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
+from buildowl.core.approvals import RuleSpec
 from buildowl.core.context import require
 from buildowl.core.models import Project
 from buildowl.core.projects import ProjectIn, ProjectUpdate
@@ -171,3 +173,133 @@ async def update_project(
     project_id: uuid.UUID, data: ProjectUpdate, session: SessionDep, ctx: ContextDep
 ) -> ProjectAdminOut:
     return _project(await projects.update_project(session, ctx, project_id, data))
+
+
+# --- settings ---------------------------------------------------------------------------
+
+
+class SettingOut(BaseModel):
+    key: str
+    module: str  # "core" for the server's own
+    kind: str  # bool, int, decimal, rate (a fraction), codes
+    minimum: str
+    maximum: str | None
+    project: bool  # a project may have its own value
+    default: str
+    org_value: str | None
+    project_value: str | None
+
+
+class SettingIn(BaseModel):
+    """`value` null: back to the inherited value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: Annotated[str, Field(max_length=128)]
+    value: Annotated[str, Field(max_length=600)] | None
+    project_id: uuid.UUID | None = None
+
+
+@router.get("/settings")
+async def list_settings(
+    session: SessionDep, ctx: ContextDep, project_id: uuid.UUID | None = None
+) -> list[SettingOut]:
+    return [
+        SettingOut(
+            key=v.setting.key, module=v.module, kind=v.setting.kind, minimum=v.setting.minimum,
+            maximum=v.setting.maximum or None, project=v.setting.project,
+            default=v.setting.default, org_value=v.org_value, project_value=v.project_value,
+        )
+        for v in await settings.list_settings(session, ctx, project_id)
+    ]  # fmt: skip
+
+
+@router.put("/settings", status_code=status.HTTP_204_NO_CONTENT)
+async def set_setting(data: SettingIn, session: SessionDep, ctx: ContextDep) -> None:
+    await settings.set_setting(session, ctx, data.key, data.value, data.project_id)
+
+
+class ModuleOut(BaseModel):
+    name: str
+    label_key: str
+    enabled: bool
+
+
+class ModuleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(max_length=32)]
+    enabled: bool
+
+
+@router.get("/modules")
+async def list_modules(session: SessionDep, ctx: ContextDep) -> list[ModuleOut]:
+    return [
+        ModuleOut(name=n, label_key=k, enabled=on)
+        for n, k, on in await settings.list_modules(session, ctx)
+    ]
+
+
+@router.put("/modules", status_code=status.HTTP_204_NO_CONTENT)
+async def switch_module(data: ModuleIn, session: SessionDep, ctx: ContextDep) -> None:
+    await settings.switch_module(session, ctx, data.name, data.enabled)
+
+
+Limit = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=2)]
+
+
+class ApprovalRuleIn(BaseModel):
+    """Applies when min_amount < amount <= max_amount (null = no limit)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sequence: Annotated[int, Field(ge=1, le=20)]
+    role: Annotated[str, Field(max_length=64)]
+    min_amount: Limit | None = None
+    max_amount: Limit | None = None
+
+
+class ApprovalRulesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc_type: Annotated[str, Field(max_length=64)]
+    rules: Annotated[list[ApprovalRuleIn], Field(max_length=50)]
+
+
+class ApprovalRuleOut(BaseModel):
+    sequence: int
+    role: str
+    min_amount: Decimal | None
+    max_amount: Decimal | None
+
+
+class ApprovalPlanOut(BaseModel):
+    doc_type: str
+    label_key: str
+    has_amount: bool
+    roles: list[RoleOut]  # who may be asked
+    rules: list[ApprovalRuleOut]
+
+
+@router.get("/approval-rules")
+async def list_approval_rules(session: SessionDep, ctx: ContextDep) -> list[ApprovalPlanOut]:
+    return [
+        ApprovalPlanOut(
+            doc_type=p.doc_type.code, label_key=p.doc_type.label_key,
+            has_amount=p.doc_type.has_amount,
+            roles=[RoleOut(code=r.code, name=r.name) for r in p.roles],
+            rules=[
+                ApprovalRuleOut(sequence=r.sequence, role=role, min_amount=r.min_amount,
+                                max_amount=r.max_amount)
+                for r, role in p.rules
+            ],
+        )
+        for p in await settings.approval_plans(session, ctx)
+    ]  # fmt: skip
+
+
+@router.put("/approval-rules", status_code=status.HTTP_204_NO_CONTENT)
+async def set_approval_rules(data: ApprovalRulesIn, session: SessionDep, ctx: ContextDep) -> None:
+    """Replaces the rules of the document type; an empty list removes them."""
+    specs = [RuleSpec(r.sequence, r.role, r.min_amount, r.max_amount) for r in data.rules]
+    await settings.set_approval_rules(session, ctx, data.doc_type, specs)

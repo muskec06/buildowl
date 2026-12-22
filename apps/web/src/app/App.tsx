@@ -11,7 +11,11 @@ import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
 import { AdminIndex, AdminLayout } from "./admin/AdminLayout";
+import { AdminApprovalRules } from "./admin/ApprovalRules";
+import { AdminCostCodes } from "./admin/CostCodes";
+import { AdminModules } from "./admin/Modules";
 import { AdminProjects } from "./admin/Projects";
+import { AdminSettings } from "./admin/Settings";
 import { AdminUsers } from "./admin/Users";
 import { Dashboard } from "./dashboard/Dashboard";
 import { ProjectStructure } from "./structure/ProjectStructure";
@@ -86,6 +90,10 @@ function routes(me: Me, shell: Shell) {
             { index: true, element: <AdminIndex /> },
             { path: "users", element: <AdminUsers /> },
             { path: "projects", element: <AdminProjects /> },
+            { path: "settings", element: <AdminSettings /> },
+            { path: "cost-codes", element: <AdminCostCodes /> },
+            { path: "approval-rules", element: <AdminApprovalRules /> },
+            { path: "modules", element: <AdminModules /> },
             { path: "*", element: <NotFound /> },
           ],
         },

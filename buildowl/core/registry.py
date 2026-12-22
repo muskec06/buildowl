@@ -13,6 +13,7 @@ import pkgutil
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from types import ModuleType
 from typing import Any
 
@@ -70,6 +71,8 @@ class DocumentType:
     # "module:function" (session, ctx, entity ids) -> {entity id: DocumentSummary}: what an
     # approver must see to know which document this is (approval inbox).
     describe: str = ""
+    # False: submitted without an amount, so its approval rules cannot have limits.
+    has_amount: bool = True
 
     @property
     def write(self) -> str:
@@ -151,6 +154,51 @@ class Attachable:
     managed: bool = False
 
 
+SETTING_KINDS = ("bool", "int", "decimal", "rate", "codes")
+_CODE_LIST = re.compile(r"^[a-z][a-z0-9_]{0,31}(,[a-z][a-z0-9_]{0,31})*$")
+_PLAIN = re.compile(r"^\d{1,12}(\.\d{1,6})?$")
+
+
+@dataclass(frozen=True, slots=True)
+class Setting:
+    """A `core_parameter` an administrator may change (admin settings screen, D-159).
+
+    `rate` is a fraction shown as a percentage. The web label is `setting.<key>`, its
+    explanation `setting.<key>.hint`. `project`: a project may have its own value."""
+
+    key: str
+    kind: str
+    default: str
+    minimum: str = "0"
+    maximum: str = ""
+    project: bool = False
+
+    def canonical(self, text: str) -> str:
+        """The stored form of a value; ValueError when it is not allowed."""
+        raw = text.strip()
+        if self.kind == "bool":
+            if raw.lower() in {"1", "true", "yes", "on", "evet"}:
+                return "1"
+            if raw.lower() in {"0", "false", "no", "off", "hayır"}:
+                return "0"
+            raise ValueError(f"{self.key}: not a switch")
+        if self.kind == "codes":
+            codes = ",".join(dict.fromkeys(c.strip() for c in raw.split(",") if c.strip()))
+            if len(codes) > 500 or not _CODE_LIST.match(codes):
+                raise ValueError(f"{self.key}: not a list of codes")
+            return codes
+        if not _PLAIN.match(raw) or (self.kind == "int" and "." in raw):
+            raise ValueError(f"{self.key}: not a number")
+        try:
+            value = Decimal(raw)
+        except InvalidOperation:  # pragma: no cover - excluded by the pattern
+            raise ValueError(f"{self.key}: not a number") from None
+        top = self.maximum or ("1" if self.kind == "rate" else "")
+        if value < Decimal(self.minimum) or (top and value > Decimal(top)):
+            raise ValueError(f"{self.key}: out of range")
+        return raw
+
+
 @dataclass(frozen=True, slots=True)
 class Manifest:
     name: str
@@ -165,6 +213,7 @@ class Manifest:
     subscriptions: tuple[Subscription, ...] = ()
     provides: tuple[Provider, ...] = ()
     attachables: tuple[Attachable, ...] = ()
+    settings: tuple[Setting, ...] = ()
     router: str = ""  # "package.module:router" (FastAPI APIRouter), mounted when enabled
     package: str = field(default="", compare=False)
 
@@ -219,6 +268,13 @@ class Manifest:
             for perm in (a.read, a.write):
                 if perm not in declared:
                     raise ManifestError(f"{self.name}: {a.kind} needs permission {perm!r}")
+        for s in self.settings:
+            if not PERMISSION_RE.match(s.key) or s.kind not in SETTING_KINDS:
+                raise ManifestError(f"{self.name}: invalid setting {s.key!r}")
+            try:
+                s.canonical(s.default)
+            except ValueError as error:
+                raise ManifestError(f"{self.name}: default of {error}") from None
 
 
 def resolve(target: str) -> Any:
@@ -242,6 +298,9 @@ class Registry:
         for d in manifest.document_types:
             if d.code in taken_codes or d.prefix in taken_prefixes:
                 raise ManifestError(f"document type {d.code!r}/{d.prefix!r} already registered")
+        taken_keys = {s.key for m in self._modules.values() for s in m.settings}
+        if clash := taken_keys & {s.key for s in manifest.settings}:
+            raise ManifestError(f"settings {sorted(clash)} already registered")
         self._modules[manifest.name] = manifest
 
     def discover(self, package: str = "buildowl.modules") -> list[str]:
@@ -332,6 +391,10 @@ class Registry:
     def attachable(self, kind: str, enabled: Iterable[str] | None = None) -> Attachable | None:
         return next((a for m in self._enabled(enabled) for a in m.attachables if a.kind == kind),
                     None)  # fmt: skip
+
+    def settings(self, enabled: Iterable[str] | None = None) -> list[tuple[str, Setting]]:
+        """(module name, setting) of the enabled modules."""
+        return [(m.name, s) for m in self._enabled(enabled) for s in m.settings]
 
     def providers(self, name: str, enabled: Iterable[str] | None = None) -> list[Provider]:
         return [p for m in self._enabled(enabled) for p in m.provides if p.name == name]

@@ -54,7 +54,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-fg-muted hover:bg-muted"
+        className="flex h-9 w-full min-w-0 max-w-md items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-fg-muted hover:bg-muted"
       >
         <Search className="size-4" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-left">{t("shell.search")}</span>

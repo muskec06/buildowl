@@ -181,6 +181,8 @@ STEPS = (
     Step("post", "/files", {"document_id": "$contract_doc"}, {"attachment": "id"}, file=True),
     Step("put", "/views", {"list_key": "contract.contracts", "name": "Örnek", "state": {}},
          {"view": "id"}),
+    Step("post", "/cost-codes", {"code": "ORN", "name": "Örnek tür", "parent_id": "$code"},
+         {"cost_code": "id"}),
     Step("post", "/admin/users",
          {"email": "$user_email", "display_name": "Örnek Kişi", "password": "uzun-ve-guclu-parola",
           "project_roles": [{"project_id": "$project", "role": "site"}]}, {"user": "id"}),
@@ -201,6 +203,7 @@ PATH_IDS = {
     ("", "contact_id"): "contact",
     ("", "contract_id"): "contract",
     ("", "dependency_id"): "dependency",
+    ("", "cost_code_id"): "cost_code",
     ("", "document_id"): "contract_doc",
     ("", "evaluation_id"): "evaluation",
     ("", "expense_id"): "expense",
@@ -240,6 +243,8 @@ BODIES: dict[str, dict[str, Any]] = {
 REFERENCES: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("patch", "/admin/users/{user_id}", {"project_roles": [{"project_id": "$project",
                                                             "role": "site"}]}),
+    ("put", "/admin/settings", {"key": "rate.vat", "value": "0.1", "project_id": "$project"}),
+    ("patch", "/cost-codes/{cost_code_id}", {"parent_id": "$code"}),
     ("patch", "/contract/contracts/{contract_id}", {"party_id": "$party"}),
     ("patch", "/contract/contracts/{contract_id}", {"unit_id": "$code"}),
     ("post", "/contract/contracts/{contract_id}/correct",
@@ -624,7 +629,7 @@ async def test_member_of_another_project_is_refused(owner: World) -> None:
                 n: fixed.get(n) or owner.ids[QUERY_IDS.get(n) or path_id("", n)] for n in required
             } | scope
             r = await owner.api.get(url(path, owner), params=params)
-            found = leaks(r, owner, str(params), (*shared, "org", "code"))
+            found = leaks(r, owner, str(params), (*shared, "org", "code", "cost_code"))
             if found or r.status_code >= 500 or (scope and AMOUNT[:7] in readable(r)):
                 problems.append(f"{path} {params}: {r.status_code} {found}")
     assert not problems, "\n".join(problems)

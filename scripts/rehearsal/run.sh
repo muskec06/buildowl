@@ -13,6 +13,7 @@ export REHEARSAL_DIR="${REHEARSAL_DIR:-$(mktemp -d)}"
 export CERTS="$REHEARSAL_DIR/certs"
 export E2E_EMAIL=e2e@example.com E2E_APPROVER=e2e-onay@example.com
 export E2E_PASSWORD="e2e-uzun-ve-guclu-parola" E2E_URL=https://buildowl.internal E2E_INSECURE_TLS=1
+export E2E_MAILPIT=http://127.0.0.1:8025
 OLD="$REHEARSAL_DIR/old" NEW="$REHEARSAL_DIR/new"
 mkdir -p "$CERTS" "$OLD" "$NEW"
 
@@ -147,7 +148,7 @@ subjects = {m["Subject"] for m in box["messages"]}
 to = {a["Address"] for m in box["messages"] for a in m["To"]}
 print(f"{box['total']} messages to {sorted(to)}: {sorted(subjects)[:4]}")
 assert box["total"] and all(s.startswith("BuildOwl: ") for s in subjects), "no notification mail"
-assert to == {"e2e@example.com", "e2e-onay@example.com"}, to
+assert to == {"e2e@example.com", "e2e-onay@example.com", "e2e-hesap@example.com"}, to
 PY
 
 step "backup and server checks"
