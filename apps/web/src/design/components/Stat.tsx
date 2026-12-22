@@ -36,7 +36,7 @@ export function Stat({
   return (
     <div className={cn("@container min-w-0 rounded-md bg-muted px-3 py-2.5", className)}>
       <dt className="truncate text-xs text-fg-muted">{label}</dt>
-      <dd className={cn("mt-1 text-sm font-semibold tabular-nums @[8.75rem]:text-base @[11rem]:text-lg", tone === "warning" ? "text-warning" : "text-fg")}>
+      <dd className={cn("mt-1 text-sm font-semibold tabular-nums @[10.5rem]:text-base @[13rem]:text-lg", tone === "warning" ? "text-warning" : "text-fg")}>
         {value}
       </dd>
       {meter !== undefined && (
