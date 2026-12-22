@@ -2958,6 +2958,8 @@ export interface components {
             project_id: string;
             /** Scheduled */
             scheduled: string | null;
+            /** Sources */
+            sources: components["schemas"]["CashSourceOut"][];
             /** Total */
             total: string | null;
         };
@@ -2974,6 +2976,21 @@ export interface components {
             paid: string | null;
             /** Scheduled */
             scheduled: string | null;
+            /** Sources */
+            sources: components["schemas"]["CashSourceOut"][];
+            /** Total */
+            total: string | null;
+        };
+        /**
+         * CashSourceOut
+         * @description Outflow by what it settles; `other` = not allocated to anything.
+         */
+        CashSourceOut: {
+            /** Paid */
+            paid: string | null;
+            /** Scheduled */
+            scheduled: string | null;
+            source: components["schemas"]["PaymentKind"];
             /** Total */
             total: string | null;
         };
@@ -3443,7 +3460,8 @@ export interface components {
         };
         /**
          * ComparedQuote
-         * @description `cheapest`: lowest net total among complete quotes.
+         * @description `cheapest`: lowest net total among complete quotes; `ordered`: a live order was made
+         *     from it, so it is no longer changed or deleted.
          */
         ComparedQuote: {
             /** Cheapest */
@@ -3454,6 +3472,8 @@ export interface components {
             gross: string | null;
             /** Net */
             net: string | null;
+            /** Ordered */
+            ordered: boolean;
             /**
              * Party Id
              * Format: uuid
@@ -5327,6 +5347,11 @@ export interface components {
             document: components["schemas"]["DocumentOut"];
             payment: components["schemas"]["PaymentOut"];
         };
+        /**
+         * PaymentKind
+         * @enum {string}
+         */
+        PaymentKind: "advance" | "claim" | "barter" | "other" | "purchase_order" | "expense" | "retention";
         /**
          * PaymentMethod
          * @enum {string}

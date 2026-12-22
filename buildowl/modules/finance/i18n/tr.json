@@ -20,5 +20,11 @@
   "cheque.status.endorsed": "Ciro edildi",
   "cheque.status.paid": "Ödendi",
   "cheque.status.returned": "İade edildi",
-  "cheque.status.bounced": "Karşılıksız"
+  "cheque.status.bounced": "Karşılıksız",
+  "finance.cashflow.source.claim": "Hakediş",
+  "finance.cashflow.source.advance": "Avans",
+  "finance.cashflow.source.retention": "Teminat iadesi",
+  "finance.cashflow.source.purchase_order": "Sipariş",
+  "finance.cashflow.source.expense": "Gider",
+  "finance.cashflow.source.other": "Dağıtılmamış"
 }

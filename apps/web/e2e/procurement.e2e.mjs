@@ -91,6 +91,14 @@ try {
   check(await page.getByText("En uygun teklif").isVisible(), "incomplete quote marked; complete one is the best");
   check((await page.getByText("En düşük").count()) === 2, "lowest price marked per line");
 
+  await page.getByRole("button", { name: "Teklifi düzenle — Örnek Tedarikçi E2E" }).click();
+  const price = page.getByLabel("Birim fiyat (KDV hariç) — Çimento");
+  check((await price.inputValue()).startsWith("2.400"), "the edit form opens with the quoted price");
+  await price.fill("2.450");
+  await page.getByRole("button", { name: "Teklifi kaydet" }).click();
+  await page.getByText("24.500,00 ₺").first().waitFor();
+  check(true, "a quote's price is corrected in place");
+
   await page.getByRole("button", { name: "Siparişe dönüştür — Örnek Taşeron E2E" }).click();
   await page.getByText(/^Satın alma siparişi — Örnek Taşeron E2E/).waitFor();
   check(await page.getByText("31.200,00 ₺").first().isVisible(), "order copies the quote (31.200,00 ₺ incl. VAT)");

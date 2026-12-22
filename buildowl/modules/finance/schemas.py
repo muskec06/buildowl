@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-from buildowl.calc import ChequeDirection, ChequeStatus, PaymentMethod
+from buildowl.calc import ChequeDirection, ChequeStatus, PaymentKind, PaymentMethod
 from buildowl.core.listing import ListView
 from buildowl.core.permissions import AMOUNT
 
@@ -228,12 +228,22 @@ class CashFlowQuery(BaseModel):
     date_to: date | None = None
 
 
+class CashSourceOut(BaseModel):
+    """Outflow by what it settles; `other` = not allocated to anything."""
+
+    source: PaymentKind
+    paid: AmountOut
+    scheduled: AmountOut
+    total: AmountOut
+
+
 class CashMonthOut(BaseModel):
     month: date  # last day of the month
     paid: AmountOut
     scheduled: AmountOut
     total: AmountOut
     cumulative: AmountOut
+    sources: list[CashSourceOut]
 
 
 class CashFlowOut(BaseModel):
@@ -244,3 +254,4 @@ class CashFlowOut(BaseModel):
     scheduled: AmountOut
     total: AmountOut
     open_debt: AmountOut
+    sources: list[CashSourceOut]

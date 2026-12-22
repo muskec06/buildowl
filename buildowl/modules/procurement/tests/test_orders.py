@@ -73,6 +73,8 @@ async def test_order_from_quote_and_deliveries(
     assert back.json()["lines"][0]["exceeds_request"] is False
     locked_quote = await api.patch(f"{URL}/quotes/{quote['id']}", json={"note": "x"})
     assert locked_quote.json()["detail"]["code"] == "quote_ordered"
+    compared = await api.get(f"{URL}/requests/{quote['request_id']}/comparison")
+    assert [q["ordered"] for q in compared.json()["quotes"]] == [True]
     replace = await api.patch(f"{URL}/orders/{order['id']}", json={"lines": []})
     assert replace.status_code == 422
 

@@ -20,5 +20,11 @@
   "cheque.status.endorsed": "Endorsed",
   "cheque.status.paid": "Paid",
   "cheque.status.returned": "Returned",
-  "cheque.status.bounced": "Bounced"
+  "cheque.status.bounced": "Bounced",
+  "finance.cashflow.source.claim": "Claims",
+  "finance.cashflow.source.advance": "Advances",
+  "finance.cashflow.source.retention": "Retention releases",
+  "finance.cashflow.source.purchase_order": "Purchase orders",
+  "finance.cashflow.source.expense": "Expenses",
+  "finance.cashflow.source.other": "Not allocated"
 }

@@ -179,7 +179,8 @@ class QuoteDetailOut(BaseModel):
 
 
 class ComparedQuote(BaseModel):
-    """`cheapest`: lowest net total among complete quotes."""
+    """`cheapest`: lowest net total among complete quotes; `ordered`: a live order was made
+    from it, so it is no longer changed or deleted."""
 
     quote_id: uuid.UUID
     party_id: uuid.UUID
@@ -189,6 +190,7 @@ class ComparedQuote(BaseModel):
     gross: AmountOut
     complete: bool
     cheapest: bool
+    ordered: bool
 
 
 class Offer(BaseModel):

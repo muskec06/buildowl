@@ -7,6 +7,11 @@ export const DOC_STATUSES: DocStatus[] = ["draft", "pending", "approved", "cance
 /** VAT rates offered on quotes (ratio strings as the API takes them). */
 export const VAT_RATES = ["0.20", "0.10", "0.01", "0"] as const;
 
+/** The offered rate equal to an API rate ("0.2000" -> "0.20"); any other rate as it is. */
+export function vatOption(rate: string): string {
+  return VAT_RATES.find((r) => Number(r) === Number(rate)) ?? rate;
+}
+
 /** Decimals actually used by a Decimal string ("2.500" -> 1, "10" -> 0). */
 function usedPlaces(value: string): number {
   const frac = value.split(".")[1] ?? "";

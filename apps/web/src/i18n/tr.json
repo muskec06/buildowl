@@ -1337,5 +1337,15 @@
   "print.role.payee": "Ödeme yapılan",
   "print.role.seller": "Satıcı",
   "print.amount": "Tutar",
-  "print.vat": "KDV tutarı"
+  "print.vat": "KDV tutarı",
+  "finance.cashflow.source.claim": "Hakediş",
+  "finance.cashflow.source.advance": "Avans",
+  "finance.cashflow.source.retention": "Teminat iadesi",
+  "finance.cashflow.source.purchase_order": "Sipariş",
+  "finance.cashflow.source.expense": "Gider",
+  "finance.cashflow.source.other": "Dağıtılmamış",
+  "finance.cashflow.source": "Neye ödendi",
+  "quote.edit": "Teklifi düzenle",
+  "quote.ordered": "Sipariş verildi",
+  "quote.vat_all": "KDV (tüm kalemler)"
 }

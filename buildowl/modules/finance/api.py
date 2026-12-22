@@ -13,7 +13,14 @@ from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.calc import ChequeDirection, ChequeStatus, PaymentMethod, allocated_total, unallocated
+from buildowl.calc import (
+    CashSource,
+    ChequeDirection,
+    ChequeStatus,
+    PaymentMethod,
+    allocated_total,
+    unallocated,
+)
 from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
@@ -36,6 +43,7 @@ from buildowl.modules.finance.schemas import (
     CashFlowOut,
     CashFlowQuery,
     CashMonthOut,
+    CashSourceOut,
     ChequeCreate,
     ChequeEventOut,
     ChequeFilter,
@@ -265,13 +273,21 @@ async def cash_flow(
     flow = await cashflow.project_cash_flow(
         session, ctx, query.project_id, query.date_from, query.date_to
     )
+    amounts = ctx.can(AMOUNTS_READ, query.project_id)
+
+    def sources(rows: list[CashSource]) -> list[CashSourceOut]:
+        out = [CashSourceOut.model_validate(x, from_attributes=True) for x in rows]
+        return out if amounts else [mask_amounts(x, ctx, query.project_id) for x in out]
+
     out = CashFlowOut(
         project_id=query.project_id, opening=flow.opening, paid=flow.paid,
         scheduled=flow.scheduled, total=flow.total, open_debt=flow.open_debt,
+        sources=sources(flow.sources),
         months=[CashMonthOut(month=m.month, paid=m.paid, scheduled=m.scheduled, total=m.total,
-                             cumulative=m.cumulative) for m in flow.months],
+                             cumulative=m.cumulative, sources=sources(m.sources))
+                for m in flow.months],
     )  # fmt: skip
-    if not ctx.can(AMOUNTS_READ, query.project_id):
+    if not amounts:
         out = mask_amounts(out, ctx, query.project_id).model_copy(
             update={"months": [mask_amounts(m, ctx, query.project_id) for m in out.months]}
         )

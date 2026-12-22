@@ -455,6 +455,7 @@ class Comparison:
     quotes: list[PricedQuote]
     cheapest_quotes: frozenset[uuid.UUID]  # lowest net total among complete quotes
     cheapest_offers: dict[uuid.UUID, frozenset[uuid.UUID]]  # request line -> quote ids
+    ordered: frozenset[uuid.UUID]  # quotes with a live order: no longer changed
 
 
 async def compare(session: AsyncSession, ctx: ServiceContext, request_id: uuid.UUID) -> Comparison:
@@ -469,7 +470,15 @@ async def compare(session: AsyncSession, ctx: ServiceContext, request_id: uuid.U
             for p in quotes
         }
         offers[line.id] = cheapest(prices)
-    return Comparison(lines, quotes, best_total, offers)
+    ordered = await session.scalars(
+        select(Order.quote_id)
+        .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+        .where(
+            Order.quote_id.in_([p.quote.id for p in quotes]),
+            Document.status != documents.Status.CANCELLED,
+        )
+    )
+    return Comparison(lines, quotes, best_total, offers, frozenset(i for i in ordered if i))
 
 
 # --- orders ------------------------------------------------------------------------------

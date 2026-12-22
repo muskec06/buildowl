@@ -72,13 +72,19 @@ async def test_cash_flow_from_payments_and_cheques(
     assert flow.total == D("97000.00")
     assert flow.open_debt == D("13552.00")  # payable 103 552 - 90 000 allocated
 
+    assert [(x.source, x.paid, x.scheduled) for x in flow.sources] == [
+        ("claim", D("60000.00"), D("30000.00")),  # the cheque follows its payment's allocation
+        ("other", D("7000.00"), D(0)),
+    ]
+
     window = await cashflow.project_cash_flow(
         session, ctx, env["project"].id, date(2026, 12, 1), date(2026, 12, 31)
     )
     assert (window.opening, window.total) == (D("60000.00"), D("7000.00"))
     book = openpyxl.load_workbook(BytesIO(cashflow.to_xlsx(flow, amounts=True)))
     rows = [[c.value for c in r] for r in book.active.iter_rows(min_row=4)]  # type: ignore[union-attr]
-    assert rows[0][1:] == [60000, 0, 60000, 60000] and rows[-1][-1] == 13552
+    assert rows[0][1:] == [60000, 0, 60000, 60000, 60000, 0, 0, 0, 0, 0]
+    assert rows[-1][4] == 13552
     masked = openpyxl.load_workbook(BytesIO(cashflow.to_xlsx(flow, amounts=False)))
     assert all(
         v is None for v in [c.value for c in next(iter(masked.active.iter_rows(min_row=4)))][1:]

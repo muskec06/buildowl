@@ -63,6 +63,7 @@ function serve() {
       if (url.pathname === "/api/v1/finance/cash-flow")
         return json({
           project_id: "p1", opening: "0.00", paid: "1000.00", scheduled: "250.00", total: "1250.00", open_debt: "3000.00",
+          sources: [{ source: "purchase_order", paid: "900.00", scheduled: "250.00", total: "1150.00" }, { source: "other", paid: "100.00", scheduled: "0.00", total: "100.00" }],
           months: [{ month: "2026-12-31", paid: "1000.00", scheduled: "250.00", total: "1250.00", cumulative: "1250.00" }],
         });
       return json([]);
@@ -165,6 +166,8 @@ describe("cash flow widget", () => {
       ),
     );
     expect(await screen.findByText("3.000,00 ₺")).toBeTruthy();
+    const order = screen.getByRole("cell", { name: "Sipariş" }).closest("tr")!;
+    expect(within(order).getByText("1.150,00 ₺")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Excel/ }).getAttribute("href")).toBe("/api/v1/finance/cash-flow.xlsx?project_id=p1");
   });
 });

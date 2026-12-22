@@ -29,7 +29,7 @@ const LINES = [
   { id: "l2", position: 2, description: "Kum", quantity: "2.500", unit: "m3", cost_code_id: "c1", work_item_id: null },
 ];
 const quote = (id: string, party: string, net: string, cheapest: boolean, complete = true) => ({
-  quote_id: id, party_id: party, quote_date: "2026-12-12", valid_until: null, net, gross: net, complete, cheapest,
+  quote_id: id, party_id: party, quote_date: "2026-12-12", valid_until: null, net, gross: net, complete, cheapest, ordered: id === "q2",
 });
 const COMPARISON = {
   request_id: "r1",
@@ -79,6 +79,14 @@ function serve(status = "approved") {
       if (url.pathname === "/api/v1/procurement/requests/r1/comparison") return json(COMPARISON);
       if (url.pathname === "/api/v1/procurement/orders" && request.method === "POST")
         return json({ order: { id: "o9" }, document: document("draft", "procurement.order"), lines: [] }, 201);
+      if (url.pathname === "/api/v1/procurement/quotes/q1")
+        return json({
+          quote: { ...quote("q1", "f1", "26000.25", true), id: "q1", request_id: "r1", project_id: "p1", reference: "T-1", note: "nakliye dahil", vat: "0.00", changed_at: "2026-12-12T09:00:00Z" },
+          lines: [
+            { request_line_id: "l1", unit_price: "2500.0000", vat_rate: "0.2000" },
+            { request_line_id: "l2", unit_price: "400.1000", vat_rate: "0.1000" },
+          ],
+        });
       if (url.pathname === "/api/v1/procurement/quotes" && request.method === "POST") return json({}, 201);
       if (url.pathname === "/api/v1/procurement/orders" && request.method === "GET")
         return json({ items: [ORDER], next_cursor: null });
@@ -177,6 +185,22 @@ describe("request detail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Siparişe dönüştür — Örnek Tedarikçi A" }));
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/procurement/orders")).toBe(true));
     expect(calls.find((c) => c.path === "/api/v1/procurement/orders")!.body).toMatchObject({ quote_id: "q1" });
+  });
+
+  it("changes a quote with its own prices and VAT rates, but not an ordered one", async () => {
+    const calls = serve();
+    renderAt("/procurement/requests/r1");
+    fireEvent.click(await screen.findByRole("button", { name: "Teklifi düzenle — Örnek Tedarikçi A" }));
+    const price = await screen.findByLabelText("Birim fiyat (KDV hariç) — Çimento");
+    expect(screen.getByLabelText("KDV — Kum").textContent).toContain("%10");
+    expect(screen.queryByRole("button", { name: "Teklifi düzenle — Örnek Tedarikçi B" })).toBeNull();
+    fireEvent.change(price, { target: { value: "2.450,5" } });
+    fireEvent.blur(price);
+    fireEvent.click(screen.getByRole("button", { name: "Teklifi kaydet" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    const body = calls.find((c) => c.method === "PATCH")!.body as { note: string; lines: { unit_price: string; vat_rate: string }[] };
+    expect(body.note).toBe("nakliye dahil");
+    expect(body.lines.map((l) => [Number(l.unit_price), l.vat_rate])).toEqual([[2450.5, "0.20"], [400.1, "0.10"]]);
   });
 
   it("asks for a price before saving a quote", async () => {

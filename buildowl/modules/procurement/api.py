@@ -244,6 +244,7 @@ async def comparison(request_id: uuid.UUID, session: SessionDep, ctx: ContextDep
                 gross=p.total.gross,
                 complete=p.complete,
                 cheapest=p.quote.id in result.cheapest_quotes,
+                ordered=p.quote.id in result.ordered,
             )
         )
         for p in result.quotes

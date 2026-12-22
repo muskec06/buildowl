@@ -4,6 +4,7 @@
   issued: then the cheque is the item (money leaves on the cheque's due date).
 - A cheque we issued is an item on its due date: paid once its status is paid, scheduled
   while still out; returned and bounced cheques never took money out.
+- Each item is split by what its payment settles (allocations); the rest is `other`.
 - Open debt: approved claims (from the claims owner, provider `finance.claim_payables`)
   minus approved payment allocations to them.
 """
@@ -11,6 +12,7 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
@@ -18,14 +20,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import (
+    SOURCES,
     CashFlow,
     CashItem,
     CashKind,
+    CashSource,
     ChequeDirection,
     ChequeStatus,
     PaymentKind,
     allocated_total,
     cash_flow,
+    split_item,
 )
 from buildowl.core import documents
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
@@ -34,7 +39,7 @@ from buildowl.core.models import Document, Project
 from buildowl.core.providers import gather
 from buildowl.core.xlsx import Column, Row, write_table
 from buildowl.modules.finance.models import Allocation, Cheque, Payment
-from buildowl.modules.finance.service import PAYMENT_DOC, READ
+from buildowl.modules.finance.service import PAYMENT_DOC, READ, live_allocations
 
 PAYABLES = "finance.claim_payables"
 
@@ -63,14 +68,24 @@ async def cash_items(
         )
     )
     by_cheque = {c.payment_id for c in ours if c.payment_id is not None}
+    settles: defaultdict[uuid.UUID | None, list[tuple[PaymentKind, Decimal]]] = defaultdict(list)
+    for a in await session.scalars(
+        live_allocations(Payment.org_id == ctx.org_id, Payment.project_id == project_id).order_by(
+            Allocation.created_at, Allocation.id
+        )
+    ):
+        settles[a.payment_id].append((PaymentKind(a.kind), a.amount))
     items = [
-        CashItem(on, amount, CashKind.PAID) for pid, on, amount in payments if pid not in by_cheque
+        item
+        for pid, on, amount in payments
+        if pid not in by_cheque
+        for item in split_item(on, amount, CashKind.PAID, settles[pid])
     ]
     for c in ours:
         if c.status in (ChequeStatus.RETURNED, ChequeStatus.BOUNCED):
             continue
         kind = CashKind.PAID if c.status == ChequeStatus.PAID else CashKind.SCHEDULED
-        items.append(CashItem(c.due_date, c.amount, kind))
+        items += split_item(c.due_date, c.amount, kind, settles[c.payment_id])
     return items
 
 
@@ -114,24 +129,29 @@ COLUMNS = (
     Column("scheduled", "finance.cashflow.scheduled", "money"),
     Column("total", "finance.cashflow.total", "money"),
     Column("cumulative", "finance.cashflow.cumulative", "money"),
+    *(Column(s.value, f"finance.cashflow.source.{s.value}", "money") for s in SOURCES),
 )
 
 
 def to_xlsx(flow: CashFlow, *, amounts: bool, locale: str = "tr") -> bytes:
-    """Month rows, then the opening balance and the open claim debt; money left empty
-    without core.amounts.read."""
+    """Month rows (total, then the same total by what it settles), then the opening
+    balance and the open claim debt; money left empty without core.amounts.read."""
     cols = [Column(c.key, translate(c.header, locale), c.kind) for c in COLUMNS]
 
     def m(value: Decimal) -> Decimal | None:
         return value if amounts else None
 
+    def split(sources: list[CashSource]) -> Row:
+        found = {x.source.value: x.total for x in sources}
+        return {s.value: m(found.get(s.value, Decimal(0))) for s in SOURCES}
+
     rows: list[Row] = [
         {"month": x.month, "paid": m(x.paid), "scheduled": m(x.scheduled), "total": m(x.total),
-         "cumulative": m(x.cumulative)}
+         "cumulative": m(x.cumulative), **split(x.sources)}
         for x in flow.months
     ]  # fmt: skip
     rows.append({"month": None, "paid": m(flow.paid), "scheduled": m(flow.scheduled),
-                 "total": m(flow.total), "cumulative": None})  # fmt: skip
+                 "total": m(flow.total), "cumulative": None, **split(flow.sources)})  # fmt: skip
     rows.append(
         {"month": translate("finance.cashflow.opening", locale), "cumulative": m(flow.opening)}
     )

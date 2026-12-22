@@ -1337,5 +1337,15 @@
   "print.role.payee": "Paid to",
   "print.role.seller": "Seller",
   "print.amount": "Amount",
-  "print.vat": "VAT amount"
+  "print.vat": "VAT amount",
+  "finance.cashflow.source.claim": "Claims",
+  "finance.cashflow.source.advance": "Advances",
+  "finance.cashflow.source.retention": "Retention releases",
+  "finance.cashflow.source.purchase_order": "Purchase orders",
+  "finance.cashflow.source.expense": "Expenses",
+  "finance.cashflow.source.other": "Not allocated",
+  "finance.cashflow.source": "Paid for",
+  "quote.edit": "Edit quote",
+  "quote.ordered": "Ordered",
+  "quote.vat_all": "VAT (all lines)"
 }
