@@ -1,6 +1,6 @@
 # Faz 20 — devir notu arşivi
 
-### 03-guvenlik-erisilebilirlik — tamam (HASH)
+### 03-guvenlik-erisilebilirlik — tamam (7a7bf18)
 - Ne var: `core/auth/secretbox.py` (`seal`, `unseal`), `totp.verify_stored`, göç 0031 (eski sırlar şifrelenir, geri alınabilir); `core/antivirus.py` (`scan`, `available`), sistem durumu `scanner_down`, compose profili `clamav`; `volume.screens.mjs` içinde axe (giriş + bütün ekranlar, masaüstü açık, telefon koyu tema)
 - Sonraki adımın kullanacağı: saklanacak yeni sırlar için `secretbox.seal(sır, amaç)`
 - Çalıştır: bash scripts/screens.sh   (önce scripts/volume.py)
