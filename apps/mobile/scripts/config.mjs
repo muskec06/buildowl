@@ -24,12 +24,25 @@ export function serverUrl(raw) {
   return url.origin;
 }
 
+/** Host of the company's sign-in page: without it the app would open that page in the browser,
+ * and the session would stay there. Only these hosts may be shown inside the app. */
+export function ssoHosts(raw) {
+  const hosts = (raw ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  for (const host of hosts) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+      throw new Error(`BUILDOWL_MOBILE_SSO_HOSTS: exact host names only, not ${host}`);
+    }
+  }
+  return hosts;
+}
+
 export function mobileConfig(env) {
   const origin = serverUrl(env.BUILDOWL_MOBILE_SERVER_URL);
   const appId = (env.BUILDOWL_MOBILE_APP_ID ?? "").trim() || DEFAULT_APP_ID;
   if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(appId)) {
     throw new Error(`BUILDOWL_MOBILE_APP_ID is not a reverse-domain id: ${appId}`);
   }
+  const allowNavigation = ssoHosts(env.BUILDOWL_MOBILE_SSO_HOSTS);
   return {
     appId,
     appName: (env.BUILDOWL_MOBILE_APP_NAME ?? "").trim() || "BuildOwl",
@@ -38,6 +51,7 @@ export function mobileConfig(env) {
       url: origin,
       cleartext: origin.startsWith("http:"), // development only (localhost)
       errorPath: "offline.html",
+      ...(allowNavigation.length ? { allowNavigation } : {}),
     },
     android: { allowMixedContent: false },
     plugins: {

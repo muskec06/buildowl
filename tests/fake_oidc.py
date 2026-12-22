@@ -112,8 +112,8 @@ class FakeProvider:
 # --- e2e: a tiny HTTP server ---------------------------------------------------------------
 
 
-def serve(port: int, email: str) -> None:
-    provider = FakeProvider(issuer=f"http://127.0.0.1:{port}", email=email)
+def serve(host: str, port: int, email: str) -> None:
+    provider = FakeProvider(issuer=f"http://{host}:{port}", email=email)
 
     class Handler(BaseHTTPRequestHandler):
         def _json(self, code: int, body: dict[str, Any]) -> None:
@@ -152,12 +152,13 @@ def serve(port: int, email: str) -> None:
         def log_message(self, format: str, *args: Any) -> None:
             pass
 
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8099)
     parser.add_argument("--email", default="kullanici@example.com")
     args = parser.parse_args()
-    serve(args.port, args.email)
+    serve(args.host, args.port, args.email)

@@ -33,7 +33,7 @@ from buildowl.core.models import (
     UserRole,
 )
 from buildowl.core.permissions import SYSTEM_READ
-from buildowl.core.storage import ObjectStore
+from buildowl.core.storage import ObjectNotFound, ObjectStore
 
 OPS_ALERT = "ops.alert"  # = notifications.OPS_ALERT
 ERROR_WINDOW = timedelta(hours=24)
@@ -165,7 +165,9 @@ def _disks() -> dict[str, Path]:
 async def collect(session: AsyncSession, store: ObjectStore, now: datetime | None = None) -> Facts:
     moment = now or utcnow()
     try:
-        await store.exists("ops-probe")
+        await store.get("ops-probe")  # a read tells a missing bucket from a missing object
+        storage_ok = True
+    except ObjectNotFound:
         storage_ok = True
     except Exception:  # any backend failure means "down"
         storage_ok = False

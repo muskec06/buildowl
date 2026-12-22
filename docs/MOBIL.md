@@ -20,6 +20,7 @@ belgedeki mağaza/firma içi uygulama ile. İkisi de aynı web kodunu çalışt�
 | `BUILDOWL_MOBILE_SERVER_URL` | Firma sunucusunun kök adresi, yalnız https (zorunlu) |
 | `BUILDOWL_MOBILE_APP_ID` | Mağaza kimliği, ters alan adı (varsayılan `app.buildowl.mobile`) |
 | `BUILDOWL_MOBILE_APP_NAME` | Simge altındaki ad (varsayılan `BuildOwl`) |
+| `BUILDOWL_MOBILE_SSO_HOSTS` | Tek oturum açma varsa kimlik sağlayıcının alan adı, birden çoksa virgülle (örn. `login.microsoftonline.com`); boşsa giriş sayfası telefonun tarayıcısında açılır ve uygulamada oturum açılmaz |
 
 Her firma için ayrı paket üretilir (firma kendi sunucusunu kullandığı için).
 

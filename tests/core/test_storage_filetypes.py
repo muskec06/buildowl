@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import boto3
 import pytest
@@ -12,7 +13,14 @@ from moto import mock_aws
 from PIL import Image
 
 from buildowl.core.filetypes import UnsupportedFile, process_image, sniff
-from buildowl.core.storage import LocalDiskStore, MemoryStore, ObjectNotFound, ObjectStore, S3Store
+from buildowl.core.storage import (
+    LocalDiskStore,
+    MemoryStore,
+    ObjectNotFound,
+    ObjectStore,
+    S3Store,
+    make_store,
+)
 
 
 def jpeg_with_exif(orientation: int = 1, gps: bool = True, offset: str | None = None) -> bytes:
@@ -61,6 +69,42 @@ async def test_store_contract(kind: str, tmp_path: Path, s3: S3Store) -> None:
         await store.get("org/ab/abc")
     with pytest.raises(ValueError):
         await store.put("../escape", b"x", "text/plain")
+
+
+async def test_configured_s3_store_signs_links_with_the_current_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key, value in {
+        "BUILDOWL_STORAGE": "s3", "BUILDOWL_S3_BUCKET": "bo", "BUILDOWL_S3_REGION": "us-east-1",
+        "BUILDOWL_S3_ENDPOINT": "https://depo.example.com", "AWS_ACCESS_KEY_ID": "ornek",
+        "AWS_SECRET_ACCESS_KEY": "ornek",
+    }.items():  # fmt: skip
+        monkeypatch.setenv(key, value)
+    url = await make_store().url("org/ab/abc", "rapor.pdf")
+    assert url and url.startswith("https://depo.example.com/bo/org/ab/abc?")
+    assert "X-Amz-Signature=" in url and "AWSAccessKeyId" not in url
+
+
+async def test_refused_s3_credentials_are_not_a_missing_file(
+    s3: S3Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(**_: Any) -> None:
+        raise s3.client.exceptions.ClientError(
+            {"Error": {"Code": "403"}, "ResponseMetadata": {"HTTPStatusCode": 403}},  # pyright: ignore[reportArgumentType]
+            "HeadObject",
+        )
+
+    monkeypatch.setattr(s3.client, "head_object", refuse)
+    with pytest.raises(s3.client.exceptions.ClientError):
+        await s3.exists("org/ab/abc")
+
+
+async def test_missing_bucket_is_not_a_missing_file(s3: S3Store) -> None:
+    # the read of the server check (ops): "no such object" is healthy, "no such bucket" is not
+    with pytest.raises(ObjectNotFound):
+        await s3.get("ops-probe")
+    with pytest.raises(s3.client.exceptions.ClientError):
+        await S3Store("yok", s3.client).get("ops-probe")
 
 
 def test_sniff() -> None:

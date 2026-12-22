@@ -36,6 +36,16 @@ test("config loads the server, falls back to the local offline page", () => {
     BUILDOWL_MOBILE_APP_ID: "BuildOwl" }), /reverse-domain/);
 });
 
+test("only the named sign-in hosts open inside the app", () => {
+  const env = { BUILDOWL_MOBILE_SERVER_URL: "https://santiye.example.com" };
+  assert.equal("allowNavigation" in mobileConfig(env).server, false);
+  const config = mobileConfig({ ...env, BUILDOWL_MOBILE_SSO_HOSTS: "Kimlik.example.com, giris.example.com" });
+  assert.deepEqual(config.server.allowNavigation, ["kimlik.example.com", "giris.example.com"]);
+  for (const bad of ["*.example.com", "*", "https://kimlik.example.com", "localhost"]) {
+    assert.throws(() => mobileConfig({ ...env, BUILDOWL_MOBILE_SSO_HOSTS: bad }), /exact host/);
+  }
+});
+
 test("offline page speaks both languages from the web catalogs and retries the server", () => {
   const strings = texts(CATALOGS);
   assert.ok(strings.tr.title && strings.en.title && strings.tr.title !== strings.en.title);

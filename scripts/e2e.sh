@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end smoke test of the web shell against a real API and a throwaway database.
-# Usage: bash scripts/e2e.sh   (run scripts/setup.sh first in a fresh container)
+# Usage: bash scripts/e2e.sh [test.mjs ...]   (run scripts/setup.sh first in a fresh container)
+# E2E_OIDC_HOST: address of the fake identity provider (the Android test needs one that is not
+# the web address, as in a real company).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,6 +12,7 @@ export BUILDOWL_COOKIE_SECURE=0
 export E2E_EMAIL=e2e@example.com
 export E2E_PASSWORD="e2e-uzun-ve-guclu-parola"
 export E2E_APPROVER=e2e-onay@example.com
+OIDC_HOST="${E2E_OIDC_HOST:-127.0.0.1}"
 LOG="${TMPDIR:-/tmp}/buildowl-e2e"
 mkdir -p "$LOG"
 
@@ -32,9 +35,9 @@ pids=()
 cleanup() { for p in "${pids[@]}"; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 # Single sign-on against a local fake identity provider (tests/fake_oidc.py; no network).
-uv run python -m tests.fake_oidc --port 8099 --email "$E2E_EMAIL" >"$LOG/oidc.log" 2>&1 &
+uv run python -m tests.fake_oidc --host "$OIDC_HOST" --port 8099 --email "$E2E_EMAIL" >"$LOG/oidc.log" 2>&1 &
 pids+=($!)
-BUILDOWL_OIDC_ISSUER=http://127.0.0.1:8099 BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
+BUILDOWL_OIDC_ISSUER="http://$OIDC_HOST:8099" BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
   BUILDOWL_OIDC_CLIENT_SECRET=fake-client-secret BUILDOWL_OIDC_LABEL="Örnek Kimlik" \
   BUILDOWL_PUBLIC_URL=http://127.0.0.1:4173 BUILDOWL_ASSISTANT_PROVIDER=fake \
   uv run buildowl api >"$LOG/api.log" 2>&1 &
@@ -43,7 +46,7 @@ pids+=($!)
 pids+=($!)
 
 for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/ \
-  http://127.0.0.1:8099/.well-known/openid-configuration; do
+  "http://$OIDC_HOST:8099/.well-known/openid-configuration"; do
   up=0
   for _ in $(seq 60); do curl -fs -o /dev/null "$url" && up=1 && break; sleep 0.5; done
   if [ "$up" = 0 ]; then
@@ -56,7 +59,8 @@ done
 curl -fsI http://127.0.0.1:4173/ | grep -qi '^content-security-policy:' \
   || { echo "the web server sends no Content-Security-Policy" >&2; exit 1; }
 
-for test in apps/web/e2e/*.e2e.mjs; do
+[ $# -gt 0 ] || set -- apps/web/e2e/*.e2e.mjs
+for test in "$@"; do
   echo "# $test"
   E2E_URL=http://127.0.0.1:4173 node --import ./apps/web/e2e/csp-guard.mjs "$test"
 done

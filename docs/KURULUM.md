@@ -42,6 +42,7 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
 Varsayılan depo sunucudaki `files` birimidir. S3 uyumlu depo için `deploy/.env`:
 `BUILDOWL_STORAGE=s3`, `BUILDOWL_S3_BUCKET` (önceden açılmış kova), `BUILDOWL_S3_ENDPOINT` (AWS
 dışındaki sağlayıcıda), `BUILDOWL_S3_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
+Anahtarın kovada okuma, yazma, silme ve listeleme (`s3:ListBucket`) yetkisi olmalı.
 Dosyalar tarayıcıya kısa süreli bağlantıyla doğrudan depodan gelir: adres kullanıcıların ağından
 da https ile açılabilmelidir.
 

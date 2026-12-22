@@ -123,8 +123,11 @@ class S3Store:
     async def exists(self, key: str) -> bool:
         try:
             await asyncio.to_thread(self.client.head_object, Bucket=self.bucket, Key=key)
-        except self.client.exceptions.ClientError:
-            return False
+        except self.client.exceptions.ClientError as exc:
+            # Only "not there" is an answer; refused credentials must not look like a lost file.
+            if exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+                return False
+            raise
         return True
 
     async def url(self, key: str, filename: str, expires: int = 300) -> str | None:
@@ -152,12 +155,15 @@ def make_store() -> ObjectStore:
         return LocalDiskStore(config.storage_path())
     if backend == "s3":
         import boto3
+        from botocore.config import Config
 
         settings = config.s3_settings()
         if not settings["bucket"]:
             raise RuntimeError("BUILDOWL_S3_BUCKET is required for BUILDOWL_STORAGE=s3")
         client: S3Client = boto3.client(  # pyright: ignore[reportUnknownMemberType]
-            "s3", endpoint_url=settings["endpoint_url"], region_name=settings["region"]
-        )
+            "s3", endpoint_url=settings["endpoint_url"], region_name=settings["region"],
+            # boto3 still signs links with the old version by default; current stores refuse it
+            config=Config(signature_version="s3v4"),
+        )  # fmt: skip
         return S3Store(settings["bucket"], client)
     raise RuntimeError(f"unknown BUILDOWL_STORAGE {backend!r}")

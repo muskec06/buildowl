@@ -30,9 +30,9 @@ try {
   const cookies = await context.cookies(base);
   check(cookies.length > 0 && cookies.every((c) => c.secure && c.httpOnly), "session cookies are Secure and HttpOnly");
 
-  const projects = await (await page.request.get(`${base}/api/v1/projects`)).json();
+  const { projects } = await (await page.request.get(`${base}/api/v1/shell`)).json();
   const files = [];
-  for (const project of projects.items ?? projects) {
+  for (const project of projects) {
     files.push(...(await (await page.request.get(`${base}/api/v1/files?project_id=${project.id}`)).json()));
   }
   check(files.length > 0, `${files.length} files listed`);

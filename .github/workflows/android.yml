@@ -1,0 +1,128 @@
+name: android
+
+# The mobile package on a real Android (emulator) and a signed release with a throwaway key
+# (faz-14/02). No store account, no permanent key.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/optimistic-bell-rsiivd]
+    paths:
+      - "apps/mobile/**"
+      - "deploy/Caddyfile"
+      - ".github/workflows/android.yml"
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      E2E_OIDC_HOST: 10.0.2.2  # the emulator's name for this machine, added to it below
+      BUILDOWL_MOBILE_SERVER_URL: http://127.0.0.1:4173
+      BUILDOWL_MOBILE_SSO_HOSTS: 10.0.2.2
+      BUILDOWL_APK: ${{ github.workspace }}/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: buildowl
+          POSTGRES_PASSWORD: buildowl
+          POSTGRES_DB: buildowl
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U buildowl" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            apps/web/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: uv sync --locked
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+      - run: pnpm install --frozen-lockfile && pnpm add:android && pnpm sync
+        working-directory: apps/mobile
+      - run: ./gradlew --no-daemon -q assembleDebug
+        working-directory: apps/mobile/android
+      - run: |
+          npm install -g playwright
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          sudo ip addr add 10.0.2.2/32 dev lo
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash scripts/e2e.sh apps/mobile/e2e/android.e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-failure
+          path: /tmp/buildowl-e2e/
+          if-no-files-found: ignore
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      BUILDOWL_MOBILE_SERVER_URL: https://santiye.example.com
+      BUILDOWL_MOBILE_BUILD: "7"
+      BUILDOWL_ANDROID_KEYSTORE: ${{ github.workspace }}/throwaway.jks
+      BUILDOWL_ANDROID_KEYSTORE_PASSWORD: gecici-parola
+      BUILDOWL_ANDROID_KEY_ALIAS: prova
+      BUILDOWL_ANDROID_KEY_PASSWORD: gecici-parola
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/mobile/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile
+      - run: >-
+          keytool -genkeypair -keystore "$BUILDOWL_ANDROID_KEYSTORE" -storepass "$BUILDOWL_ANDROID_KEYSTORE_PASSWORD"
+          -alias "$BUILDOWL_ANDROID_KEY_ALIAS" -keypass "$BUILDOWL_ANDROID_KEY_PASSWORD"
+          -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Prova"
+      - run: pnpm add:android
+      - run: BUILDOWL_ANDROID_RELEASE_TYPE=APK pnpm release:android
+      - run: pnpm release:android
+      - name: signature and version
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          find android/app/build/outputs -path '*release*' -type f \( -name '*.apk' -o -name '*.aab' \) -exec ls -l {} +
+          apk="$(find android/app/build/outputs/apk/release -name '*signed.apk' ! -name '*unsigned*')"
+          aab="$(find android/app/build/outputs/bundle/release -name '*signed.aab' ! -name '*unsigned*')"
+          "$tools/apksigner" verify --print-certs "$apk" | grep "CN=Prova"
+          jarsigner -verify "$aab" | grep -i "jar verified"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' ../../pyproject.toml | head -n 1)"
+          "$tools/aapt2" dump badging "$apk" | tee /dev/stderr | grep "^package:.*versionCode='[0-9]*07' versionName='$version'"
