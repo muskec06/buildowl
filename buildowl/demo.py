@@ -313,9 +313,7 @@ async def _contracts(demo: Demo) -> None:
             party_id=demo.party["musteri"],
             due_date=demo.today + timedelta(days=days), amount=D(amount)))  # fmt: skip
         if status is not None:
-            await cheques.move_cheque(
-                session, ctx, cheque.id, ChequeMove(status=status)
-            )
+            await cheques.move_cheque(session, ctx, cheque.id, ChequeMove(status=status))
 
 
 async def _purchasing(demo: Demo) -> None:
