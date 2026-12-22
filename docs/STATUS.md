@@ -46,7 +46,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 01-kullanicilar-projeler — tamam (HASH)
+### 01-kullanicilar-projeler — tamam (ce1bb37)
 - Ne var: `core/accounts.py`, `core/projects.py`, `/api/v1/admin/users|roles|projects`; web `app/admin` (`AdminLayout`, `Users`, `UserDialog`, `Projects`)
 - Sonraki adımın kullanacağı: yeni yönetim bölümü `ADMIN_SECTIONS`'a eklenir; `useProject().canOrg` kuruluş düzeyindeki izin
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/admin.e2e.mjs
