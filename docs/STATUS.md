@@ -46,7 +46,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04-kilavuz-ve-demo — tamam (HASH)
+### 04-kilavuz-ve-demo — tamam (cea19f0)
 - Ne var: docs/KILAVUZ.md (ekran adları `tests/core/test_guide.py` ile denetlenir); `buildowl/demo.py` (`load`, `NotEmpty`), `buildowl demo [--org]`; ekran taramasında axe bulgusu ekran durulunca yeniden denetlenir
 - Sonraki adımın kullanacağı: yeni ekran eklenince `demo.py`'ye kayıt, `tests/db/test_demo.py` yol listesine uç
 - Çalıştır: uv run buildowl demo   (boş veritabanı, `migrate` sonrası)
