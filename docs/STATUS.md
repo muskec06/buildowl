@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 01-tutarlilik — tamam (HASH)
+### 01-tutarlilik — tamam (ba7f383)
 - Ne var: core/api/deps.py (`SessionDep` scope=function: commit yanıttan önce); core/documents.py (`lock`, `lock_document`); core/audit.py (`delete_rows`); core/backup.py (`_dump`: tek anlık görüntü); core/push.py denetim ve `prune`; compose yedek yeniden denemesi; upgrade.sh `ops`; tests/db/test_consistency.py
 - Sonraki adımın kullanacağı: `documents.lock_document(session, ctx, DOC, gövde)`; `audit.delete_rows(session, select(...))`; `world` fikstürü (commit edilen veritabanı)
 - Çalıştır: uv run pytest -q tests/db/test_consistency.py
