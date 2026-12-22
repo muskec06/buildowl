@@ -832,6 +832,25 @@ async def open_targets(
     )
 
 
+async def project_targets(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> list[PaymentTarget]:
+    """Provider `finance.project_targets`: the advance of every live contract of the project,
+    also when it has none agreed, and every live claim, oldest period first."""
+    contracts = await session.scalars(
+        select(Contract.id).where(Contract.org_id == ctx.org_id, Contract.project_id == project_id)
+    )
+    claims = await session.scalars(
+        select(Claim.id)
+        .where(Claim.org_id == ctx.org_id, Claim.project_id == project_id)
+        .order_by(Claim.period_end, Claim.created_at, Claim.id)
+    )
+    keys: list[tuple[str, uuid.UUID]] = [(PaymentKind.ADVANCE, i) for i in contracts]
+    keys += [(PaymentKind.CLAIM, i) for i in claims]
+    found = await payment_targets(session, ctx, keys=keys)
+    return [found[k] for k in keys if k in found and found[k].live]
+
+
 async def cost_sources(
     session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
 ) -> list[CostSource]:

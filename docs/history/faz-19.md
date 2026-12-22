@@ -1,5 +1,12 @@
 # Faz 19 — devir notu arşivi
 
+### 04-excel-odemeleri — tamam (HASH)
+- Ne var: `core/sheets.py` (Excel hücre/başlık okuma; contract içe aktarması da kullanır), `modules/finance/xlsx_import.py` (`import_payments`), sağlayıcı `finance.project_targets`
+- Sonraki adımın kullanacağı: yeni içe aktarma `core/sheets.py` `read_rows` + `Row` ile yazılır
+- Çalıştır: uv run buildowl import-xlsx <dosya>.xlsx --dry-run [--undated-payments YYYY-AA-GG]
+- Karar: D-162
+- Açık/sorun: örnek dosyadaki ödeme satırında tarih ve ödeme şekli yok; pilotta tarih kullanıcıdan istenecek
+
 ### 03-ayarlar — tamam (222600f)
 - Ne var: `core/registry.py` `Setting` (manifest `settings`), `core/settings.py` (ayar, modül, onay kuralı), `core/cost_codes.py`; web `app/admin/{Settings,CostCodes,ApprovalRules,Modules}.tsx`
 - Sonraki adımın kullanacağı: yeni parametre manifeste `Setting(...)` + web `setting.<key>` ve `.hint` metni olarak eklenir; test eksik metni yakalar

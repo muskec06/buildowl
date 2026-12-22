@@ -87,7 +87,7 @@ def _openapi(_args: argparse.Namespace) -> int:
 
 
 def _import_xlsx(args: argparse.Namespace) -> int:
-    from datetime import UTC, datetime
+    from datetime import UTC, date, datetime
     from pathlib import Path
 
     from sqlalchemy import select
@@ -96,13 +96,20 @@ def _import_xlsx(args: argparse.Namespace) -> int:
     from buildowl.core.context import ServiceContext
     from buildowl.core.db import make_engine, make_sessionmaker
     from buildowl.core.models import Org, Project
-    from buildowl.core.modules import load_modules
+    from buildowl.core.modules import enabled_modules, load_modules
     from buildowl.modules.contract.xlsx_import import import_workbook
+    from buildowl.modules.finance.xlsx_import import import_payments
 
     reg = load_modules()
     from buildowl.core.permissions import AMOUNTS_READ
 
-    perms = frozenset(p.name for p in reg.get("contract").permissions) | {AMOUNTS_READ}
+    try:
+        undated = date.fromisoformat(args.undated_payments) if args.undated_payments else None
+    except ValueError:
+        print("--undated-payments: YYYY-MM-DD", file=sys.stderr)
+        return 2
+    owners = ("contract", "finance")
+    perms = frozenset(p.name for m in owners for p in reg.get(m).permissions) | {AMOUNTS_READ}
 
     async def run() -> int:
         engine = make_engine()
@@ -123,16 +130,22 @@ def _import_xlsx(args: argparse.Namespace) -> int:
                 report = await import_workbook(
                     session, ctx, Path(args.path), project.id, today, approve=args.approve
                 )
-                for line in report.lines():
+                lines, ok = report.lines(), report.ok
+                if "finance" in await enabled_modules(session, org.id):
+                    paid = await import_payments(
+                        session, ctx, Path(args.path), project.id, undated, approve=args.approve
+                    )
+                    lines, ok = lines + paid.lines(), ok and paid.ok
+                for line in lines:
                     print(line)
-                if args.dry_run or not report.ok:
+                if args.dry_run or not ok:
                     await session.rollback()
                     print(
                         "rolled back" + (" (dry run)" if args.dry_run else " (validation failed)")
                     )
         finally:
             await engine.dispose()
-        return 0 if report.ok else 1
+        return 0 if ok else 1
 
     return asyncio.run(run())
 
@@ -500,6 +513,9 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--dry-run", action="store_true", help="validate, then roll back")
     imp.add_argument(
         "--approve", action="store_true", help="record new records as approved history"
+    )
+    imp.add_argument(
+        "--undated-payments", metavar="YYYY-MM-DD", help="date of payment rows without a date"
     )
     imp.set_defaults(handler=_import_xlsx)
 

@@ -164,6 +164,7 @@ MANIFEST = Manifest(
         Provider("finance.payment_targets", "buildowl.modules.contract.service:payment_targets"),
         Provider("finance.claim_payables", "buildowl.modules.contract.service:claim_payables"),
         Provider("finance.open_targets", "buildowl.modules.contract.service:open_targets"),
+        Provider("finance.project_targets", "buildowl.modules.contract.service:project_targets"),
         Provider("cost.sources", "buildowl.modules.contract.service:cost_sources"),
     ),
     settings=tuple(

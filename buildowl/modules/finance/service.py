@@ -148,7 +148,7 @@ async def allocations_of(session: AsyncSession, payment_id: uuid.UUID) -> list[A
     )
 
 
-def _live_allocations(*conditions: ColumnElement[bool]) -> Select[Allocation]:
+def live_allocations(*conditions: ColumnElement[bool]) -> Select[Allocation]:
     return (
         select(Allocation)
         .join(Payment, Payment.id == Allocation.payment_id)
@@ -305,7 +305,7 @@ async def _live_paid(
         conditions: list[ColumnElement[bool]] = [Allocation.target_id.in_({k[1] for k in keys})]
         if exclude_payment is not None:
             conditions.append(Allocation.payment_id != exclude_payment)
-        for row in await session.scalars(_live_allocations(*conditions)):
+        for row in await session.scalars(live_allocations(*conditions)):
             live[(row.kind, row.target_id)].append(row.amount)
     return live
 
@@ -380,7 +380,7 @@ async def contract_payments(
 
 async def _veto(session: AsyncSession, event: Event, *conditions: ColumnElement[bool]) -> None:
     hit = await session.scalar(
-        _live_allocations(Allocation.org_id == event.org_id, *conditions).limit(1)
+        live_allocations(Allocation.org_id == event.org_id, *conditions).limit(1)
     )
     if hit is not None:
         raise TargetHasPayments(str(event.payload["entity_id"]))

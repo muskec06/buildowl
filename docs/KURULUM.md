@@ -14,7 +14,9 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
    `docker compose run --rm -v "$PWD:/cfg:ro" api buildowl approval-rules /cfg/<dosya>.toml --dry-run`
    (çıktı doğruysa `--dry-run` olmadan).
 4. Mevcut Excel listesi: `docker compose run --rm -v "<klasör>:/in:ro" api buildowl import-xlsx /in/<dosya>.xlsx --dry-run`
-   (doğrulama OK ise `--approve` ile kalıcı).
+   (doğrulama OK ise `--approve` ile kalıcı). "ÖDEME GİRİŞİ" sayfası da aktarılır; ödenen avans ve hakediş ödemeleri
+   Excel toplamıyla karşılaştırılır. Tarihsiz ödeme satırı reddedilir: tarihi Excel'e yazın ya da
+   `--undated-payments YYYY-AA-GG` verin.
 5. Kullanıcı ve projeler: uygulamada Yönetim → Kullanıcılar / Projeler. Komut satırından (ör. yönetici girişi
    kaybolduysa): `docker compose run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
    (rol: viewer, editor, approver, finance, admin; `--project <kod>` yalnız o proje).
