@@ -3,20 +3,22 @@
 Gereken: Docker Engine + Compose eklentisi, alan adı (HTTPS için 80/443 açık). Ayrıntılı kararlar:
 PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
 
+`docker compose` komutları `deploy/` klasöründe çalıştırılır (`cd deploy`).
+
 1. Depoyu sunucuya alın; `cp deploy/.env.example deploy/.env` ve doldurun:
    `BUILDOWL_SITE` (alan adı; yerel denemede `:80`), `BUILDOWL_SECRET_KEY` ve
    `BUILDOWL_DB_PASSWORD` (rastgele, uzun). `deploy/.env` git'e girmez.
 2. `ADMIN_EMAIL=<e-posta> bash deploy/install.sh` — imajları derler, göçleri ve tohum veriyi
    uygular, ilk yöneticiyi oluşturur (parola sorulur), servisleri başlatır. Tekrar çalıştırılabilir.
 3. Onay kuralları: `deploy/approval-rules.example.toml`'u kopyalayıp düzenleyin, sonra
-   `docker compose -f deploy/compose.yml run --rm -v "$PWD/deploy:/cfg:ro" api buildowl approval-rules /cfg/<dosya>.toml --dry-run`
+   `docker compose run --rm -v "$PWD:/cfg:ro" api buildowl approval-rules /cfg/<dosya>.toml --dry-run`
    (çıktı doğruysa `--dry-run` olmadan).
-4. Mevcut Excel listesi: `docker compose -f deploy/compose.yml run --rm -v "<klasör>:/in:ro" api buildowl import-xlsx /in/<dosya>.xlsx --dry-run`
+4. Mevcut Excel listesi: `docker compose run --rm -v "<klasör>:/in:ro" api buildowl import-xlsx /in/<dosya>.xlsx --dry-run`
    (doğrulama OK ise `--approve` ile kalıcı).
-5. Kullanıcı: `docker compose -f deploy/compose.yml run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
+5. Kullanıcı: `docker compose run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
    (rol: viewer, editor, approver, finance, admin; `--project <kod>` yalnız o proje).
 
-Durum: `docker compose -f deploy/compose.yml ps`; sağlık: `https://<alan>/api/v1/health`.
+Durum: `docker compose ps`; sağlık: `https://<alan>/api/v1/health`.
 
 ## Tek oturum açma (OpenID Connect)
 
@@ -33,15 +35,38 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
    `BUILDOWL_OIDC_ALLOWED_DOMAINS=firma.com.tr` ile alan adını sınırlayın; ayrıca
    `BUILDOWL_OIDC_AUTO_CREATE=1` ilk girişte rolsüz kullanıcı açar (yönetici rol verir).
    Birden çok firma (org) varsa `BUILDOWL_OIDC_ORG_ID` zorunludur.
-4. `bash deploy/upgrade.sh` (veya `docker compose -f deploy/compose.yml up -d`); giriş ekranında
+4. `docker compose up -d`; giriş ekranında
    "<ad> ile giriş yap" düğmesi çıkar. Her giriş ve ret denetim kaydına `method: oidc` ile yazılır.
+
+## Dosya deposu (S3)
+Varsayılan depo sunucudaki `files` birimidir. S3 uyumlu depo için `deploy/.env`:
+`BUILDOWL_STORAGE=s3`, `BUILDOWL_S3_BUCKET` (önceden açılmış kova), `BUILDOWL_S3_ENDPOINT` (AWS
+dışındaki sağlayıcıda), `BUILDOWL_S3_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
+Dosyalar tarayıcıya kısa süreli bağlantıyla doğrudan depodan gelir: adres kullanıcıların ağından
+da https ile açılabilmelidir.
+
+## Firma içi sertifika
+Kimlik sağlayıcı, posta sunucusu veya depo firmanın kendi sertifika otoritesini kullanıyorsa:
+`cat /etc/ssl/certs/ca-certificates.crt firma-ca.pem > deploy/ca.pem`, sonra
+`deploy/compose.override.yml` (git'e girmez; `install.sh` ve `upgrade.sh` de okur):
+```yaml
+x-ca: &ca
+  environment: { SSL_CERT_FILE: /etc/buildowl/ca.pem, AWS_CA_BUNDLE: /etc/buildowl/ca.pem }
+  volumes: ["./ca.pem:/etc/buildowl/ca.pem:ro"]
+services: { api: *ca, backup: *ca, ops: *ca }
+```
+
+## Prova
+`rehearsal` iş akışı (GitHub Actions; `scripts/rehearsal/run.sh local|s3`) bu belgeyi ve
+TASIMA.md'yi gerçek bileşenlerle baştan sona dener: https kurulum, tek oturum açma, e-posta,
+dosya deposu, uçtan uca testler, yükseltme, bozuk sürümden geri dönüş, taşıma.
 
 ## İzleme ve uyarılar
 - `ops` servisi saatte bir `buildowl ops-check --alert` çalıştırır: veritabanı, dosya deposu,
   bekleyen göç, son yedeğin yaşı, disk boşluğu ve son 24 saatin sunucu hataları (5xx) (D-129).
   Bulgu varsa "Sistem uyarısı" bildirimi `core.system.read` izinli kullanıcılara (yönetici) gider;
   aynı bulgular 24 saat içinde tekrar gönderilmez. Elle:
-  `docker compose -f deploy/compose.yml exec api buildowl ops-check` (çıkış 0 sorun yok,
+  `docker compose exec api buildowl ops-check` (çıkış 0 sorun yok,
   1 uyarı, 2 kritik). Yöneticiler durumu `GET /api/v1/admin/status` ile de görür.
 - Eşikler kurum parametresidir: `ops.backup_max_age_hours` (26), `ops.disk_min_free_percent`
   (10), `ops.errors_max_24h` (20).
@@ -73,13 +98,13 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
   firma adları sağlayıcıya "Firma-N" olarak gider, yanıtta geri konur),
   `assistant.daily_limit_user` (30 soru/gün), `assistant.daily_limit_org` (300),
   `assistant.max_rows` (araç başına en çok 50 satır). Açmak için:
-  `docker compose -f deploy/compose.yml exec db psql -U buildowl -c "INSERT INTO core_parameter (id, org_id, key, value) SELECT gen_random_uuid(), id, 'assistant.enabled', '1' FROM core_org"`
+  `docker compose exec db psql -U buildowl -c "INSERT INTO core_parameter (id, org_id, key, value) SELECT gen_random_uuid(), id, 'assistant.enabled', '1' FROM core_org"`
 - Panel yalnız `assistant.use` izni olanlara (tüm temel roller) ve asistan açık ve
   yapılandırılmışken görünür; yanıttaki rakam ekran verisinde bulunamazsa uyarı çıkar. Her soru
   ve kullanılan araçlar denetim kaydına yazılır; günlük kullanım `GET /api/v1/assistant/usage`.
 - Model değiştirmeden önce değerlendirme seti (`evals/assistant/cases.toml`, örnek veriyle;
   veri tek işlemde kurulup geri alınır, veritabanında iz kalmaz):
-  `docker compose -f deploy/compose.yml exec api buildowl assistant-eval --provider claude --cases /yol/cases.toml --limit 5`
+  `docker compose exec api buildowl assistant-eval --provider claude --cases /yol/cases.toml --limit 5`
   (ücretli; her soru bir sohbet sorusu kadar). Çıktı: soru başına araç isabeti, rakam isabeti,
   doğrulanamayan rakam; sonda toplam başarı oranı (`--fail-under 0.8` gibi eşik verilebilir).
 
@@ -90,11 +115,11 @@ girişi her durumda açık kalır (ilk yönetici ve acil durum için).
 ## Yedek ve geri yükleme
 - `backup` servisi her gün `BUILDOWL_BACKUP_DIR` altına doğrulanmış yedek alır
   (`buildowl-<UTC zaman>/`: `db.dump`, `files/`, `manifest.json`), en yeni `BUILDOWL_BACKUP_KEEP` tanesi kalır.
-  Elle: `docker compose -f deploy/compose.yml run --rm backup "buildowl backup --dir /backups"`.
+  Elle: `docker compose run --rm backup "buildowl backup --dir /backups"`.
 - Her yedek geçici veritabanına açılıp tablo parmak izleri (satır sayısı + özet) karşılaştırılır;
   `manifest.json` yoksa yedek geçersizdir. Yedek klasörünü sunucu dışına da kopyalayın.
 - Geri yükleme yalnız boş veritabanına: servisleri durdurun, `db` birimini yeniden oluşturun, göç
-  uygulamadan `docker compose -f deploy/compose.yml run --rm --no-deps api buildowl restore /backups/<yedek>`.
+  uygulamadan `docker compose run --rm --no-deps api buildowl restore /backups/<yedek>`.
   Parmak izleri ve dosya özetleri tutmazsa işlem hata verir.
 
 ## Başka sunucuya taşıma

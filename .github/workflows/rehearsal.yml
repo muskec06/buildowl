@@ -1,0 +1,49 @@
+name: rehearsal
+
+# Installation, upgrade, rollback and move with real components, no server needed
+# (scripts/rehearsal/run.sh). Runs when something a server depends on changes, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/optimistic-bell-rsiivd]
+    paths:
+      - "deploy/**"
+      - "scripts/rehearsal/**"
+      - "Dockerfile"
+      - "uv.lock"
+      - "buildowl/migrations/**"
+      - "buildowl/core/**"
+      - ".github/workflows/rehearsal.yml"
+
+concurrency:
+  group: rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        storage: [local, s3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          echo "REHEARSAL_DIR=$RUNNER_TEMP/rehearsal" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/rehearsal"
+      - run: bash scripts/rehearsal/run.sh ${{ matrix.storage }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rehearsal-${{ matrix.storage }}
+          path: |
+            ${{ runner.temp }}/rehearsal/*.png
+            /tmp/buildowl-e2e/*.png
+          if-no-files-found: ignore

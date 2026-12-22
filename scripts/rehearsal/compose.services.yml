@@ -1,0 +1,53 @@
+# Stand-ins for the services a company brings: identity provider, mail server, S3 store.
+# Used only by scripts/rehearsal/run.sh; all credentials are fictional.
+name: buildowl-rehearsal-services
+
+services:
+  id:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: https://kimlik.internal:8443
+      KC_HTTPS_PORT: "8443"
+      KC_HTTPS_CERTIFICATE_FILE: /certs/server.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/server.key
+    volumes:
+      - ${CERTS}:/certs:ro
+      - ./realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports: ["8443:8443"]
+    networks:
+      rehearsal: { aliases: [kimlik.internal] }
+
+  mail:
+    image: axllent/mailpit:latest
+    environment:
+      MP_SMTP_BIND_ADDR: 0.0.0.0:587
+      MP_SMTP_TLS_CERT: /certs/server.crt
+      MP_SMTP_TLS_KEY: /certs/server.key
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_SMTP_AUTH: "buildowl:ornek-posta-parolasi"
+    volumes:
+      - ${CERTS}:/certs:ro
+    ports: ["8025:8025"]
+    networks:
+      rehearsal: { aliases: [posta.internal] }
+
+  s3:
+    image: versity/versitygw:latest
+    profiles: [s3]
+    entrypoint: ["sh", "-c"]
+    command:
+      - mkdir -p /data/buildowl && exec versitygw --port :9000 --cert /certs/server.crt --key /certs/server.key posix /data
+    environment:
+      ROOT_ACCESS_KEY: ornek-erisim
+      ROOT_SECRET_KEY: ornek-gizli-anahtar
+    volumes:
+      - ${CERTS}:/certs:ro
+    ports: ["9000:9000"]
+    networks:
+      rehearsal: { aliases: [depo.internal] }
+
+networks:
+  rehearsal:
+    name: buildowl-rehearsal
+    external: true

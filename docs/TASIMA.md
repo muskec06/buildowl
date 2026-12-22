@@ -2,8 +2,7 @@
 
 Pilot (veya herhangi bir) BuildOwl sunucusundan yenisine kayıpsız geçiş. Tek sunuculu Docker
 Compose kurulumu içindir (çok sunuculu kurulum kapsam dışı). Kurulum ayrıntıları: KURULUM.md.
-Komutlar `deploy/` klasörünün bir üstünden çalıştırılır; `dc` kısaltması:
-`docker compose -f deploy/compose.yml`.
+`dc` kısaltması: `deploy/` klasöründe `docker compose`.
 
 ## Ön koşullar
 - Yeni sunucu: Docker Engine + Compose, 80/443 açık, eski sunucudan dosya kopyalanabilir (ssh/rsync).

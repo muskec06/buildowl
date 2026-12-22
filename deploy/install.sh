@@ -9,7 +9,7 @@ if [ ! -f .env ]; then
   echo "deploy/.env missing: copy deploy/.env.example and fill it in" >&2
   exit 1
 fi
-compose() { docker compose -f compose.yml "$@"; }
+compose() { docker compose "$@"; }
 
 compose build
 # backups are written by the image's user (uid 10001)

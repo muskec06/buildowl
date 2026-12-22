@@ -16,7 +16,9 @@ function watch(context) {
 chromium.launch = async (...args) => {
   const browser = await launch(...args);
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...options) => watch(await newContext(...options));
+  // E2E_INSECURE_TLS=1: the rehearsal server has a certificate of its own authority
+  const ignoreHTTPSErrors = process.env.E2E_INSECURE_TLS === "1";
+  browser.newContext = async (options = {}) => watch(await newContext({ ignoreHTTPSErrors, ...options }));
   browser.newPage = async (...options) => (await browser.newContext(...options)).newPage();
   return browser;
 };

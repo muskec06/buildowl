@@ -60,7 +60,7 @@ def index(calls: list[str], needle: str) -> int:
 def test_upgrade_backs_up_with_old_image_then_migrates_new(tmp_path: Path) -> None:
     code, calls, version = run(tmp_path, "1.1.0")
     assert code == 0 and version == "1.1.0"
-    assert calls[0].startswith("1.1.0 compose -f compose.yml build api web")
+    assert calls[0].startswith("1.1.0 compose build api web")
     backup = index(calls, "buildowl backup")
     assert calls[backup].startswith("1.0.0 ")
     assert index(calls, "stop web backup ops api") < backup < index(calls, "buildowl migrate")
@@ -88,7 +88,7 @@ def test_failed_backup_changes_nothing(tmp_path: Path) -> None:
     code, calls, version = run(tmp_path, "1.1.0", FAIL="buildowl backup")
     assert code == 1 and version == "1.0.0"
     assert not any("migrate" in c or "restore" in c for c in calls)
-    assert calls[-1].startswith("1.0.0 compose -f compose.yml up -d")
+    assert calls[-1].startswith("1.0.0 compose up -d")
 
 
 @pytest.mark.parametrize("bad", ["", "1.0;rm", "../x", "-v"])

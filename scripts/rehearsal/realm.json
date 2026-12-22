@@ -1,0 +1,26 @@
+{
+  "realm": "ornek",
+  "enabled": true,
+  "sslRequired": "all",
+  "clients": [
+    {
+      "clientId": "buildowl",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "ornek-istemci-gizlisi",
+      "standardFlowEnabled": true,
+      "redirectUris": ["https://buildowl.internal/api/v1/auth/oidc/callback"]
+    }
+  ],
+  "users": [
+    {
+      "username": "e2e",
+      "enabled": true,
+      "email": "e2e@example.com",
+      "emailVerified": true,
+      "firstName": "Örnek",
+      "lastName": "Kullanıcı",
+      "credentials": [{ "type": "password", "value": "ornek-kimlik-parolasi", "temporary": false }]
+    }
+  ]
+}

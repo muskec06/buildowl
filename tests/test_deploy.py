@@ -26,9 +26,17 @@ def test_env_example_has_no_values_for_secrets() -> None:
 def test_compose_variables_are_documented() -> None:
     compose = (ROOT / "deploy" / "compose.yml").read_text(encoding="utf-8")
     env = (ROOT / "deploy" / ".env.example").read_text(encoding="utf-8")
-    used = set(re.findall(r"\$\{(BUILDOWL_[A-Z0-9_]+)", compose))
-    documented = set(re.findall(r"^(BUILDOWL_[A-Z0-9_]+)=", env, re.M))
+    used = set(re.findall(r"\$\{((?:BUILDOWL|AWS)_[A-Z0-9_]+)", compose))
+    documented = set(re.findall(r"^((?:BUILDOWL|AWS)_[A-Z0-9_]+)=", env, re.M))
     assert used <= documented, used - documented
+
+
+def test_every_service_that_opens_the_store_gets_its_credentials() -> None:
+    compose = (ROOT / "deploy" / "compose.yml").read_text(encoding="utf-8")
+    stores = compose.count("BUILDOWL_STORAGE: ")
+    assert stores == 3
+    for key in ("BUILDOWL_S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        assert compose.count(f"      {key}: ") == stores, key
 
 
 def test_health_reports_image_version(monkeypatch: pytest.MonkeyPatch) -> None:

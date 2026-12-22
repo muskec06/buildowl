@@ -27,7 +27,7 @@ fi
 WAIT="${UPGRADE_WAIT:-180}"
 
 # compose with an explicit version (overrides deploy/.env and the caller's environment)
-at() { local v="$1"; shift; BUILDOWL_VERSION="$v" docker compose -f compose.yml "$@"; }
+at() { local v="$1"; shift; BUILDOWL_VERSION="$v" docker compose "$@"; }
 set_version() {
   if grep -q '^BUILDOWL_VERSION=' .env; then
     sed -i "s/^BUILDOWL_VERSION=.*/BUILDOWL_VERSION=$1/" .env

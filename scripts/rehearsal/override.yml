@@ -1,0 +1,19 @@
+# Copied to deploy/compose.override.yml by the rehearsal: a company certificate authority and
+# the company network, as described in docs/KURULUM.md "Firma içi sertifika".
+x-company: &company
+  environment:
+    SSL_CERT_FILE: /etc/buildowl/ca.pem
+    AWS_CA_BUNDLE: /etc/buildowl/ca.pem
+  volumes:
+    - ./ca.pem:/etc/buildowl/ca.pem:ro
+  networks: [default, company]
+
+services:
+  api: *company
+  backup: *company
+  ops: *company
+
+networks:
+  company:
+    name: buildowl-rehearsal
+    external: true
