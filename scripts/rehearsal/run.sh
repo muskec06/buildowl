@@ -73,6 +73,9 @@ use "$OLD"
 cp "$OLD/deploy/.env.example" "$OLD/deploy/.env"
 set_env BUILDOWL_SITE buildowl.internal
 set_env BUILDOWL_VERSION prova-1
+# only this address: GitHub's own machines may use port 443 on another loopback address
+set_env BUILDOWL_HTTP_PORT 127.0.0.1:80
+set_env BUILDOWL_HTTPS_PORT 127.0.0.1:443
 set_env BUILDOWL_SECRET_KEY "$(openssl rand -hex 32)"
 set_env BUILDOWL_DB_PASSWORD "$(openssl rand -hex 16)"
 set_env BUILDOWL_PUBLIC_URL https://buildowl.internal

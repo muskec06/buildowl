@@ -152,7 +152,9 @@ def serve(host: str, port: int, email: str) -> None:
         def log_message(self, format: str, *args: Any) -> None:
             pass
 
-    ThreadingHTTPServer((host, port), Handler).serve_forever()
+    # Another host name (Android emulator) reaches this machine on its loopback address as well.
+    bind = host if host == "127.0.0.1" else "0.0.0.0"
+    ThreadingHTTPServer((bind, port), Handler).serve_forever()
 
 
 if __name__ == "__main__":
