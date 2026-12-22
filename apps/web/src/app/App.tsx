@@ -10,6 +10,9 @@ import { useI18n } from "@/i18n";
 import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
+import { AdminIndex, AdminLayout } from "./admin/AdminLayout";
+import { AdminProjects } from "./admin/Projects";
+import { AdminUsers } from "./admin/Users";
 import { Dashboard } from "./dashboard/Dashboard";
 import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
@@ -74,6 +77,16 @@ function routes(me: Me, shell: Shell) {
         { path: "approvals", element: <ApprovalsInbox /> },
         { path: "structure", element: <ProjectStructure /> },
         { path: "system", element: <SystemStatus /> },
+        {
+          path: "admin",
+          element: <AdminLayout />,
+          children: [
+            { index: true, element: <AdminIndex /> },
+            { path: "users", element: <AdminUsers /> },
+            { path: "projects", element: <AdminProjects /> },
+            { path: "*", element: <NotFound /> },
+          ],
+        },
         { path: "settings/notifications", element: <NotificationPreferences /> },
         { path: "assistant/report", element: <ReportDraft /> },
         { path: "vitrin", element: <Showcase /> },

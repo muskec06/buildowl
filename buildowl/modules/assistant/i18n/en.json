@@ -5,6 +5,8 @@
   "assistant.screen.approvals": "Awaiting my approval",
   "assistant.screen.structure": "Project structure",
   "assistant.screen.system": "System status",
+  "assistant.screen.users": "Users",
+  "assistant.screen.projects": "Projects",
   "assistant.screen.prefs": "Notification preferences",
   "assistant.report.title": "{code} — {name}: period report {start} – {end}",
   "assistant.report.claims.title": "Progress claims",

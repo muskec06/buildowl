@@ -1,7 +1,7 @@
 import {
   Activity, Banknote, Building2, CalendarRange, Calculator, Camera, ClipboardList, ClipboardX, Coins, FileSignature,
   FileText, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Moon, Network, Package, ReceiptText,
-  ShoppingCart, Sun, TrendingUp, Wallet, type LucideIcon,
+  Settings, ShoppingCart, Sun, TrendingUp, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -10,6 +10,7 @@ import { useAssistantUsage, usePendingApprovals, useLogout, type Me, type Shell 
 import { Button, Logo, Select, cn, useDesign } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { useAdminSections } from "./admin/AdminLayout";
 import { AssistantPanel } from "./assistant/AssistantPanel";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { NotificationBell } from "./Notifications";
@@ -89,7 +90,8 @@ function bestMatch(paths: string[], pathname: string): string | undefined {
 export function Layout({ me, shell }: { me: Me; shell: Shell }) {
   const { t, tx } = useI18n();
   const { theme, setTheme } = useDesign();
-  const { projects, current, select, can } = useProject();
+  const { projects, current, select, can, canOrg } = useProject();
+  const adminSections = useAdminSections();
   const navigate = useNavigate();
   usePush();
   const logout = useLogout();
@@ -115,7 +117,8 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     ...shell.menu.map((m) => ({ id: m.path, label: tx(m.key), run: () => navigate(m.path) })),
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
-    ...(can("core.system.read")
+    ...adminSections.map((s) => ({ id: s.path, label: `${t("admin.title")}: ${t(s.label)}`, run: () => navigate(s.path) })),
+    ...(canOrg("core.system.read")
       ? [
           { id: "system", label: t("system.title"), run: () => navigate("/system") },
           { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
@@ -163,7 +166,8 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
         ))}
         <div className="mt-auto pt-3">
           {can("core.structure.write") && <NavItem to="/structure" label={t("structure.title")} icon={Network} />}
-          {can("core.system.read") && <NavItem to="/system" label={t("system.title")} icon={Activity} />}
+          {adminSections.length > 0 && <NavItem to="/admin" label={t("admin.title")} icon={Settings} />}
+          {canOrg("core.system.read") && <NavItem to="/system" label={t("system.title")} icon={Activity} />}
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">

@@ -30,6 +30,7 @@ __all__ = [
 
 AMOUNTS_READ = "core.amounts.read"
 USERS_MANAGE = "core.users.manage"
+PROJECTS_MANAGE = "core.projects.manage"
 FILES_READ = "core.files.read"
 FILES_WRITE = "core.files.write"
 APPROVALS_MANAGE = "core.approvals.manage"
@@ -43,6 +44,8 @@ CORE_PERMISSIONS: tuple[Permission, ...] = (
         AMOUNTS_READ, roles=("viewer", "editor", "approver", "finance", "purchasing", "admin")
     ),
     Permission(USERS_MANAGE, roles=("admin",)),
+    # Adding, renaming and closing projects.
+    Permission(PROJECTS_MANAGE, roles=("admin",)),
     # Server health: backups, disk, errors (ops, D-129).
     Permission(SYSTEM_READ, roles=("admin",)),
     # Project-level attachments (no document); document attachments follow the document.

@@ -169,12 +169,7 @@ async def change_password(
 ) -> None:
     if not passwords.verify_password(user.password_hash, data.current_password):
         raise unauthorized("invalid_credentials")
-    try:
-        new_hash = passwords.hash_password(data.new_password)
-    except passwords.WeakPassword:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": "weak_password"}
-        ) from None
+    new_hash = passwords.hash_password(data.new_password)
     with acting_as(user.id):
         user.password_hash = new_hash
         user.token_version += 1  # other devices are signed out

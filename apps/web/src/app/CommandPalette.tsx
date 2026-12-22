@@ -57,7 +57,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
         className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-fg-muted hover:bg-muted"
       >
         <Search className="size-4" aria-hidden />
-        <span className="flex-1 text-left">{t("shell.search")}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{t("shell.search")}</span>
         <kbd className="hidden rounded-sm border border-border px-1.5 sm:inline font-mono text-[11px]">{t("shell.search.hint")}</kbd>
       </button>
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())} title={t("shell.search")}>

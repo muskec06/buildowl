@@ -15,7 +15,8 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
    (çıktı doğruysa `--dry-run` olmadan).
 4. Mevcut Excel listesi: `docker compose run --rm -v "<klasör>:/in:ro" api buildowl import-xlsx /in/<dosya>.xlsx --dry-run`
    (doğrulama OK ise `--approve` ile kalıcı).
-5. Kullanıcı: `docker compose run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
+5. Kullanıcı ve projeler: uygulamada Yönetim → Kullanıcılar / Projeler. Komut satırından (ör. yönetici girişi
+   kaybolduysa): `docker compose run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
    (rol: viewer, editor, approver, finance, admin; `--project <kod>` yalnız o proje).
 
 Durum: `docker compose ps`; sağlık: `https://<alan>/api/v1/health`.

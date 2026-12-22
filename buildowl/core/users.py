@@ -1,4 +1,4 @@
-"""User administration primitives (CLI now; admin screens in Faz 3)."""
+"""User primitives without a permission check (CLI, tests); screens use `core/accounts.py`."""
 
 from __future__ import annotations
 

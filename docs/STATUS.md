@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi) ve Faz 18 (telefon ve uzun liste) tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-19/02-hesabim. Faz 0–18 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-22-faz-18-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22)
 
@@ -32,8 +32,26 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 16 | Erişim ve yük | 3 | tamam |
 | 17 | Arayüz kalitesi | 3 | tamam |
 | 18 | Telefon ve uzun liste | 2 | tamam |
+| 19 | Yönetim ekranları | 5 | sürüyor |
+
+## Faz 19 — Yönetim ekranları (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
+
+| Adım | Durum |
+| --- | --- |
+| 01-kullanicilar-projeler | tamam |
+| 02-hesabim | bekliyor |
+| 03-ayarlar | bekliyor |
+| 04-excel-odemeleri | bekliyor |
+| 05-yazdirma | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-kullanicilar-projeler — tamam (HASH)
+- Ne var: `core/accounts.py`, `core/projects.py`, `/api/v1/admin/users|roles|projects`; web `app/admin` (`AdminLayout`, `Users`, `UserDialog`, `Projects`)
+- Sonraki adımın kullanacağı: yeni yönetim bölümü `ADMIN_SECTIONS`'a eklenir; `useProject().canOrg` kuruluş düzeyindeki izin
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/admin.e2e.mjs
+- Karar: D-155, D-156
+- Açık/sorun: yöneticinin verdiği parola ilk girişte değiştirilmiyor (02)
 
 ### 02-sunucuda-siralama — tamam (506d09b)
 - Ne var: `core/listing.py` (`ListView`, `ListColumn`, `list_page`), `core/api/common.py` (`page_start`, `list_out`); yedi uzun liste ve hakediş/sözleşme Excel'i; web `useServerView`, `DataTable remote`
@@ -48,13 +66,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/screens.sh
 - Karar: D-154
 - Açık/sorun: gerçek telefonda bakılmadı
-
-### 03-cila — tamam (8d8a238)
-- Ne var: design `Logo`, `PageTitle`/`usePageTitle` (sekme adı); iki parçalı giriş ekranı; `useForm` ilk hatalı alana gider; bildirimden belgeye bağlantı
-- Sonraki adımın kullanacağı: her ekran başlığı `PageTitle` ile yazılır; sayılar `StatGrid` içinde
-- Çalıştır: bash scripts/screens.sh
-- Karar: D-152
-- Açık/sorun: logo ürünün baykuşu; firma logosu kullanıcıdan gelir. Gerçek telefonda bakılmadı
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

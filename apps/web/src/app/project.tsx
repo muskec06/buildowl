@@ -11,6 +11,8 @@ interface ProjectState {
   select: (id: string) => void;
   /** UI hint only (the server checks every request): granted org-wide or in the current project. */
   can: (permission: string) => boolean;
+  /** Granted for the whole organization (administration pages; a project role is not enough). */
+  canOrg: (permission: string) => boolean;
 }
 
 const ProjectContext = createContext<ProjectState | null>(null);
@@ -35,6 +37,7 @@ export function ProjectProvider({
       projects,
       current,
       select: setId,
+      canOrg: (permission: string) => permissions.includes(permission),
       can: (permission: string) => permissions.includes(permission) || (current?.permissions ?? []).includes(permission),
     }),
     [projects, current, permissions],

@@ -181,6 +181,9 @@ STEPS = (
     Step("post", "/files", {"document_id": "$contract_doc"}, {"attachment": "id"}, file=True),
     Step("put", "/views", {"list_key": "contract.contracts", "name": "Örnek", "state": {}},
          {"view": "id"}),
+    Step("post", "/admin/users",
+         {"email": "$user_email", "display_name": "Örnek Kişi", "password": "uzun-ve-guclu-parola",
+          "project_roles": [{"project_id": "$project", "role": "site"}]}, {"user": "id"}),
 )  # fmt: skip
 
 # The record behind each path parameter; the longest matching prefix wins.
@@ -212,12 +215,14 @@ PATH_IDS = {
     ("", "release_id"): "release",
     ("", "report_id"): "report",
     ("", "request_id"): "request",
+    ("", "user_id"): "user",
     ("", "view_id"): "view",
 }
 QUERY_IDS = {"cost_code_id": "code", "unit_id": "code", "entity_id": "photo",
              "work_item_id": "work_item"}  # fmt: skip
 # Valid bodies for writes on an existing record, where the schema has required fields.
 BODIES: dict[str, dict[str, Any]] = {
+    "/admin/users/{user_id}/password": {"password": "uzun-ve-guclu-parola"},
     "/contract/claims/{claim_id}/correct": {"reason": "x", "changes": {"note": "x"}},
     "/contract/contracts/{contract_id}/correct": {"reason": "x", "changes": {"number": "x"}},
     "/contract/contracts/{contract_id}/claims/preview": {"period_end": "2026-12-31", "gross": "1"},
@@ -233,6 +238,8 @@ BODIES: dict[str, dict[str, Any]] = {
 # Fields that point at a record: (method, path, body); "$name" is another caller's record.
 # Creating bodies are swept field by field from STEPS; these are the changes and rarer fields.
 REFERENCES: tuple[tuple[str, str, dict[str, Any]], ...] = (
+    ("patch", "/admin/users/{user_id}", {"project_roles": [{"project_id": "$project",
+                                                            "role": "site"}]}),
     ("patch", "/contract/contracts/{contract_id}", {"party_id": "$party"}),
     ("patch", "/contract/contracts/{contract_id}", {"unit_id": "$code"}),
     ("post", "/contract/contracts/{contract_id}/correct",
@@ -339,7 +346,8 @@ async def new_world(api: AsyncClient, session: AsyncSession, name: str) -> World
                              password="uzun-ve-guclu-parola", org_roles=("admin",))  # fmt: skip
     code = await session.scalar(select(CostCode.id).where(CostCode.org_id == made.org.id).limit(1))
     w.ctx = await load_context(session, user)
-    w.ids |= {"project": str(made.project.id), "code": str(code), "org": str(made.org.id)}
+    w.ids |= {"project": str(made.project.id), "code": str(code), "org": str(made.org.id),
+              "user_email": f"{name}-yeni@example.invalid"}  # unique on the server
     return w
 
 

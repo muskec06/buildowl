@@ -5,6 +5,8 @@
   "assistant.screen.approvals": "Onayımı bekleyenler",
   "assistant.screen.structure": "Proje yapısı",
   "assistant.screen.system": "Sistem durumu",
+  "assistant.screen.users": "Kullanıcılar",
+  "assistant.screen.projects": "Projeler",
   "assistant.screen.prefs": "Bildirim tercihleri",
   "assistant.report.title": "{code} — {name}: {start} – {end} dönem raporu",
   "assistant.report.claims.title": "Hakedişler",

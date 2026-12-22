@@ -20,6 +20,8 @@ CORE_SCREENS: tuple[tuple[str, str, str], ...] = (
     ("/settings/notifications", "assistant.screen.prefs", ""),
     ("/structure", "assistant.screen.structure", "core.structure.write"),
     ("/system", "assistant.screen.system", "core.system.read"),
+    ("/admin/users", "assistant.screen.users", "core.users.manage"),
+    ("/admin/projects", "assistant.screen.projects", "core.projects.manage"),
 )
 
 

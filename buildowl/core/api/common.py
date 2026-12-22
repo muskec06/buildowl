@@ -25,6 +25,7 @@ from sqlalchemy import select
 
 from buildowl.core.api.deps import SessionDep, UserDep
 from buildowl.core.approvals import AmountRequired, NotEligible, SegregationOfDuties
+from buildowl.core.auth.passwords import WeakPassword
 from buildowl.core.context import Conflict, NotFound, PermissionDenied
 from buildowl.core.documents import DocumentLocked, InvalidTransition
 from buildowl.core.listing import ListView, Start
@@ -42,6 +43,7 @@ ERRORS: tuple[tuple[type[Exception], int, str], ...] = (
     (InvalidTransition, status.HTTP_409_CONFLICT, "invalid_transition"),
     (DocumentLocked, status.HTTP_409_CONFLICT, "document_locked"),
     (AmountRequired, status.HTTP_422_UNPROCESSABLE_CONTENT, "amount_required"),
+    (WeakPassword, status.HTTP_422_UNPROCESSABLE_CONTENT, "weak_password"),
 )
 
 
