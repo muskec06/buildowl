@@ -4,7 +4,7 @@
 | --- | --- |
 | 01-veri-hacmi | tamam |
 
-### 01-veri-hacmi — tamam (HASH)
+### 01-veri-hacmi — tamam (737b011)
 - Ne var: scripts/volume.py (kurgusal büyük kuruluş, bütün GET uçlarının süre/sorgu/boyut ölçümü); CI `volume` işi; core/approvals.py `pending_for_user` sabit sayıda sorgu; `/site/reports` ve `/site/punch` sayfalı (`cursor`, `next_cursor`); liste Excel'i ayrı iş parçacığında
 - Sonraki adımın kullanacağı: yeni GET ucu kendiliğinden ölçülür; yeni yol parametresi `ID_SQL`'e eklenir
 - Çalıştır: uv run python scripts/volume.py (yaklaşık 1 dk; `--reuse` hazır veriyle)
