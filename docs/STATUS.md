@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Sonraki adımın kullanacağı: `bash scripts/e2e.sh <test.mjs>`; yeni cihaz denemesi android.e2e.mjs'e eklenir
 - Çalıştır: Actions → mobile-devices
 - Karar: D-145
-- Açık/sorun: gerçek FCM/APNs, kamera ve gerçek telefon denenmedi; iOS derlemesi henüz doğrulanmadı (GitHub'da macOS makinesi bulunamadı; Actions → ios)
+- Açık/sorun: gerçek FCM/APNs, kamera ve gerçek telefon denenmedi; iOS yalnız simülatörde açılıyor
 
 ### 01-kurulum-provasi — tamam (b00d400)
 - Ne var: scripts/rehearsal/run.sh `local|s3` (Keycloak, Mailpit, VersityGW, override.yml, browser.mjs); .github/workflows/rehearsal.yml; compose.yml AWS_* değişkenleri; storage.py SigV4 ve `exists` (yalnız 404 = yok); ops.py depo yoklaması; install/upgrade `compose.override.yml` okur
