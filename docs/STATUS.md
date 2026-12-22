@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 03-tarayici-hizi — tamam (HASH)
+### 03-tarayici-hizi — tamam (bf5c9a3)
 - Ne var: scripts/screens.sh + apps/web/e2e/volume.screens.mjs (bütün ekranlar, masaüstü ve 4 kat yavaş telefon); `DataTable` ilk 100 satırı çizer, kalanını kaydırdıkça; `Gantt` 100 satırdan uzunsa yalnız görünen kısmı çizer
 - Sonraki adımın kullanacağı: yeni ekran `screens()` listesine eklenir
 - Çalıştır: uv run python scripts/volume.py && bash scripts/screens.sh
