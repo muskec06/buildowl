@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-kalan-yarislar — tamam (HASH)
+### 02-kalan-yarislar — tamam (92bb71f)
 - Ne var: core/documents.py `lock_entities`; contract/finance/procurement üst belge kilitleri; calc/closeout.py `retention_balance` (hiç çalışmayan teminat vetosu düzeldi); Caddyfile CSP + vite preview aynı politika; e2e/csp-guard.mjs; `POST /notifications/devices/remove`; CI'da web imajı denemesi; tests/integration/test_races.py (`World.race`); `committed_url` fikstürü
 - Sonraki adımın kullanacağı: başka belgeye bağlı kural yazan her servis önce `lock_document` / `lock_entities` çağırır (sıra: ödeme → hakediş → sözleşme)
 - Çalıştır: uv run pytest -q tests/integration/test_races.py
