@@ -59,6 +59,8 @@ UserDep = Annotated[User, Depends(current_user)]
 
 
 async def current_context(user: UserDep, session: SessionDep) -> ServiceContext:
+    if user.must_change_password:  # only the auth API works until the password is replaced
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"code": "password_change_required"})
     return await load_context(session, user)
 
 

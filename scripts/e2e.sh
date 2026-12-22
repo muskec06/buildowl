@@ -37,7 +37,13 @@ trap cleanup EXIT
 # Single sign-on against a local fake identity provider (tests/fake_oidc.py; no network).
 uv run python -m tests.fake_oidc --host "$OIDC_HOST" --port 8099 --email "$E2E_EMAIL" >"$LOG/oidc.log" 2>&1 &
 pids+=($!)
-BUILDOWL_OIDC_ISSUER="http://$OIDC_HOST:8099" BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
+# Mail goes to a file (tests/fake_smtp.py; no network).
+export E2E_MAILS="$LOG/mails.jsonl"
+uv run python -m tests.fake_smtp --port 8025 --file "$E2E_MAILS" >"$LOG/smtp.log" 2>&1 &
+pids+=($!)
+BUILDOWL_SMTP_HOST=127.0.0.1 BUILDOWL_SMTP_PORT=8025 BUILDOWL_SMTP_TLS=none \
+  BUILDOWL_SMTP_FROM=bildirim@example.com \
+  BUILDOWL_OIDC_ISSUER="http://$OIDC_HOST:8099" BUILDOWL_OIDC_CLIENT_ID=buildowl-test \
   BUILDOWL_OIDC_CLIENT_SECRET=fake-client-secret BUILDOWL_OIDC_LABEL="Örnek Kimlik" \
   BUILDOWL_PUBLIC_URL=http://127.0.0.1:4173 BUILDOWL_ASSISTANT_PROVIDER=fake \
   uv run buildowl api >"$LOG/api.log" 2>&1 &

@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-19/02-hesabim. Faz 0–18 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-19/03-ayarlar. Faz 0–18 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-22-faz-18-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22)
 
@@ -39,12 +39,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum |
 | --- | --- |
 | 01-kullanicilar-projeler | tamam |
-| 02-hesabim | bekliyor |
+| 02-hesabim | tamam |
 | 03-ayarlar | bekliyor |
 | 04-excel-odemeleri | bekliyor |
 | 05-yazdirma | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-hesabim — tamam (HASH)
+- Ne var: web `/account`, `/reset-password`, `PasswordScreens`, design `QrCode`; `core/auth/recovery.py` (`request_reset`, `reset`), `core/mail.py` (`message`, `enqueue`, `active_settings`); göç 0030
+- Sonraki adımın kullanacağı: 401'i "parola hatalı" sayan istek `mutationKey: KEEP_SESSION` alır; `tests/fake_smtp.py` e2e'de postayı dosyaya yazar (`E2E_MAILS`)
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/account.e2e.mjs
+- Karar: D-157, D-158
+- Açık/sorun: gerçek SMTP ile denenmedi (kullanıcı bilgisi bekliyor); kurtarma kodu yok, telefonunu kaybeden kullanıcının doğrulamasını yönetici sıfırlar
 
 ### 01-kullanicilar-projeler — tamam (ce1bb37)
 - Ne var: `core/accounts.py`, `core/projects.py`, `/api/v1/admin/users|roles|projects`; web `app/admin` (`AdminLayout`, `Users`, `UserDialog`, `Projects`)
@@ -59,13 +66,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run pytest -q tests/integration/test_list_views.py
 - Karar: D-153
 - Açık/sorun: günlük rapor, eksik iş, firma ve bütçe listeleri hâlâ tarayıcıda sıralanır (kısa)
-
-### 01-telefonda-kalemler — tamam (506d09b)
-- Ne var: design `Table` md altında satırı blok yapar (`.bo-stack`, etiketler başlıktan); `screens.sh` yana kayan tabloyu yakalar
-- Sonraki adımın kullanacağı: yeni tablolar kendiliğinden uyar; küçük ızgara için `stack={false}`
-- Çalıştır: bash scripts/screens.sh
-- Karar: D-154
-- Açık/sorun: gerçek telefonda bakılmadı
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

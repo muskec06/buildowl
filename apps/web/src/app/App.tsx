@@ -1,12 +1,12 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Construction, SearchX } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { createBrowserRouter, Link, RouterProvider, useLocation } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { LOGIN, useMe, useShell, type Me, type Shell } from "@/api/hooks";
 import { EmptyState, Skeleton, usePageTitle } from "@/design";
-import { useI18n } from "@/i18n";
+import { rememberLocale, useI18n } from "@/i18n";
 import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
 
@@ -18,6 +18,8 @@ import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
+import { Account } from "./account/Account";
+import { ForcedPasswordChange, KEEP_SESSION, ResetPassword } from "./PasswordScreens";
 import { NotificationPreferences } from "./NotificationPreferences";
 import { SystemStatus } from "./system/SystemStatus";
 import { ReportDraft } from "./assistant/ReportDraft";
@@ -87,6 +89,7 @@ function routes(me: Me, shell: Shell) {
             { path: "*", element: <NotFound /> },
           ],
         },
+        { path: "account", element: <Account me={me} /> },
         { path: "settings/notifications", element: <NotificationPreferences /> },
         { path: "assistant/report", element: <ReportDraft /> },
         { path: "vitrin", element: <Showcase /> },
@@ -98,8 +101,18 @@ function routes(me: Me, shell: Shell) {
 
 function Authenticated() {
   const me = useMe();
-  const shell = useShell(me.isSuccess);
+  const { setLocale } = useI18n();
+  const mustChange = me.data?.must_change_password ?? false;
+  const shell = useShell(me.isSuccess && !mustChange);
+  const stored = me.data?.locale;
+  useEffect(() => {
+    if (!stored) return;
+    const locale = stored.startsWith("en") ? "en" : "tr";
+    setLocale(locale);
+    rememberLocale(locale); // the login screen speaks it next time
+  }, [stored, setLocale]);
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  if (mustChange) return <ForcedPasswordChange />;
   if (!me.data || !shell.data) {
     return (
       <div className="space-y-3 p-6" aria-busy>
@@ -115,6 +128,9 @@ function Authenticated() {
   );
 }
 
+/** Mutations whose 401 means "wrong password", not an expired session. */
+const SESSION_STAYS: unknown[] = [LOGIN, KEEP_SESSION];
+
 /** Query client whose 401 answers (expired session) send the user back to the login form. */
 export function createQueryClient(options?: ConstructorParameters<typeof QueryClient>[0]): QueryClient {
   const onError = (error: Error) => {
@@ -124,7 +140,7 @@ export function createQueryClient(options?: ConstructorParameters<typeof QueryCl
     ...options,
     queryCache: new QueryCache({ onError: (error, query) => query.queryKey[0] !== "me" && onError(error) }),
     mutationCache: new MutationCache({
-      onError: (error, _variables, _result, mutation) => mutation.options.mutationKey !== LOGIN && onError(error),
+      onError: (error, _variables, _result, mutation) => !SESSION_STAYS.includes(mutation.options.mutationKey) && onError(error),
     }),
   });
   return client;
@@ -133,7 +149,7 @@ export function createQueryClient(options?: ConstructorParameters<typeof QueryCl
 export function App({ client = createQueryClient() }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
-      <Authenticated />
+      {window.location.pathname === "/reset-password" ? <ResetPassword /> : <Authenticated />}
     </QueryClientProvider>
   );
 }

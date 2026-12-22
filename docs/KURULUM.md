@@ -21,6 +21,9 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
 
 Durum: `docker compose ps`; sağlık: `https://<alan>/api/v1/health`.
 
+Parola: yöneticinin verdiği parolayı kullanıcı ilk girişte değiştirir. "Parolamı unuttum" yalnız e-posta (SMTP)
+ayarlıysa ve `BUILDOWL_PUBLIC_URL` doluysa giriş ekranında görünür.
+
 ## Tek oturum açma (OpenID Connect)
 
 Firma hesabıyla giriş (Microsoft Entra, Google Workspace, Keycloak vb.; D-128). Yerel parola

@@ -283,6 +283,8 @@ async def sign_in(session: AsyncSession, settings: Settings, claims: Claims) -> 
     with acting_as(user.id):
         user.failed_logins = 0
         user.last_login_at = utcnow()
+        if user.must_change_password:  # a password only the administrator knows: drop it
+            user.password_hash, user.must_change_password = None, False
         await session.flush()
         record_event(
             session, action="login", entity="core_user", entity_id=str(user.id),

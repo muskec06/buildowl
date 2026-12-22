@@ -346,8 +346,12 @@ async def new_world(api: AsyncClient, session: AsyncSession, name: str) -> World
                              password="uzun-ve-guclu-parola", org_roles=("admin",))  # fmt: skip
     code = await session.scalar(select(CostCode.id).where(CostCode.org_id == made.org.id).limit(1))
     w.ctx = await load_context(session, user)
-    w.ids |= {"project": str(made.project.id), "code": str(code), "org": str(made.org.id),
-              "user_email": f"{name}-yeni@example.invalid"}  # unique on the server
+    w.ids |= {
+        "project": str(made.project.id),
+        "code": str(code),
+        "org": str(made.org.id),
+        "user_email": f"{name}-yeni@example.invalid",
+    }  # unique on the server
     return w
 
 

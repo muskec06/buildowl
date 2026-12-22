@@ -1,23 +1,28 @@
-"""/api/v1/auth: login (password + TOTP, or OIDC), logout, profile, TOTP enrolment, password
-change.
+"""/api/v1/auth: login (password + TOTP, or OIDC), logout, profile and language, TOTP
+enrolment, password change, forgotten password (core/auth/recovery.py).
 
 Errors carry codes (`{"detail": {"code": ...}}`); the web app translates them (i18n).
 """
 
 from __future__ import annotations
 
+import asyncio
+import time
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from buildowl.core.api.deps import ContextDep, SessionDep, UserDep, unauthorized
+from buildowl.core.api.common import ApiError
+from buildowl.core.api.deps import SessionDep, UserDep, unauthorized
 from buildowl.core.audit import acting_as, record_event
-from buildowl.core.auth import oidc, passwords, tokens, totp
+from buildowl.core.auth import oidc, passwords, recovery, tokens, totp
 from buildowl.core.auth.provider import AuthError, AuthFailure, Credentials, provider
 from buildowl.core.config import cookie_secure, public_url
 from buildowl.core.models import User
+from buildowl.core.permissions import load_context
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -46,6 +51,25 @@ class PasswordIn(_In):
     new_password: str = Field(max_length=512)
 
 
+class ForgotIn(_In):
+    email: str = Field(max_length=320)
+
+
+class ResetIn(_In):
+    token: str = Field(max_length=2000)
+    new_password: str = Field(max_length=512)
+
+
+class OwnSettingsIn(_In):
+    """Own settings; name and e-mail are changed by an administrator."""
+
+    locale: Literal["tr", "en"]
+
+
+class AuthConfigOut(BaseModel):
+    password_reset: bool  # the login screen offers "forgot my password"
+
+
 class UserOut(BaseModel):
     id: uuid.UUID
     org_id: uuid.UUID
@@ -53,6 +77,8 @@ class UserOut(BaseModel):
     display_name: str
     locale: str | None
     totp_enabled: bool
+    has_password: bool  # false: signs in with the company account only
+    must_change_password: bool  # every other endpoint answers 403 until it is replaced
 
 
 class MeOut(UserOut):
@@ -69,6 +95,8 @@ def _user_out(user: User) -> UserOut:
     return UserOut(
         id=user.id, org_id=user.org_id, email=user.email, display_name=user.display_name,
         locale=user.locale, totp_enabled=user.totp_enabled,
+        has_password=user.password_hash is not None,
+        must_change_password=user.must_change_password,
     )  # fmt: skip
 
 
@@ -117,12 +145,21 @@ async def logout_all(response: Response, user: UserDep, session: SessionDep) -> 
 
 
 @router.get("/me")
-async def me(user: UserDep, ctx: ContextDep) -> MeOut:
+async def me(user: UserDep, session: SessionDep) -> MeOut:
+    ctx = await load_context(session, user)
     return MeOut(
         **_user_out(user).model_dump(),
         permissions=sorted(ctx.org_permissions),
         project_permissions={k: sorted(v) for k, v in ctx.project_permissions.items()},
     )
+
+
+@router.patch("/me")
+async def update_me(data: OwnSettingsIn, user: UserDep, session: SessionDep) -> UserOut:
+    with acting_as(user.id):
+        user.locale = data.locale
+        await session.flush()
+    return _user_out(user)
 
 
 @router.post("/totp/setup")
@@ -169,12 +206,43 @@ async def change_password(
 ) -> None:
     if not passwords.verify_password(user.password_hash, data.current_password):
         raise unauthorized("invalid_credentials")
+    if data.new_password == data.current_password:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "same_password")
     new_hash = passwords.hash_password(data.new_password)
     with acting_as(user.id):
         user.password_hash = new_hash
+        user.must_change_password = False
         user.token_version += 1  # other devices are signed out
         await session.flush()
     _set_cookie(response, user)
+
+
+@router.get("/config")
+async def auth_config() -> AuthConfigOut:
+    """Public: what the login screen offers."""
+    return AuthConfigOut(password_reset=recovery.available())
+
+
+FORGOT_SECONDS = 0.4  # every answer takes this long, whether or not a mail goes out
+
+
+@router.post("/password/forgot", status_code=status.HTTP_204_NO_CONTENT)
+async def forgot_password(data: ForgotIn, session: SessionDep) -> None:
+    """Always 204: the answer does not say whether the account exists."""
+    if not recovery.available():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "password_reset_off"})
+    started = time.monotonic()
+    await recovery.request_reset(session, data.email)
+    await session.commit()  # gives the connection back before the wait
+    await asyncio.sleep(max(0.0, FORGOT_SECONDS - (time.monotonic() - started)))
+
+
+@router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(data: ResetIn, session: SessionDep) -> None:
+    try:
+        await recovery.reset(session, data.token, data.new_password)
+    except tokens.InvalidToken:
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "invalid_reset_token") from None
 
 
 # --- OpenID Connect (D-128) -------------------------------------------------------------

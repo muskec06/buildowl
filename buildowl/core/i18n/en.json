@@ -12,5 +12,8 @@
   "push.approval.pending": "{number} is waiting for your approval",
   "push.document.approved": "{number} was approved",
   "push.document.returned": "{number} was returned for correction",
-  "push.ops.alert": "System alert: {count} problem(s)"
+  "push.ops.alert": "System alert: {count} problem(s)",
+  "mail.reset.subject": "Password reset",
+  "mail.reset.body": "A new password was requested for your BuildOwl account. Open the link to choose one (valid for 1 hour, works once):",
+  "mail.reset.ignore": "If you did not ask for this, ignore this e-mail; your password stays as it is."
 }

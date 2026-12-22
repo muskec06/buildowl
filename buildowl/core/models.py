@@ -67,6 +67,11 @@ class User(OrgScoped, Base):
     last_login_at: Mapped[datetime | None]
     # Incremented on logout-everywhere / password change: older session tokens stop working.
     token_version: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    # The password came from an administrator: nothing else works until the user replaces it.
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    reset_requested_at: Mapped[datetime | None]  # last "forgot my password" mail (throttle)
 
 
 class Role(OrgScoped, Base):

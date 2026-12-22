@@ -1,11 +1,16 @@
-"""A tiny local SMTP server for tests (no network, no TLS): records each accepted message."""
+"""A tiny local SMTP server for tests (no network, no TLS): records each accepted message.
+
+`python -m tests.fake_smtp --port 8025 --file mails.jsonl` appends them to a file (e2e)."""
 
 from __future__ import annotations
 
+import argparse
+import json
 import socketserver
 import threading
 from email import message_from_bytes, policy
 from email.message import EmailMessage
+from pathlib import Path
 from types import TracebackType
 
 
@@ -46,7 +51,7 @@ class _Handler(socketserver.StreamRequestHandler):
                     data += chunk[1:] if chunk.startswith(b"..") else chunk
                 msg = message_from_bytes(data, policy=policy.default)
                 assert isinstance(msg, EmailMessage)
-                self.server.owner.messages.append((rcpt, msg))
+                self.server.owner.keep(rcpt, msg)
                 self._say("250 queued")
             elif verb == "QUIT":
                 self._say("221 bye")
@@ -61,13 +66,24 @@ class FakeSmtp:
         allow_reuse_address = True
         owner: FakeSmtp
 
-    def __init__(self) -> None:
+    def __init__(self, port: int = 0, file: Path | None = None) -> None:
+        self.file = file
         self.messages: list[tuple[list[str], EmailMessage]] = []
         self.logins: list[str] = []
         self.reject: set[str] = set()
-        self._server = self._Server(("127.0.0.1", 0), _Handler)
+        self._server = self._Server(("127.0.0.1", port), _Handler)
         self._server.owner = self
         self.port = int(self._server.server_address[1])
+
+    def serve(self) -> None:
+        self._server.serve_forever()
+
+    def keep(self, rcpt: list[str], msg: EmailMessage) -> None:
+        self.messages.append((rcpt, msg))
+        if self.file is not None:
+            record = {"to": rcpt, "subject": msg["Subject"], "text": msg.get_content()}
+            with self.file.open("a") as out:
+                out.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def __enter__(self) -> FakeSmtp:
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
@@ -78,3 +94,16 @@ class FakeSmtp:
     ) -> None:
         self._server.shutdown()
         self._server.server_close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--file", type=Path, required=True)
+    args = parser.parse_args()
+    args.file.write_text("")
+    FakeSmtp(args.port, args.file).serve()
+
+
+if __name__ == "__main__":
+    main()

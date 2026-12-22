@@ -19,6 +19,7 @@ export { Checkbox, Field, Input, Textarea } from "./components/Field";
 export { FileButton, ImageGrid, ImageView, type ImageTile } from "./components/Media";
 export { Stat, StatGrid } from "./components/Stat";
 export { Logo } from "./components/Logo";
+export { QrCode } from "./components/QrCode";
 export { PageTitle, usePageTitle } from "./components/PageTitle";
 export {
   Dialog,

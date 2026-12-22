@@ -56,9 +56,13 @@ try {
   check(await admin.getByText("ZZ-E2E: Şantiye").isVisible(), "the new user is listed with the project role");
 
   const user = await signIn(USER, password);
+  await user.getByLabel("Şimdiki parola").fill(password);
+  await user.getByLabel("Yeni parola", { exact: true }).fill("kendi-uzun-parolam");
+  await user.getByLabel("Yeni parola (tekrar)").fill("kendi-uzun-parolam");
+  await user.getByRole("button", { name: "Parolayı değiştir" }).click();
   const menu = user.getByRole("navigation", { name: "Menü" });
   await menu.waitFor();
-  check((await menu.getByRole("combobox").textContent())?.includes("ZZ-E2E"), "the new user signs in and sees only that project");
+  check((await menu.getByRole("combobox").textContent())?.includes("ZZ-E2E"), "the new user chooses a password and sees only that project");
   check((await menu.getByRole("link", { name: "Yönetim" }).count()) === 0, "no administration for the site role");
 
   await admin.getByText("Örnek Şantiye Şefi").click();

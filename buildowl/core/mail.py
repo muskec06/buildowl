@@ -59,22 +59,40 @@ class SmtpSettings:
         )  # fmt: skip
 
 
+def message(settings: SmtpSettings, user: User, subject: str, lines: list[str]) -> EmailMessage:
+    msg = EmailMessage()
+    msg["Subject"] = f"BuildOwl: {subject}"[:250]
+    msg["From"] = formataddr(("BuildOwl", settings.sender))
+    msg["To"] = formataddr((user.display_name, user.email))
+    msg["Message-ID"] = make_msgid(domain=settings.sender.rpartition("@")[2] or None)
+    msg.set_content("\n".join(lines))
+    return msg
+
+
 def compose(settings: SmtpSettings, user: User, note: Notification) -> EmailMessage:
     """Subject is the in-app text; the body adds the app address and the opt-out hint."""
     locale = user.locale
     text = translate(f"notification.{note.kind}", locale, **note.params)
-    msg = EmailMessage()
-    msg["Subject"] = f"BuildOwl: {text}"[:250]
-    msg["From"] = formataddr(("BuildOwl", settings.sender))
-    msg["To"] = formataddr((user.display_name, user.email))
-    msg["Message-ID"] = make_msgid(domain=settings.sender.rpartition("@")[2] or None)
     lines = [text, ""]
     url = config.public_url()
     if url:
         lines += [translate("mail.open", locale, url=url), ""]
     lines.append(translate("mail.footer", locale))
-    msg.set_content("\n".join(lines))
-    return msg
+    return message(settings, user, text, lines)
+
+
+def enqueue(session: AsyncSession, msg: EmailMessage) -> None:
+    """Send `msg` once the current transaction commits."""
+    sync = session.sync_session
+    tx = sync.get_nested_transaction() or sync.get_transaction()
+    outbox: list[tuple[Any, EmailMessage]] = session.info.setdefault(OUTBOX, [])
+    outbox.append((tx, msg))
+
+
+def active_settings() -> SmtpSettings | None:
+    """The settings of the installed channel; None while mail is off."""
+    channel = notifications.channel(EMAIL)
+    return channel.settings if isinstance(channel, EmailChannel) else None
 
 
 def send(settings: SmtpSettings, messages: list[EmailMessage]) -> int:
@@ -114,10 +132,7 @@ class EmailChannel:
     async def deliver(self, session: AsyncSession, user: User, notification: Notification) -> None:
         if not user.email:
             return
-        sync = session.sync_session
-        tx = sync.get_nested_transaction() or sync.get_transaction()
-        outbox: list[tuple[Any, EmailMessage]] = session.info.setdefault(OUTBOX, [])
-        outbox.append((tx, compose(self.settings, user, notification)))
+        enqueue(session, compose(self.settings, user, notification))
 
 
 _threads: list[threading.Thread] = []
@@ -127,11 +142,11 @@ _lock = threading.Lock()
 def _flush_outbox(session: Session) -> None:
     queued: list[tuple[Any, EmailMessage]] | None = session.info.pop(OUTBOX, None)
     messages = [msg for _, msg in queued or ()]
-    channel = notifications.channel(EMAIL)
-    if not messages or not isinstance(channel, EmailChannel):
+    settings = active_settings()
+    if not messages or settings is None:
         return
     # Not a daemon: a CLI run (ops-check --alert) finishes its mail before exiting.
-    worker = threading.Thread(target=send, args=(channel.settings, messages), name="mail")
+    worker = threading.Thread(target=send, args=(settings, messages), name="mail")
     with _lock:
         _threads[:] = [t for t in _threads if t.is_alive()]
         _threads.append(worker)

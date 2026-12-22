@@ -16,7 +16,7 @@ const ME = {
   id: "u1",
   email: "kullanici@example.com",
   display_name: "Örnek Kullanıcı",
-  totp_enabled: false,
+  totp_enabled: false, has_password: true, must_change_password: false,
   locale: null,
   org_id: "o1",
   permissions: [],

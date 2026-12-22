@@ -32,6 +32,7 @@ async def create_user(
     password: str,
     org_roles: tuple[str, ...] = (),
     project_roles: tuple[tuple[uuid.UUID, str], ...] = (),
+    must_change_password: bool = False,
 ) -> User:
     email = email.strip()
     taken = await session.scalar(select(User.id).where(func.lower(User.email) == email.lower()))
@@ -42,6 +43,7 @@ async def create_user(
         email=email,
         display_name=display_name,
         password_hash=passwords.hash_password(password),
+        must_change_password=must_change_password,
     )
     session.add(user)
     await session.flush()

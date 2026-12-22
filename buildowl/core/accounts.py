@@ -180,7 +180,8 @@ async def create_account(session: AsyncSession, ctx: ServiceContext, data: UserI
         try:
             user = await create_user(
                 session, ctx.org_id, email=data.email, display_name=data.display_name.strip(),
-                password=data.password, org_roles=tuple(dict.fromkeys(data.roles)),
+                password=data.password, must_change_password=True,
+                org_roles=tuple(dict.fromkeys(data.roles)),
                 project_roles=tuple(
                     (p.project_id, p.role) for p in dict.fromkeys(data.project_roles)
                 ),
@@ -281,12 +282,14 @@ async def update_account(
 async def set_password(
     session: AsyncSession, ctx: ServiceContext, user_id: uuid.UUID, password: str
 ) -> None:
-    """A new password given by the administrator; every session of the user ends."""
+    """A new password given by the administrator, to be replaced at the next sign-in; every
+    session of the user ends."""
     user = await _get(session, ctx, user_id)
     if user.id == ctx.user_id:
         raise OwnAccess(str(user_id))  # own password: with the current one (auth API)
     with ctx.acting():
         user.password_hash = passwords.hash_password(password)
+        user.must_change_password = True
         user.token_version += 1
         user.failed_logins = 0
         user.locked_until = None

@@ -1,7 +1,7 @@
 import {
   Activity, Banknote, Building2, CalendarRange, Calculator, Camera, ClipboardList, ClipboardX, Coins, FileSignature,
   FileText, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Moon, Network, Package, ReceiptText,
-  Settings, ShoppingCart, Sun, TrendingUp, Wallet, type LucideIcon,
+  Settings, ShoppingCart, Sun, TrendingUp, UserRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -126,6 +126,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
        : []),
     ...(assistantReady ? [{ id: "assistant", label: t("assistant.chat.open"), run: () => setAssistantOpen(true) }] : []),
     ...(can("assistant.use") ? [{ id: "report", label: t("assistant.report.open"), run: () => navigate("/assistant/report") }] : []),
+    { id: "account", label: t("account.title"), run: () => navigate("/account") },
     { id: "prefs", label: t("prefs.title"), run: () => navigate("/settings/notifications") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },
     { id: "logout", label: t("shell.logout"), run: () => logout.mutate() },
@@ -165,6 +166,9 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           </div>
         ))}
         <div className="mt-auto pt-3">
+          <div className="sm:hidden">
+            <NavItem to="/account" label={t("account.title")} icon={UserRound} />
+          </div>
           {can("core.structure.write") && <NavItem to="/structure" label={t("structure.title")} icon={Network} />}
           {adminSections.length > 0 && <NavItem to="/admin" label={t("admin.title")} icon={Settings} />}
           {canOrg("core.system.read") && <NavItem to="/system" label={t("system.title")} icon={Activity} />}
@@ -204,9 +208,9 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
             )}
             <QueueIndicator />
             <NotificationBell />
-            <span className="hidden px-2 text-sm text-fg sm:inline" aria-label={t("shell.user")}>
+            <NavLink to="/account" title={t("account.title")} className="hidden max-w-48 truncate rounded-md px-2 py-1.5 text-sm text-fg hover:bg-muted sm:block">
               {me.display_name}
-            </span>
+            </NavLink>
             <Button variant="ghost" size="sm" aria-label={t("shell.logout")} icon={<LogOut className="size-4" aria-hidden />} onClick={() => logout.mutate()}>
               <span className="hidden sm:inline">{t("shell.logout")}</span>
             </Button>
