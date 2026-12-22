@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-19/05-yazdirma. Faz 0–18 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Sıradaki adım:** faz-20/01-odeme-ve-teklif. Faz 0–19 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-22-faz-19-ara.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22)
+**Son rapor:** docs/reports/2026-12-22-faz-19-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22)
 
 ## Fazlar
 
@@ -32,19 +32,26 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 16 | Erişim ve yük | 3 | tamam |
 | 17 | Arayüz kalitesi | 3 | tamam |
 | 18 | Telefon ve uzun liste | 2 | tamam |
-| 19 | Yönetim ekranları | 5 | sürüyor |
+| 19 | Yönetim ekranları | 5 | tamam |
+| 20 | Günlük kullanım ve ürünleşme | 4 | bekliyor |
 
-## Faz 19 — Yönetim ekranları (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
+## Faz 20 — Günlük kullanım ve ürünleşme (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
 
 | Adım | Durum |
 | --- | --- |
-| 01-kullanicilar-projeler | tamam |
-| 02-hesabim | tamam |
-| 03-ayarlar | tamam |
-| 04-excel-odemeleri | tamam |
-| 05-yazdirma | bekliyor |
+| 01-odeme-ve-teklif | bekliyor |
+| 02-excel-aktarimlari | bekliyor |
+| 03-guvenlik-erisilebilirlik | bekliyor |
+| 04-kilavuz-ve-demo | bekliyor |
 
 ## Devir notları (son 3)
+
+### 05-yazdirma — tamam (HASH)
+- Ne var: design `PrintSheet`/`PrintFields`/`PrintTable`, `app/document/PrintButton.tsx`, `GET /api/v1/documents/{id}/printout` (kuruluş, proje, hazırlayan, onaylayan adları); hakediş, sipariş, ödeme ekranında "Yazdır"
+- Sonraki adımın kullanacağı: başka belgeye baskı için `DocumentHeader`'a `printout={{ heading, partyId, role, content }}` verilir
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/contract.e2e.mjs
+- Karar: D-163
+- Açık/sorun: telefon uygulamasında yazdırma penceresi yok, düğme orada görünmez; firma logosu gelince başlığa eklenecek
 
 ### 04-excel-odemeleri — tamam (2d8635a)
 - Ne var: `core/sheets.py` (Excel hücre/başlık okuma; contract içe aktarması da kullanır), `modules/finance/xlsx_import.py` (`import_payments`), sağlayıcı `finance.project_targets`
@@ -59,13 +66,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/admin.e2e.mjs
 - Karar: D-159, D-160, D-161
 - Açık/sorun: değerlendirme ölçütleri kod olarak yazılır (özel ölçütün adı yok); sunucu provası parola yenilemeyi artık Mailpit ile dener
-
-### 02-hesabim — tamam (f69c4e8)
-- Ne var: web `/account`, `/reset-password`, `PasswordScreens`, design `QrCode`; `core/auth/recovery.py` (`request_reset`, `reset`), `core/mail.py` (`message`, `enqueue`, `active_settings`); göç 0030
-- Sonraki adımın kullanacağı: 401'i "parola hatalı" sayan istek `mutationKey: KEEP_SESSION` alır; `tests/fake_smtp.py` e2e'de postayı dosyaya yazar (`E2E_MAILS`)
-- Çalıştır: bash scripts/e2e.sh apps/web/e2e/account.e2e.mjs
-- Karar: D-157, D-158
-- Açık/sorun: gerçek SMTP ile denenmedi (kullanıcı bilgisi bekliyor); kurtarma kodu yok, telefonunu kaybeden kullanıcının doğrulamasını yönetici sıfırlar
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

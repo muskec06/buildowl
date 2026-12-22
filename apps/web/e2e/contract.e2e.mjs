@@ -114,6 +114,22 @@ try {
   const claimNo = await page.getByRole("heading", { level: 1 }).textContent();
   check(/HKD-\d{4}-\d{4}/.test(claimNo ?? ""), `claim approved and numbered (${claimNo})`);
 
+  // The browser's own dialog cannot be driven: look at the page as it is when it opens.
+  await page.evaluate(() => {
+    window.print = () => (window.printed = true);
+  });
+  await page.getByRole("button", { name: "Yazdır" }).click();
+  await page.waitForFunction(() => window.printed);
+  await page.emulateMedia({ media: "print" });
+  const sheet = page.getByTestId("print-sheet");
+  const paper = await sheet.innerText();
+  check(await sheet.isVisible() && !(await page.getByRole("toolbar").isVisible()), "only the paper copy is printed");
+  check(paper.includes(previewed) && paper.includes("E2E Kullanıcı") && paper.includes("E2E Onaycı"), "paper copy carries the same payable, preparer and approver");
+  check(!paper.includes("TASLAK"), "an approved claim is not marked as a draft");
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await sheet.waitFor({ state: "detached" });
+
   await page.getByRole("link", { name: "Hakedişler" }).click();
   await page.getByRole("table", { name: "Hakedişler" }).getByRole("cell", { name: "E2E-1" }).waitFor();
   check(true, "project claim list shows the claim with its contract number");

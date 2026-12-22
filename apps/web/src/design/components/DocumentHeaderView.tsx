@@ -66,7 +66,10 @@ export function DocumentHeaderView({
   error,
   headingLevel = 1,
   direct = [],
+  tools,
 }: {
+  /** Buttons that do not change the document (print), after the actions. */
+  tools?: ReactNode;
   /** Actions performed without the text dialog (e.g. correct opens the module's own page). */
   direct?: DocumentAction[];
   headingLevel?: 1 | 2;
@@ -141,7 +144,7 @@ export function DocumentHeaderView({
         </ol>
       )}
 
-      {available.length > 0 && (
+      {(available.length > 0 || tools) && (
         <div className="flex flex-wrap gap-2" role="toolbar" aria-label={t("doc.actions")}>
           {available.map((a) => (
             <Button
@@ -156,6 +159,7 @@ export function DocumentHeaderView({
               {t(`doc.action.${a}`)}
             </Button>
           ))}
+          {tools}
         </div>
       )}
       {error && !asking && (

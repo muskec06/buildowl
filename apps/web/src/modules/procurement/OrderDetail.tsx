@@ -6,7 +6,7 @@ import { ApiError, api, call } from "@/api/client";
 import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
-import { Badge, Card, DateText, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
+import { Badge, Card, DateText, EmptyState, MoneyText, PrintFields, PrintTable, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { Deliveries } from "./Deliveries";
@@ -64,6 +64,50 @@ export function OrderDetail() {
         title={title}
         document={document}
         onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
+        printout={{
+          heading: t("procurement.doc.order"),
+          partyId: order.party_id,
+          role: t("print.role.seller"),
+          content: (
+            <>
+              <PrintFields
+                items={[
+                  { label: t("order.field.order_date"), value: <DateText value={order.order_date} /> },
+                  { label: t("order.field.delivery_due"), value: order.delivery_due && <DateText value={order.delivery_due} /> },
+                ]}
+              />
+              <PrintTable
+                columns={[
+                  { label: "#", numeric: true },
+                  { label: t("request.line.description") },
+                  { label: t("request.line.quantity"), numeric: true },
+                  { label: t("quote.field.unit_price"), numeric: true },
+                  { label: t("quote.field.vat_rate"), numeric: true },
+                  { label: t("quote.total.net"), numeric: true },
+                ]}
+                rows={lines.map((l) => ({
+                  key: l.id,
+                  cells: [
+                    l.position,
+                    l.description,
+                    <QuantityText key="q" value={l.quantity} unit={l.unit} />,
+                    <PriceText key="p" value={l.unit_price} />,
+                    vatLabel(l.vat_rate),
+                    <MoneyText key="n" value={l.net} />,
+                  ],
+                }))}
+              />
+              <PrintFields
+                items={[
+                  { label: t("quote.total.net"), value: <MoneyText value={order.net} /> },
+                  { label: t("print.vat"), value: <MoneyText value={order.vat} /> },
+                  { label: t("quote.total.gross"), value: <MoneyText value={order.gross} /> },
+                  { label: t("order.field.note"), value: order.note },
+                ]}
+              />
+            </>
+          ),
+        }}
         onEdit={() => navigate(`/procurement/orders/${id}/edit`)}
         onSubmit={(key) =>
           call(

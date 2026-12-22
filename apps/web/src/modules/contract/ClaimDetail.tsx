@@ -9,7 +9,7 @@ import { useParties } from "@/app/reference";
 import { DateText, EmptyState, Skeleton, formatDate } from "@/design";
 import { useI18n } from "@/i18n";
 
-import { ClaimBreakdown, Warnings } from "./claimParts";
+import { ClaimBreakdown, ClaimPrint, Warnings } from "./claimParts";
 
 export function ClaimDetail() {
   const { claimId = "" } = useParams();
@@ -57,6 +57,12 @@ export function ClaimDetail() {
         title={title}
         document={document}
         onChanged={() => void refresh()}
+        printout={{
+          heading: t("contract.doc.claim"),
+          partyId: claim.party_id,
+          role: t("print.role.contractor"),
+          content: <ClaimPrint claim={claim} contract={c} />,
+        }}
         onEdit={() => navigate(`/contract/claims/${claimId}/edit`)}
         onCorrectPage={() => navigate(`/contract/claims/${claimId}/correct`)}
         onSubmit={(key) =>

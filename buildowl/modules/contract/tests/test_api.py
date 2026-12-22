@@ -106,6 +106,14 @@ async def test_submit_approve_comment_history(api: AsyncClient, actors: dict[str
     assert all(h["user_name"] for h in history)
     assert comments[0]["author_name"] == history[0]["user_name"]
 
+    paper = (await api.get(f"/api/v1/documents/{doc['id']}/printout")).json()
+    assert paper["org_name"] and paper["project_name"] == actors["project"].name
+    assert paper["prepared_by"] == comments[0]["author_name"]
+    assert [(s["status"], s["decided_by"]) for s in paper["steps"]] == [
+        ("approved", paper["approved_by"])
+    ]
+    assert paper["approved_by"] and paper["approved_by"] != paper["prepared_by"]
+
 
 async def test_correction(api: AsyncClient, session: AsyncSession, actors: dict[str, Any]) -> None:
     await login(api, "editor@example.com")

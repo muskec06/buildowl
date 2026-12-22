@@ -27,6 +27,11 @@ function capacitor(): CapacitorGlobal | undefined {
   return (globalThis as { Capacitor?: CapacitorGlobal }).Capacitor;
 }
 
+/** Inside the native app there is no print dialog (window.print does nothing). */
+export function isNativeApp(): boolean {
+  return capacitor()?.isNativePlatform?.() ?? false;
+}
+
 /** The push plugin when running inside the native app, else undefined. */
 export function pushPlugin(): { plugin: PushPlugin; platform: string } | undefined {
   const cap = capacitor();

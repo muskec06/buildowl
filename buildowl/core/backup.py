@@ -272,7 +272,9 @@ async def _verify_dump(db: URL, dump: Path, expected: Fingerprints, moment: date
         _, restored = await fingerprints(db.set(database=name))
         _compare(expected, restored)
     finally:
-        await _admin(db, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        # Not WITH (FORCE): a role that is no superuser may not end the autovacuum worker that
+        # often visits a fresh copy, and the drop fails. A plain drop makes it leave by itself.
+        await _admin(db, f'DROP DATABASE IF EXISTS "{name}"')
 
 
 def _compare(expected: Fingerprints, actual: Fingerprints) -> None:

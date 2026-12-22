@@ -18,7 +18,7 @@ from buildowl.core import documents as docs
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
-from buildowl.core.models import ApprovalStep, AuditLog, Document, DocumentComment
+from buildowl.core.models import ApprovalStep, AuditLog, Document, DocumentComment, Org, Project
 from buildowl.core.permissions import AMOUNT, AMOUNTS_READ, mask_amounts
 from buildowl.core.users import display_names
 
@@ -190,6 +190,50 @@ def _note(row: AuditLog) -> str | None:
     )
     new = change[1] if change else None
     return new if isinstance(new, str) and new else None
+
+
+class PrintStepOut(BaseModel):
+    sequence: int
+    status: str
+    decided_by: str | None
+    decided_at: datetime | None
+
+
+class PrintoutOut(BaseModel):
+    """What a paper copy names besides the document itself."""
+
+    org_name: str
+    project_code: str | None
+    project_name: str | None
+    prepared_by: str | None
+    approved_by: str | None  # also set when no approval step was needed
+    steps: list[PrintStepOut]
+
+
+@router.get("/documents/{document_id}/printout")
+async def printout(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> PrintoutOut:
+    doc = await _readable(session, ctx, document_id)
+    org = await session.get_one(Org, doc.org_id)
+    project = await session.get(Project, doc.project_id) if doc.project_id else None
+    steps = await approvals.steps(session, doc)
+    preparer = doc.submitted_by or doc.created_by
+    names = await display_names(
+        session, ctx.org_id, [preparer, doc.approved_by, *(s.decided_by for s in steps)]
+    )
+    return PrintoutOut(
+        org_name=org.name,
+        project_code=project.code if project else None,
+        project_name=project.name if project else None,
+        prepared_by=names.get(preparer),
+        approved_by=names.get(doc.approved_by),
+        steps=[
+            PrintStepOut(
+                sequence=s.sequence, status=s.status,
+                decided_by=names.get(s.decided_by), decided_at=s.decided_at,
+            )
+            for s in steps
+        ],
+    )  # fmt: skip
 
 
 @router.get("/documents/{document_id}/history")

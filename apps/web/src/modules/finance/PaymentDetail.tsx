@@ -6,7 +6,7 @@ import { ApiError, api, call } from "@/api/client";
 import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
-import { Badge, Card, DateText, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
+import { Badge, Card, DateText, EmptyState, MoneyText, PrintFields, PrintTable, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { targetLabel } from "./parts";
@@ -56,6 +56,34 @@ export function PaymentDetail() {
         title={title}
         document={document}
         onChanged={() => void refresh()}
+        printout={{
+          heading: t("finance.doc.payment"),
+          partyId: payment.party_id,
+          role: t("print.role.payee"),
+          content: (
+            <>
+              <PrintFields
+                items={[
+                  { label: t("payment.field.payment_date"), value: <DateText value={payment.payment_date} /> },
+                  { label: t("payment.field.amount"), value: <MoneyText value={payment.amount} /> },
+                  { label: t("payment.field.method"), value: t(`payment.method.${payment.method}`) },
+                  { label: t("payment.field.reference"), value: payment.reference },
+                  { label: t("payment.field.unallocated"), value: allocations.length > 0 && <MoneyText value={payment.unallocated} /> },
+                  { label: t("payment.field.description"), value: payment.description },
+                ]}
+              />
+              {allocations.length > 0 && (
+                <PrintTable
+                  columns={[{ label: t("payment.alloc.target") }, { label: t("payment.alloc.amount"), numeric: true }]}
+                  rows={allocations.map((a) => ({
+                    key: `${a.kind}:${a.target_id}`,
+                    cells: [targetLabel(t, locale, a), <MoneyText key="v" value={a.amount} />],
+                  }))}
+                />
+              )}
+            </>
+          ),
+        }}
         onEdit={() => navigate(`/finance/payments/${id}/edit`)}
         onSubmit={(key) =>
           call(

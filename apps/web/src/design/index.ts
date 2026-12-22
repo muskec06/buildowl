@@ -17,6 +17,7 @@ export {
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
 export { Checkbox, Field, Input, Textarea } from "./components/Field";
 export { FileButton, ImageGrid, ImageView, type ImageTile } from "./components/Media";
+export { PrintFields, PrintSheet, PrintTable, type PrintColumn, type PrintSignature } from "./components/PrintSheet";
 export { Stat, StatGrid } from "./components/Stat";
 export { Logo } from "./components/Logo";
 export { QrCode } from "./components/QrCode";

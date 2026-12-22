@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { ApiError, api, call, idempotencyKey, type Schemas } from "@/api/client";
 import { DocumentHeaderView, useToast, type DocumentAction } from "@/design";
 import { useI18n } from "@/i18n";
+
+import { PrintButton } from "./PrintButton";
 
 export type DocumentOut = Schemas["DocumentOut"];
 
@@ -16,6 +18,14 @@ export interface ModuleActions {
   onCorrectPage?: () => void;
 }
 
+/** `party`: who the document is addressed to; `role`: what they sign as. */
+export interface Printout {
+  heading: string;
+  partyId: string;
+  role: string;
+  content: ReactNode;
+}
+
 /**
  * Document header wired to the shared endpoints: approve / return / cancel go to
  * /api/v1/documents/{id}; edit / submit / correct are delegated to the module.
@@ -26,6 +36,7 @@ export function DocumentHeader({
   document,
   onChanged,
   amountless = false,
+  printout,
   ...module
 }: {
   title: string;
@@ -33,6 +44,8 @@ export function DocumentHeader({
   onChanged?: (doc: DocumentOut) => void;
   /** The document type carries no amount (e.g. purchase request): no amount line. */
   amountless?: boolean;
+  /** Paper copy: the other side of the document and its content. */
+  printout?: Printout;
 } & ModuleActions) {
   const { t, tx } = useI18n();
   const toast = useToast();
@@ -86,6 +99,7 @@ export function DocumentHeader({
         actions: allowed,
       }}
       direct={module.onCorrectPage ? ["correct"] : []}
+      tools={printout && <PrintButton document={document} printout={printout} />}
       busy={run.isPending ? run.variables.action : null}
       error={error}
       onAction={(action, text) => {

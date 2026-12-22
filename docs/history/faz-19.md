@@ -1,5 +1,12 @@
 # Faz 19 — devir notu arşivi
 
+### 05-yazdirma — tamam (HASH)
+- Ne var: design `PrintSheet`/`PrintFields`/`PrintTable`, `app/document/PrintButton.tsx`, `GET /api/v1/documents/{id}/printout` (kuruluş, proje, hazırlayan, onaylayan adları); hakediş, sipariş, ödeme ekranında "Yazdır"
+- Sonraki adımın kullanacağı: başka belgeye baskı için `DocumentHeader`'a `printout={{ heading, partyId, role, content }}` verilir
+- Çalıştır: bash scripts/e2e.sh apps/web/e2e/contract.e2e.mjs
+- Karar: D-163
+- Açık/sorun: telefon uygulamasında yazdırma penceresi yok, düğme orada görünmez; firma logosu gelince başlığa eklenecek
+
 ### 04-excel-odemeleri — tamam (2d8635a)
 - Ne var: `core/sheets.py` (Excel hücre/başlık okuma; contract içe aktarması da kullanır), `modules/finance/xlsx_import.py` (`import_payments`), sağlayıcı `finance.project_targets`
 - Sonraki adımın kullanacağı: yeni içe aktarma `core/sheets.py` `read_rows` + `Row` ile yazılır
@@ -28,3 +35,13 @@
 - Karar: D-155, D-156
 - Açık/sorun: yöneticinin verdiği parola ilk girişte değiştirilmiyor (02)
 
+
+## Faz 19 — Yönetim ekranları (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
+
+| Adım | Durum |
+| --- | --- |
+| 01-kullanicilar-projeler | tamam |
+| 02-hesabim | tamam |
+| 03-ayarlar | tamam |
+| 04-excel-odemeleri | tamam |
+| 05-yazdirma | tamam |

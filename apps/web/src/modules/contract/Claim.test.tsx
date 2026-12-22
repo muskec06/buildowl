@@ -29,7 +29,11 @@ const DOCUMENT = {
   approved_by: null, approved_at: null, updated_at: "2026-12-09T09:00:00Z", steps: [], actions: ["edit", "submit", "cancel", "comment"],
 };
 
-function serve() {
+const PRINTOUT = {
+  org_name: "Örnek İnşaat", project_code: "P-01", project_name: "Örnek Proje", prepared_by: "Deniz Örnek", approved_by: null, steps: [],
+};
+
+function serve({ card = 200 } = {}) {
   const calls: { method: string; path: string; search: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -41,7 +45,11 @@ function serve() {
       if (url.pathname === "/api/v1/contract/contracts/c1/claims") return json({ claim: { ...CLAIM, id: "k9" }, document: DOCUMENT, warnings: [] }, 201);
       if (url.pathname === "/api/v1/contract/claims") return json({ items: [CLAIM], next_cursor: null });
       if (url.pathname === "/api/v1/contract/claims/k1") return json({ claim: CLAIM, document: DOCUMENT, warnings: [] });
-      if (url.pathname === "/api/v1/contract/contracts/c1") return json({ contract: { id: "c1", number: "12", party_id: "f1" }, document: DOCUMENT, summary: {} });
+      if (url.pathname === "/api/v1/contract/contracts/c1") return json({ contract: { id: "c1", number: "12", party_id: "f1", amount: "250000.00", contract_date: null }, document: DOCUMENT, summary: {} });
+      if (url.pathname === "/api/v1/documents/d1/printout") return json(PRINTOUT);
+      if (url.pathname === "/api/v1/parties") return json([{ id: "f1", name: "Örnek Yapı", roles: [] }]);
+      if (url.pathname === "/api/v1/parties/f1")
+        return card === 200 ? json({ id: "f1", name: "Örnek Yapı", roles: [], tax_no: "1234567890", address: null }) : json({ code: "forbidden" }, card);
       return json([]);
     }),
   );
@@ -105,11 +113,37 @@ describe("claim detail", () => {
   it("shows the calculation and the document actions", async () => {
     serve();
     renderAt("/contract/claims/k1");
-    expect(await screen.findByText("Hakediş — 12 — 30.11.2026")).toBeTruthy();
+    expect(await screen.findByText(/^Hakediş — 12 — (Örnek Yapı — )?30\.11\.2026$/)).toBeTruthy();
     expect(screen.getByText("Ödenecek tutar")).toBeTruthy();
     expect(screen.getByText("112.862,40 ₺")).toBeTruthy();
     const toolbar = screen.getByRole("toolbar", { name: "Belge işlemleri" });
-    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et"]);
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et", "Yazdır"]);
+  });
+
+  it("prints the same figures, marked as not approved, and leaves the screen as it was", async () => {
+    serve();
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    renderAt("/contract/claims/k1");
+    fireEvent.click(await screen.findByRole("button", { name: "Yazdır" }));
+    const sheet = await screen.findByTestId("print-sheet");
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    const paper = within(sheet);
+    for (const text of ["Örnek İnşaat", "P-01 — Örnek Proje", "Örnek Yapı", "TASLAK: ONAYLANMAMIŞTIR", "112.862,40 ₺", "5.948,00 ₺", "Deniz Örnek"])
+      expect(paper.getAllByText(text).length).toBeGreaterThan(0);
+    expect(paper.getByText("Vergi no: 1234567890")).toBeTruthy();
+    fireEvent(window, new Event("afterprint"));
+    await waitFor(() => expect(screen.queryByTestId("print-sheet")).toBeNull());
+  });
+
+  it("prints without the company card when the user may not read it", async () => {
+    serve({ card: 403 });
+    vi.stubGlobal("print", vi.fn());
+    renderAt("/contract/claims/k1");
+    fireEvent.click(await screen.findByRole("button", { name: "Yazdır" }));
+    const sheet = await screen.findByTestId("print-sheet");
+    expect(within(sheet).getAllByText("Örnek Yapı").length).toBeGreaterThan(0);
+    expect(within(sheet).queryByText(/Vergi no/)).toBeNull();
   });
 });
 

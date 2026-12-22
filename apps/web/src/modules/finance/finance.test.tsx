@@ -150,7 +150,7 @@ describe("payment detail", () => {
     expect(screen.getByText("Sözleşme 12 — Hakediş 30.11.2026 (3)")).toBeTruthy();
     expect(screen.getByText("Borçtan fazla dağıtıldı")).toBeTruthy();
     const toolbar = screen.getByRole("toolbar", { name: "Belge işlemleri" });
-    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et"]);
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Düzenle", "Onaya gönder", "İptal et", "Yazdır"]);
   });
 });
 

@@ -1246,6 +1246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_id}/printout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Printout */
+        get: operations["printout_api_v1_documents__document_id__printout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}/return": {
         parameters: {
             query?: never;
@@ -5544,6 +5561,35 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** PrintStepOut */
+        PrintStepOut: {
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Sequence */
+            sequence: number;
+            /** Status */
+            status: string;
+        };
+        /**
+         * PrintoutOut
+         * @description What a paper copy names besides the document itself.
+         */
+        PrintoutOut: {
+            /** Approved By */
+            approved_by: string | null;
+            /** Org Name */
+            org_name: string;
+            /** Prepared By */
+            prepared_by: string | null;
+            /** Project Code */
+            project_code: string | null;
+            /** Project Name */
+            project_name: string | null;
+            /** Steps */
+            steps: components["schemas"]["PrintStepOut"][];
+        };
         /**
          * ProfileIn
          * @description PUT: the whole profile (absent optional fields are cleared).
@@ -9503,6 +9549,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    printout_api_v1_documents__document_id__printout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintoutOut"];
                 };
             };
             /** @description Validation Error */

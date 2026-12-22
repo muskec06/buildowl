@@ -35,7 +35,11 @@ async def _admin(sql: str) -> None:
         database="postgres",
     )
     try:
-        await conn.execute(sql)
+        try:
+            await conn.execute(sql)
+        except asyncpg.InsufficientPrivilegeError:
+            # An autovacuum worker is there: FORCE may not end it, a plain drop does.
+            await conn.execute(sql.removesuffix(" WITH (FORCE)"))
     finally:
         await conn.close()
 

@@ -1,4 +1,4 @@
-import { Badge, Card, MoneyText } from "@/design";
+import { Badge, Card, DateText, MoneyText, PrintFields, PrintTable } from "@/design";
 import { useI18n, type MessageKey } from "@/i18n";
 
 import type { Schemas } from "@/api/client";
@@ -37,6 +37,36 @@ export function Warnings({ codes }: { codes: string[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Paper copy: contract, period and the same calc lines as on screen. */
+export function ClaimPrint({ claim, contract }: { claim: Schemas["ClaimOut"]; contract?: Schemas["ContractOut"] }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <PrintFields
+        items={[
+          { label: t("contract.doc.contract"), value: claim.contract_number },
+          { label: t("contract.field.contract_date"), value: contract?.contract_date && <DateText value={contract.contract_date} /> },
+          { label: t("contract.field.amount"), value: contract && <MoneyText value={contract.amount} /> },
+          { label: t("claim.field.period_end"), value: <DateText value={claim.period_end} /> },
+          { label: t("claim.field.claim_no"), value: claim.claim_no },
+        ]}
+      />
+      <PrintTable
+        columns={[{ label: t("claim.calc.title") }, { label: t("print.amount"), numeric: true }]}
+        rows={LINES.map(({ key, strong }) => ({
+          key,
+          strong: strong || key === "total_deductions",
+          cells: [
+            key === "other" && claim.other_note ? `${t("claim.calc.other")} (${claim.other_note})` : t(`claim.calc.${key}` as MessageKey),
+            <MoneyText key="v" value={claim[key]} />,
+          ],
+        }))}
+      />
+      <PrintFields items={[{ label: t("claim.field.note"), value: claim.note }]} />
+    </>
   );
 }
 

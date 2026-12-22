@@ -1324,5 +1324,18 @@
   "approval_rules.range": "Alt sınır üst sınırdan küçük olmalı",
   "error.invalid_setting": "Bu değer kullanılamaz",
   "error.invalid_rules": "Kurallar kaydedilemedi; rol ve tutarları kontrol edin",
-  "admin.modules.close.confirm": "Modülü kapat"
+  "admin.modules.close.confirm": "Modülü kapat",
+  "print.action": "Yazdır",
+  "print.prepared_by": "Hazırlayan",
+  "print.approval": "Onay",
+  "print.approved_at": "Onay tarihi",
+  "print.signature": "İmza",
+  "print.tax_no": "Vergi no",
+  "print.not_approved": "TASLAK: ONAYLANMAMIŞTIR",
+  "print.cancelled": "İPTAL EDİLMİŞTİR",
+  "print.role.contractor": "Yüklenici",
+  "print.role.payee": "Ödeme yapılan",
+  "print.role.seller": "Satıcı",
+  "print.amount": "Tutar",
+  "print.vat": "KDV tutarı"
 }

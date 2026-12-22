@@ -1324,5 +1324,18 @@
   "approval_rules.range": "The lower limit must be below the upper one",
   "error.invalid_setting": "This value is not allowed",
   "error.invalid_rules": "The rules were not saved; check roles and amounts",
-  "admin.modules.close.confirm": "Turn module off"
+  "admin.modules.close.confirm": "Turn module off",
+  "print.action": "Print",
+  "print.prepared_by": "Prepared by",
+  "print.approval": "Approval",
+  "print.approved_at": "Approved on",
+  "print.signature": "Signature",
+  "print.tax_no": "Tax no",
+  "print.not_approved": "DRAFT: NOT APPROVED",
+  "print.cancelled": "CANCELLED",
+  "print.role.contractor": "Contractor",
+  "print.role.payee": "Paid to",
+  "print.role.seller": "Seller",
+  "print.amount": "Amount",
+  "print.vat": "VAT amount"
 }
