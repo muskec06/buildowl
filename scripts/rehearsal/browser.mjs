@@ -15,9 +15,11 @@ function check(cond, message) {
 }
 
 let page;
+const failed = [];
 try {
   const context = await browser.newContext({ locale: "tr-TR" });
   page = await context.newPage();
+  page.on("requestfailed", (r) => failed.push(`${r.url().slice(0, 120)}: ${r.failure()?.errorText}`));
   await page.goto(`${base}/contract`);
   await page.getByRole("button", { name: "Örnek Kimlik ile giriş yap" }).click();
   await page.waitForURL(/^https:\/\/kimlik\.internal:8443\//);
@@ -59,6 +61,7 @@ try {
   );
   check(width > 0, "thumbnail shown in the page");
 } catch (error) {
+  console.error(`page: ${page?.url()}\nfailed requests:\n${failed.join("\n")}`);
   await page?.screenshot({ path: `${process.env.REHEARSAL_DIR}/browser-failure.png` });
   throw error;
 } finally {

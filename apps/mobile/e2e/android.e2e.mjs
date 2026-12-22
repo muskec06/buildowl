@@ -95,7 +95,8 @@ try {
   check(true, "photo uploaded from the app");
 
   // the session survives a restart
-  await device.shell("sleep 3"); // cookies are written to disk in the background
+  await device.shell("input keyevent KEYCODE_HOME");
+  await device.shell("sleep 32"); // the WebView writes cookies to disk every 30 seconds
   page = await start();
   await page.getByRole("button", { name: /^(Menüyü aç|Open menu)$/ }).waitFor();
   check(true, "still signed in after a restart");
@@ -119,6 +120,7 @@ try {
   try {
     await device.screenshot({ path: `${LOG}/android-failure.png` });
     console.error(page ? `page: ${page.url()} ${errors.join("; ")}` : "no page");
+    if (page) console.error((await page.locator("body").innerText({ timeout: 5000 })).slice(0, 800));
     console.error(adb("logcat", "-d", "-t", "400").split("\n").filter((l) => /Capacitor|chromium|AndroidRuntime/.test(l)).slice(-60).join("\n"));
   } catch (e) { console.error(`no diagnostics: ${e.message}`); }
   throw error;

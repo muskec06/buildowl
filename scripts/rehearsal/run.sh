@@ -101,7 +101,11 @@ wait_site() { # HTTPS with a valid certificate of Caddy's own authority
   server up -d --wait
   for _ in $(seq 60); do
     if server cp web:/data/caddy/pki/authorities/local/root.crt "$REHEARSAL_DIR/site-ca.crt" >/dev/null 2>&1 &&
-      curl -fs --cacert "$REHEARSAL_DIR/site-ca.crt" "$E2E_URL/api/v1/health"; then echo; return; fi
+      curl -fs --cacert "$REHEARSAL_DIR/site-ca.crt" "$E2E_URL/api/v1/health"; then
+      echo
+      sleep 10 # new containers change this machine's interfaces; Chromium drops requests then
+      return
+    fi
     sleep 1
   done
   fail "$E2E_URL is not reachable over HTTPS"
