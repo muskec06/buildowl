@@ -1,6 +1,6 @@
 # Faz 19 — devir notu arşivi
 
-### 04-excel-odemeleri — tamam (HASH)
+### 04-excel-odemeleri — tamam (2d8635a)
 - Ne var: `core/sheets.py` (Excel hücre/başlık okuma; contract içe aktarması da kullanır), `modules/finance/xlsx_import.py` (`import_payments`), sağlayıcı `finance.project_targets`
 - Sonraki adımın kullanacağı: yeni içe aktarma `core/sheets.py` `read_rows` + `Row` ile yazılır
 - Çalıştır: uv run buildowl import-xlsx <dosya>.xlsx --dry-run [--undated-payments YYYY-AA-GG]
