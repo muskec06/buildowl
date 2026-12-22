@@ -39,6 +39,9 @@ def test_each_rule() -> None:
         Finding(Code.DATABASE_DOWN, Severity.CRITICAL)
     ]
     assert evaluate(_facts(storage_ok=False), limits)[0].code is Code.STORAGE_DOWN
+    assert evaluate(_facts(scanner_ok=False), limits) == [
+        Finding(Code.SCANNER_DOWN, Severity.CRITICAL)
+    ]
     assert evaluate(_facts(revision="0026"), limits)[0].code is Code.MIGRATION_PENDING
     assert evaluate(_facts(backup_at=None), limits) == [
         Finding(Code.BACKUP_MISSING, Severity.CRITICAL)

@@ -71,7 +71,7 @@ function NavItem({
       <Icon className="size-4 shrink-0" aria-hidden />
       <span className="flex-1">{label}</span>
       {badge ? (
-        <span className="rounded-full bg-danger px-1.5 text-[11px] font-semibold text-white" aria-label={String(badge)}>
+        <span className="rounded-full bg-danger px-1.5 text-[11px] font-semibold text-danger-fg">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}

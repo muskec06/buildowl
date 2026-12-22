@@ -17,7 +17,8 @@ export function NotificationBell() {
     return path && n.params.entity_id ? path.replace("{entity_id}", String(n.params.entity_id)) : null;
   };
   const markAll = useMarkAllRead();
-  const label = `${t("shell.notifications")}${unread ? ` (${unread})` : ""}`;
+  const shown = unread > 99 ? "99+" : String(unread);
+  const label = `${t("shell.notifications")}${unread ? `, ${shown}` : ""}`;
   return (
     <Popover
       open={open}
@@ -26,8 +27,8 @@ export function NotificationBell() {
         <button type="button" aria-label={label} className={cn("relative rounded-md p-2 text-fg-muted hover:bg-muted hover:text-fg", unread > 0 && "mr-3")}>
           <Bell className="size-5" aria-hidden />
           {unread > 0 && (
-            <span className="absolute -top-0.5 left-5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white ring-2 ring-surface">
-              {unread > 99 ? "99+" : unread}
+            <span className="absolute -top-0.5 left-5 min-w-4 rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-danger-fg ring-2 ring-surface">
+              {shown}
             </span>
           )}
         </button>

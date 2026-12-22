@@ -19,6 +19,7 @@
   --color-warning: var(--bo-warning);
   --color-warning-soft: var(--bo-warning-soft);
   --color-danger: var(--bo-danger);
+  --color-danger-fg: var(--bo-danger-fg);
   --color-danger-soft: var(--bo-danger-soft);
   --color-focus: var(--bo-focus);
   --radius-sm: var(--bo-radius-sm);

@@ -15,6 +15,7 @@ from pathlib import PurePath
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.core import antivirus
 from buildowl.core import documents as docs
 from buildowl.core.config import max_upload_bytes
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
@@ -124,6 +125,7 @@ async def upload(
     if existing is not None:
         return existing  # same content already attached here
 
+    await antivirus.scan(data)
     key = _key(ctx.org_id, sha)
     if not await store.exists(key):
         await store.put(key, data, content_type)

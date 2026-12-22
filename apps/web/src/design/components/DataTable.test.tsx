@@ -107,7 +107,7 @@ describe("DataTable", () => {
     const cards = within(screen.getByRole("list", { name: "Örnek" })).getAllByRole("listitem");
     expect(cards.map((c) => within(c).getByRole("button").textContent)).toEqual(["Ankara", "Iğdır", "İzmir şantiyesi", "Bursa"]);
     expect(cards[0]!.textContent).toContain("Tutar9.99");
-    expect(screen.getByRole("button", { name: "Filtre ve sıralama" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: /^Filtre ve sıralama/ }).getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(within(cards[0]!).getByRole("button"));
     expect(open).toHaveBeenCalledExactlyOnceWith(ITEMS[1]);
     vi.unstubAllGlobals();

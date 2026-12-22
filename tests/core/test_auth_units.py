@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from buildowl.core.auth import passwords, tokens, totp
+from buildowl.core.auth import passwords, secretbox, tokens, totp
 
 
 def test_password_hash_and_verify() -> None:
@@ -42,3 +42,17 @@ def test_token_roundtrip_and_tamper() -> None:
     expired = tokens.issue(uid, oid, 0, now=datetime.now(UTC) - timedelta(days=2))
     with pytest.raises(tokens.InvalidToken):
         tokens.decode(expired)
+
+
+def test_sealed_secrets_need_the_same_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BUILDOWL_SECRET_KEY", "a" * 40)
+    secret = totp.new_secret()
+    stored = totp.seal(secret)
+    assert secret not in stored and stored != totp.seal(secret) and len(stored) <= 255
+    code = totp.current_code(secret)
+    assert totp.verify_stored(stored, code) and not totp.verify_stored(None, code)
+    assert not totp.verify_stored(secret, code)  # a plain one is never accepted
+    with pytest.raises(secretbox.Unreadable):
+        secretbox.unseal(stored, "other")
+    monkeypatch.setenv("BUILDOWL_SECRET_KEY", "b" * 40)
+    assert not totp.verify_stored(stored, code)

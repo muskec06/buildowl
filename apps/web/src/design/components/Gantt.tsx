@@ -275,7 +275,7 @@ export function Gantt({ label, rows, links = [], scale, onScaleChange, today, se
                     )}
                     style={{ paddingLeft: 12 + (r.level ?? 0) * 14 }}
                   >
-                    <span className="shrink-0 font-mono text-xs text-fg-muted">{r.code}</span>
+                    <span className="shrink-0 font-mono text-xs text-fg-muted">{r.code}</span>{" "}
                     <span className={cn("truncate", r.critical && "font-medium")}>{r.name}</span>
                   </button>
                 </li>

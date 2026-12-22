@@ -1,7 +1,9 @@
 // Every screen in a real browser on the large data of scripts/volume.py (scripts/screens.sh).
 // Per screen: time until it is complete, the longest freeze of the page and the size of the
 // document, on a desktop and on a phone with a four times slower processor. Limits come from
-// MAX_FREEZE_MS / MAX_NODES; an error on a page always fails.
+// MAX_FREEZE_MS / MAX_NODES; an error on a page always fails, and so does a serious accessibility
+// fault (axe, WCAG 2.1 A and AA; the phone runs in dark mode, so both themes are read).
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -12,6 +14,7 @@ const maxFreeze = Number(process.env.MAX_FREEZE_MS ?? 0);
 const maxNodes = Number(process.env.MAX_NODES ?? 0);
 const only = process.env.ONLY;
 const problems = [];
+const axe = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 const settle = async (page) => {
   await page.waitForLoadState("networkidle");
@@ -27,12 +30,29 @@ async function open(browser, device) {
   });
   const page = await context.newPage();
   await page.goto(base);
+  await page.getByLabel("E-posta").waitFor();
+  for (const fault of await faults(page)) problems.push(`sign-in: ${fault}`);
   await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
   await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   await page.getByLabel("E-posta").waitFor({ state: "detached" });
   await settle(page);
   return page;
+}
+
+/** Serious and critical faults of the page as it stands: rule, first element, how many. */
+async function faults(page) {
+  // A list being refreshed is dimmed for a moment.
+  await page.waitForFunction(() => !document.querySelector("[aria-busy=true]"), null, { timeout: 15000 });
+  await page.evaluate(axe);
+  const found = await page.evaluate(async () => {
+    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+    const { violations } = await window.axe.run(document, { runOnly: tags, resultTypes: ["violations"] });
+    return violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => ({ id: v.id, count: v.nodes.length, target: v.nodes[0].target.join(" "), why: v.nodes[0].any[0]?.message ?? v.nodes[0].html.slice(0, 160) }));
+  });
+  return found.map((f) => `axe ${f.id} x${f.count}: ${f.target} (${f.why})`);
 }
 
 /** One record id of each kind, from the lists the caller sees. */
@@ -141,7 +161,9 @@ async function run(name, device, slow) {
         .map((el) => el.getAttribute("aria-label") ?? el.querySelector("th")?.textContent),
       alert: document.querySelector('main [role="alert"]')?.textContent?.slice(0, 80),
     }));
-    const notes = [...new Set(errors)];
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    const notes = [...new Set(errors), ...(await faults(page))];
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });
     if (facts.alert) notes.push(`alert: ${facts.alert}`);
     if (facts.wide > 1) notes.push(`page wider than the screen by ${facts.wide}px`);
     if (facts.spills.length) notes.push(`text over its edge: ${facts.spills.join(" | ")}`);
@@ -167,6 +189,6 @@ async function run(name, device, slow) {
 }
 
 // Two browsers at once: half the time, and one processor core each.
-await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }, 1), run("phone", devices["Pixel 7"], 4)]);
+await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }, 1), run("phone", { ...devices["Pixel 7"], colorScheme: "dark" }, 4)]);
 for (const p of problems) console.log(`PROBLEM ${p.replace(/[0-9a-f-]{36}/g, ":id")}`);
 process.exit(problems.length ? 1 : 0);

@@ -1364,5 +1364,8 @@
   "budget.import.apply": "Tutarları forma aktar",
   "error.workbook_unreadable": "Dosya okunamadı: gider türü kodu ve tutar sütunları olan bir .xlsx dosyası seçin",
   "list.document_no": "Belge no",
-  "list.status": "Durum"
+  "list.status": "Durum",
+  "system.code.scanner_down": "Virüs tarayıcısına ulaşılamıyor; dosya yüklenemiyor",
+  "error.file_infected": "Dosyada zararlı yazılım bulundu, yüklenmedi",
+  "error.scan_unavailable": "Dosya şu anda virüs taramasından geçirilemiyor, biraz sonra yeniden deneyin"
 }

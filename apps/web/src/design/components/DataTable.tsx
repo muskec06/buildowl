@@ -293,7 +293,7 @@ export function DataTable<T>({
           aria-expanded={filtersOpen}
           icon={<SlidersHorizontal className="size-4" aria-hidden />}
           onClick={() => setFiltersOpen(!filtersOpen)}
-          aria-label={t("list.filters")}
+          aria-label={activeFilters > 0 ? `${t("list.filters")}, ${activeFilters}` : t("list.filters")}
         >
           {activeFilters > 0 && activeFilters}
         </Button>

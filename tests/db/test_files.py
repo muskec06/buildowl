@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.app import create_app
+from buildowl.core import antivirus, files
 from buildowl.core import documents as docs
-from buildowl.core import files
 from buildowl.core.api.deps import get_session
 from buildowl.core.context import NotFound, PermissionDenied, ServiceContext
 from buildowl.core.models import Org, Party, Project
@@ -22,6 +22,7 @@ from buildowl.core.storage import MemoryStore
 from buildowl.core.users import create_user
 from buildowl.modules.contract import service
 from buildowl.modules.contract.schemas import ClaimCreate, ContractCreate
+from tests.core.test_antivirus import EICAR, clamd
 from tests.core.test_storage_filetypes import jpeg_with_exif
 
 pytestmark = pytest.mark.db
@@ -180,3 +181,25 @@ async def test_http_flow(
     assert (await http.get(f"/api/v1/files/{att['id']}/content")).status_code == 404
     rows = await session.scalars(select(Project.id))
     assert project.id in list(rows)
+
+
+async def test_infected_files_are_not_stored(
+    env: dict[str, Any], session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = MemoryStore()
+    project = env["project"].id
+
+    async def upload(data: bytes) -> None:
+        await files.upload(
+            session, env["editor"], store, filename="ek.pdf", data=data, project_id=project
+        )
+
+    async with clamd() as address:
+        monkeypatch.setenv("BUILDOWL_CLAMAV", address)
+        with pytest.raises(antivirus.FileInfected):
+            await upload(PDF + EICAR)
+        await upload(PDF)
+    with pytest.raises(antivirus.ScanUnavailable):  # the scanner is gone
+        await upload(PDF + b"2")
+    rows = await files.list_attachments(session, env["editor"], project_id=project)
+    assert [r.size for r in rows] == [len(PDF)]

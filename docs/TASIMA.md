@@ -8,8 +8,9 @@ Compose kurulumu içindir (çok sunuculu kurulum kapsam dışı). Kurulum ayrın
 - Yeni sunucu: Docker Engine + Compose, 80/443 açık, eski sunucudan dosya kopyalanabilir (ssh/rsync).
 - İki sunucuda **aynı sürüm**: yeni sunucuda `git checkout v<sürüm>` (eskideki sürüm; `GET /api/v1/health`
   `version` alanı). Sürüm yükseltmesi taşımadan önce veya sonra, ayrı yapılır.
-- `deploy/.env` eski sunucudan kopyalanır. `BUILDOWL_SECRET_KEY` aynı kalmalıdır (oturumlar ve
-  bağlantılar onunla imzalı); `BUILDOWL_DB_PASSWORD` yeni sunucuda değiştirilebilir. Alan adı
+- `deploy/.env` eski sunucudan kopyalanır. `BUILDOWL_SECRET_KEY` aynı kalmalıdır (oturumlar
+  onunla imzalı, iki adımlı doğrulama sırları onunla şifreli; değişirse bu kullanıcılar doğrulamayı
+  yeniden kurar); `BUILDOWL_DB_PASSWORD` yeni sunucuda değiştirilebilir. Alan adı
   değişiyorsa `BUILDOWL_SITE`, `BUILDOWL_PUBLIC_URL` ve kimlik sağlayıcıdaki yönlendirme adresi
   güncellenir.
 - Bir gün önce alan adının DNS TTL değerini 300 saniyeye indirin. Kullanıcılara bakım saatini duyurun.

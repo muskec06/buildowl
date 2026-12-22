@@ -116,6 +116,8 @@ async def test_totp_enrolment_and_login(
     code = totp.current_code(setup["secret"])
     ok = await client.post("/api/v1/auth/totp/confirm", json={"code": code})
     assert ok.json()["totp_enabled"] is True
+    stored = await session.scalar(select(User.totp_secret).where(User.id == user.id))
+    assert stored and setup["secret"] not in stored and totp.unseal(stored) == setup["secret"]
     await client.post("/api/v1/auth/logout")
 
     assert (await _login(client, user.email)).json()["detail"]["code"] == "totp_required"

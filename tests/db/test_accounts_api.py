@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from buildowl.core import accounts
 from buildowl.core.accounts import UserUpdate
+from buildowl.core.auth import totp
 from buildowl.core.auth.provider import MAX_FAILED_LOGINS, AuthError, Credentials, provider
 from buildowl.core.auth.tokens import COOKIE_NAME
 from buildowl.core.context import Conflict, PermissionDenied
@@ -98,7 +99,7 @@ async def test_totp_reset_and_unlock(
 ) -> None:
     target = await session.scalar(select(User).where(User.email == "pm@example.com"))
     assert target is not None
-    target.totp_secret, target.totp_enabled = "JBSWY3DPEHPK3PXP", True
+    target.totp_secret, target.totp_enabled = totp.seal("JBSWY3DPEHPK3PXP"), True
     await session.flush()
     for _ in range(MAX_FAILED_LOGINS):
         with pytest.raises(AuthError):

@@ -68,7 +68,7 @@ class LocalAuthProvider:
                 if not credentials.otp:
                     # Correct password: ask for the code without counting a failure.
                     raise AuthError(AuthFailure.TOTP_REQUIRED)
-                if not totp.verify(user.totp_secret, credentials.otp):
+                if not totp.verify_stored(user.totp_secret, credentials.otp):
                     self._fail(session, user, AuthFailure.INVALID_TOTP)
 
             assert user.password_hash is not None

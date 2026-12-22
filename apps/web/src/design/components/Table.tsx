@@ -30,6 +30,10 @@ export function Table({ className, stack = true, ...rest }: HTMLAttributes<HTMLT
   // Every render: rows and headers come as children.
   useLayoutEffect(() => {
     if (stack && table.current) labelCells(table.current);
+    // Wider than its place: the keyboard must be able to scroll it.
+    const box = table.current?.parentElement;
+    if (box && box.scrollWidth > box.clientWidth) box.tabIndex = 0;
+    else box?.removeAttribute("tabindex");
   });
   return (
     <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">

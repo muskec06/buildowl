@@ -57,6 +57,7 @@ services:
       BUILDOWL_SMTP_FROM: ${BUILDOWL_SMTP_FROM:-}
       BUILDOWL_SMTP_TLS: ${BUILDOWL_SMTP_TLS:-starttls}
       BUILDOWL_PUSH_PROVIDER: ${BUILDOWL_PUSH_PROVIDER:-}
+      BUILDOWL_CLAMAV: ${BUILDOWL_CLAMAV:-}
       BUILDOWL_OIDC_ISSUER: ${BUILDOWL_OIDC_ISSUER:-}
       BUILDOWL_OIDC_CLIENT_ID: ${BUILDOWL_OIDC_CLIENT_ID:-}
       BUILDOWL_OIDC_CLIENT_SECRET: ${BUILDOWL_OIDC_CLIENT_SECRET:-}
@@ -104,6 +105,16 @@ services:
           fi
         done
 
+  clamav:
+    logging: *logging
+    # Virus scan of uploads, off by default (docs/KURULUM.md "Virüs taraması"); about 1.5 GB of
+    # memory. Updates its signatures itself.
+    profiles: ["clamav"]
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+
   ops:
     logging: *logging
     # Hourly server checks (database, store, backup age, disk, 5xx); findings notify the
@@ -130,6 +141,7 @@ services:
       BUILDOWL_SMTP_FROM: ${BUILDOWL_SMTP_FROM:-}
       BUILDOWL_SMTP_TLS: ${BUILDOWL_SMTP_TLS:-starttls}
       BUILDOWL_PUSH_PROVIDER: ${BUILDOWL_PUSH_PROVIDER:-}
+      BUILDOWL_CLAMAV: ${BUILDOWL_CLAMAV:-}
     volumes:
       - files:/data/files:ro
       - ${BUILDOWL_BACKUP_DIR:-./backups}:/backups:ro
@@ -163,6 +175,7 @@ services:
       - caddy_config:/config
 
 volumes:
+  clamav:
   db:
   files:
   caddy_data:

@@ -82,6 +82,17 @@ def max_upload_bytes() -> int:
     return int(os.environ.get("BUILDOWL_MAX_UPLOAD_MB", "25")) * 1024 * 1024
 
 
+def clamav_address() -> tuple[str, int] | None:
+    """Virus scan of uploads (D-168): `BUILDOWL_CLAMAV=host:port` of clamd; empty = off."""
+    value = os.environ.get("BUILDOWL_CLAMAV", "").strip()
+    if not value:
+        return None
+    host, _, port = value.rpartition(":")
+    if not host or not port.isdigit():
+        raise RuntimeError("BUILDOWL_CLAMAV must be host:port")
+    return host, int(port)
+
+
 def public_url() -> str | None:
     """Address users reach the app at (e.g. https://buildowl.example.com); used for links
     that leave the app, such as the OIDC redirect. Unset: taken from the request, which is

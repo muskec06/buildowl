@@ -22,7 +22,7 @@ export function SiteProgress({ projectId }: WidgetProps) {
       </StatGrid>
       <p className="text-sm text-fg-muted">
         {t("widget.site.progress.items", { started: String(started), total: String(items.length) })}{" "}
-        <Link to="/site/progress" className="text-brand hover:underline">
+        <Link to="/site/progress" className="text-brand underline">
           {t("widget.site.progress.open")}
         </Link>
       </p>

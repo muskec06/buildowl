@@ -52,6 +52,13 @@ Anahtarın kovada okuma, yazma, silme ve listeleme (`s3:ListBucket`) yetkisi olm
 Dosyalar tarayıcıya kısa süreli bağlantıyla doğrudan depodan gelir: adres kullanıcıların ağından
 da https ile açılabilmelidir.
 
+## Virüs taraması (isteğe bağlı)
+Varsayılan kapalıdır. Açmak için `deploy/.env` içine `COMPOSE_PROFILES=clamav` ve
+`BUILDOWL_CLAMAV=clamav:3310` yazıp `docker compose up -d` çalıştırın (yaklaşık 1,5 GB ek bellek;
+imzalar ilk açılışta iner, birkaç dakika sürer). Açıkken zararlı dosya reddedilir; tarayıcı yanıt
+vermezse hiçbir dosya kabul edilmez ve "Sistem durumu" ekranı uyarır. Daha önce yüklenmiş dosyalar
+taranmaz. Başka sunucudaki bir clamd de kullanılabilir (`host:port`).
+
 ## Firma içi sertifika
 Kimlik sağlayıcı, posta sunucusu veya depo firmanın kendi sertifika otoritesini kullanıyorsa:
 `cat /etc/ssl/certs/ca-certificates.crt firma-ca.pem > deploy/ca.pem`, sonra

@@ -20,7 +20,7 @@ from pathlib import Path
 from sqlalchemy import delete, func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.core import config
+from buildowl.core import antivirus, config
 from buildowl.core.backup import DUMP, MANIFEST, PREFIX
 from buildowl.core.db import utcnow
 from buildowl.core.models import (
@@ -49,6 +49,7 @@ class Severity(StrEnum):
 class Code(StrEnum):
     DATABASE_DOWN = "database_down"
     STORAGE_DOWN = "storage_down"
+    SCANNER_DOWN = "scanner_down"
     MIGRATION_PENDING = "migration_pending"
     BACKUP_MISSING = "backup_missing"
     BACKUP_STALE = "backup_stale"
@@ -78,6 +79,7 @@ class Facts:
     now: datetime
     database_ok: bool
     storage_ok: bool
+    scanner_ok: bool = True  # also when virus scanning is off
     revision: str | None = None
     head: str | None = None
     backup_at: datetime | None = None
@@ -100,6 +102,8 @@ def evaluate(facts: Facts, limits: Thresholds) -> list[Finding]:
         found.append(Finding(Code.DATABASE_DOWN, Severity.CRITICAL))
     if not facts.storage_ok:
         found.append(Finding(Code.STORAGE_DOWN, Severity.CRITICAL))
+    if not facts.scanner_ok:  # no file is accepted until it answers
+        found.append(Finding(Code.SCANNER_DOWN, Severity.CRITICAL))
     if facts.database_ok and facts.head is not None and facts.revision != facts.head:
         found.append(Finding(Code.MIGRATION_PENDING, Severity.CRITICAL))
     for subject, free in sorted(facts.disk_free_percent.items()):
@@ -171,6 +175,7 @@ async def collect(session: AsyncSession, store: ObjectStore, now: datetime | Non
         storage_ok = True
     except Exception:  # any backend failure means "down"
         storage_ok = False
+    scanner_ok = await antivirus.available()
     disk = {
         name: percent(usage.free, usage.total)
         for name, usage in ((n, shutil.disk_usage(p)) for n, p in _disks().items())
@@ -178,7 +183,8 @@ async def collect(session: AsyncSession, store: ObjectStore, now: datetime | Non
     backup_root = config.backup_path()
     latest = latest_backup(backup_root)
     base = Facts(
-        now=moment, database_ok=False, storage_ok=storage_ok, disk_free_percent=disk,
+        now=moment, database_ok=False, storage_ok=storage_ok, scanner_ok=scanner_ok,
+        disk_free_percent=disk,
         backup_at=latest[0] if latest else None, backup_bytes=latest[1] if latest else None,
         backups_watched=backup_root.is_dir(),
     )  # fmt: skip
@@ -192,7 +198,8 @@ async def collect(session: AsyncSession, store: ObjectStore, now: datetime | Non
     except Exception:
         return base
     return Facts(
-        now=moment, database_ok=True, storage_ok=storage_ok, revision=revision,
+        now=moment, database_ok=True, storage_ok=storage_ok, scanner_ok=scanner_ok,
+        revision=revision,
         head=migration_head(), backup_at=base.backup_at, backup_bytes=base.backup_bytes,
         backups_watched=base.backups_watched, disk_free_percent=disk, errors_24h=int(errors or 0),
     )  # fmt: skip

@@ -10,7 +10,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand text-brand-fg hover:bg-brand-hover",
   secondary: "bg-surface text-fg border border-border hover:bg-muted",
   ghost: "text-fg hover:bg-muted",
-  danger: "bg-danger text-white hover:opacity-90",
+  danger: "bg-danger text-danger-fg hover:opacity-90",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

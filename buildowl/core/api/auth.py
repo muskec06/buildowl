@@ -168,7 +168,7 @@ async def totp_setup(user: UserDep, session: SessionDep) -> TotpSetupOut:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_already_enabled"})
     secret = totp.new_secret()
     with acting_as(user.id):
-        user.totp_secret = secret
+        user.totp_secret = totp.seal(secret)
         await session.flush()
     return TotpSetupOut(secret=secret, uri=totp.provisioning_uri(secret, user.email))
 
@@ -177,7 +177,7 @@ async def totp_setup(user: UserDep, session: SessionDep) -> TotpSetupOut:
 async def totp_confirm(data: CodeIn, user: UserDep, session: SessionDep) -> UserOut:
     if user.totp_enabled or not user.totp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_not_pending"})
-    if not totp.verify(user.totp_secret, data.code):
+    if not totp.verify_stored(user.totp_secret, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={"code": "invalid_totp"})
     with acting_as(user.id):
         user.totp_enabled = True
@@ -189,7 +189,7 @@ async def totp_confirm(data: CodeIn, user: UserDep, session: SessionDep) -> User
 async def totp_disable(data: TotpDisableIn, user: UserDep, session: SessionDep) -> UserOut:
     if not user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_not_enabled"})
-    if not passwords.verify_password(user.password_hash, data.password) or not totp.verify(
+    if not passwords.verify_password(user.password_hash, data.password) or not totp.verify_stored(
         user.totp_secret, data.code
     ):
         raise unauthorized("invalid_credentials")

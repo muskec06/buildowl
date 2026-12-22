@@ -1,5 +1,12 @@
 # Faz 20 — devir notu arşivi
 
+### 03-guvenlik-erisilebilirlik — tamam (HASH)
+- Ne var: `core/auth/secretbox.py` (`seal`, `unseal`), `totp.verify_stored`, göç 0031 (eski sırlar şifrelenir, geri alınabilir); `core/antivirus.py` (`scan`, `available`), sistem durumu `scanner_down`, compose profili `clamav`; `volume.screens.mjs` içinde axe (giriş + bütün ekranlar, masaüstü açık, telefon koyu tema)
+- Sonraki adımın kullanacağı: saklanacak yeni sırlar için `secretbox.seal(sır, amaç)`
+- Çalıştır: bash scripts/screens.sh   (önce scripts/volume.py)
+- Karar: D-167, D-168
+- Açık/sorun: axe bulguları düzeltildi (koyu temada kırmızı zemin yazısı, düğme adları, metin içi bağlantı, klavyeyle kayan tablo); gerçek clamd ile yerelde denendi, imzaların inmesi denenmedi
+
 ### 02-excel-aktarimlari — tamam (9c47201)
 - Ne var: `core/list_export.py` (`Spec`, `list_xlsx`, `arrange`), modüllerde `list_export.py`: ödeme, çek, talep, sipariş, bütçe, gider, firma, günlük rapor, eksik iş, kullanıcı listeleri Excel'e çıkar; `cost/xlsx_import.py` (`read_budget`), `cost/BudgetImport.tsx` (önizleme, alınamayan satırlar)
 - Sonraki adımın kullanacağı: yeni liste için docs/MODULE_GUIDE.md 4d

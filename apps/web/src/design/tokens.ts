@@ -19,6 +19,7 @@ export interface Palette {
   warning: string;
   warningSoft: string;
   danger: string;
+  dangerFg: string;
   dangerSoft: string;
   focus: string;
   /** Categorical chart slots in fixed order (validated: CVD + normal-vision separation, D-097). */
@@ -43,6 +44,7 @@ export const palettes: Record<ThemeName, Palette> = {
     warning: "#8a5700",
     warningSoft: "#fbf0d9",
     danger: "#b42c22",
+    dangerFg: "#ffffff",
     dangerSoft: "#fbe7e5",
     focus: "#1d5bb8",
     chart1: "#257de0",
@@ -64,6 +66,7 @@ export const palettes: Record<ThemeName, Palette> = {
     warning: "#e2b23f",
     warningSoft: "#33280f",
     danger: "#f2766c",
+    dangerFg: "#1d0b0a",
     dangerSoft: "#3a1c1a",
     focus: "#8ab5f8",
     chart1: "#338ced",
@@ -91,6 +94,7 @@ export const contrastPairs: [keyof Palette, keyof Palette][] = [
   ["success", "successSoft"],
   ["warning", "warningSoft"],
   ["danger", "dangerSoft"],
+  ["dangerFg", "danger"],
   ["brand", "brandSoft"],
 ];
 

@@ -1364,5 +1364,8 @@
   "budget.import.apply": "Put the amounts in the form",
   "error.workbook_unreadable": "The file cannot be read: choose an .xlsx file with cost code and amount columns",
   "list.document_no": "Document no",
-  "list.status": "Status"
+  "list.status": "Status",
+  "system.code.scanner_down": "Virus scanner unreachable; no file can be uploaded",
+  "error.file_infected": "The file contains malware and was not stored",
+  "error.scan_unavailable": "The file cannot be scanned for viruses right now, try again later"
 }

@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from buildowl.core.antivirus import FileInfected, ScanUnavailable
 from buildowl.core.api.deps import SessionDep, UserDep
 from buildowl.core.approvals import AmountRequired, NotEligible, SegregationOfDuties
 from buildowl.core.auth.passwords import WeakPassword
@@ -43,6 +44,8 @@ ERRORS: tuple[tuple[type[Exception], int, str], ...] = (
     (PermissionDenied, status.HTTP_403_FORBIDDEN, "forbidden"),
     (InvalidTransition, status.HTTP_409_CONFLICT, "invalid_transition"),
     (DocumentLocked, status.HTTP_409_CONFLICT, "document_locked"),
+    (FileInfected, status.HTTP_422_UNPROCESSABLE_CONTENT, "file_infected"),
+    (ScanUnavailable, status.HTTP_503_SERVICE_UNAVAILABLE, "scan_unavailable"),
     (ExportTooLarge, status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large"),
     (AmountRequired, status.HTTP_422_UNPROCESSABLE_CONTENT, "amount_required"),
     (WeakPassword, status.HTTP_422_UNPROCESSABLE_CONTENT, "weak_password"),
