@@ -326,7 +326,7 @@ async def update_contract(
 ) -> Contract:
     """Change a draft contract (only fields that were sent)."""
     contract = await _get_contract(session, ctx, contract_id, "contract.write")
-    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    doc = await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     documents.ensure_editable(doc)
     changes = data.model_dump(exclude_unset=True)
     party_id = changes.get("party_id", contract.party_id)
@@ -535,7 +535,7 @@ async def update_claim(
 ) -> Claim:
     """Change a draft claim (fields sent) and recalculate it."""
     claim, contract = await _get_claim(session, ctx, claim_id, "contract.claim.write")
-    documents.ensure_editable(await documents.get_document(session, ctx, CLAIM_DOC, claim.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, CLAIM_DOC, claim))
     data = ClaimCreate.model_validate(
         _claim_input(claim).model_dump() | changes.model_dump(exclude_unset=True)
     )
@@ -605,7 +605,7 @@ async def list_claims_page(
 async def submit_claim(session: AsyncSession, ctx: ServiceContext, claim_id: uuid.UUID) -> Document:
     """Send a claim for approval; approval limits use the gross claim amount (calc, D-066)."""
     claim, _ = await _get_claim(session, ctx, claim_id, "contract.claim.write")
-    doc = await documents.get_document(session, ctx, CLAIM_DOC, claim.id)
+    doc = await documents.lock_document(session, ctx, CLAIM_DOC, claim)
     return await documents.submit(session, ctx, doc, amount=claim.gross)
 
 
@@ -614,7 +614,7 @@ async def submit_contract(
 ) -> Document:
     """Send a contract for approval; approval limits use the contract amount (VAT excluded)."""
     contract = await _get_contract(session, ctx, contract_id, "contract.write")
-    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    doc = await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     return await documents.submit(session, ctx, doc, amount=contract.amount)
 
 

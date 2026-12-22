@@ -219,6 +219,7 @@ async def delete(
     if row.document_id is not None:
         doc = await session.get(Document, row.document_id)
         if doc is not None:
+            await docs.lock(session, doc)  # not while it is being submitted
             docs.ensure_editable(doc)  # evidence of a submitted document stays
     keys = [k for k in (row.storage_key, row.thumbnail_key) if k]
     with ctx.acting():

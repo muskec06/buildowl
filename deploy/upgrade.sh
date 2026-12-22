@@ -48,7 +48,7 @@ docker image inspect "buildowl-api:$NEW" "buildowl-web:$NEW" >/dev/null
 
 echo "== backup (version $PREV)"
 at "$PREV" up -d --wait db
-at "$PREV" stop web backup api
+at "$PREV" stop web backup ops api
 if ! out="$(at "$PREV" run --rm --no-deps api buildowl backup --dir /backups)"; then
   echo "$out"
   echo "backup failed: nothing changed, starting $PREV again" >&2
@@ -66,7 +66,7 @@ fi
 rollback() {
   echo "== FAILED: $1; rolling back to $PREV from $BACKUP" >&2
   set_version "$PREV"
-  at "$NEW" stop web backup api || true
+  at "$NEW" stop web backup ops api || true
   at "$PREV" exec -T db psql -v ON_ERROR_STOP=1 -U buildowl -d postgres \
     -c "DROP DATABASE IF EXISTS buildowl WITH (FORCE)" \
     -c "CREATE DATABASE buildowl OWNER buildowl"

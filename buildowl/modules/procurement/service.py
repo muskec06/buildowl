@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import (
@@ -31,6 +31,7 @@ from buildowl.calc import (
 from buildowl.calc.cost import CostSource, SourceLine
 from buildowl.calc.supplier import OrderDelivery
 from buildowl.core import documents
+from buildowl.core.audit import delete_rows
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
 from buildowl.core.models import CostCode, Document, Party, Project, WorkItem
@@ -204,7 +205,7 @@ async def update_request(
     session: AsyncSession, ctx: ServiceContext, request_id: uuid.UUID, data: RequestUpdate
 ) -> Request:
     request = await _get_request(session, ctx, request_id, REQUEST_WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, REQUEST_DOC, request.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, REQUEST_DOC, request))
     changes = data.model_dump(exclude_unset=True, exclude={"lines"})
     if changes.get("request_date", ...) is None:
         changes.pop("request_date")  # required field: null keeps it
@@ -214,7 +215,9 @@ async def update_request(
         for name, value in changes.items():
             setattr(request, name, value)
         if data.lines is not None:
-            await session.execute(delete(RequestLine).where(RequestLine.request_id == request.id))
+            await delete_rows(
+                session, select(RequestLine).where(RequestLine.request_id == request.id)
+            )
             _add_lines(session, ctx, request, data.lines)
         await session.flush()
     session.expire(request)
@@ -227,7 +230,7 @@ async def submit_request(
 ) -> Document:
     """Send for approval. A request has no price, so amount-limited rules do not apply."""
     request = await _get_request(session, ctx, request_id, REQUEST_WRITE)
-    doc = await documents.get_document(session, ctx, REQUEST_DOC, request.id)
+    doc = await documents.lock_document(session, ctx, REQUEST_DOC, request)
     return await documents.submit(session, ctx, doc)
 
 
@@ -385,7 +388,7 @@ async def update_quote(
         for name, value in changes.items():
             setattr(quote, name, value)
         if data.lines is not None:
-            await session.execute(delete(QuoteLine).where(QuoteLine.quote_id == quote.id))
+            await delete_rows(session, select(QuoteLine).where(QuoteLine.quote_id == quote.id))
             _add_quote_lines(session, ctx, quote, data.lines)
         await session.flush()
     session.expire(quote)
@@ -400,7 +403,7 @@ async def delete_quote(session: AsyncSession, ctx: ServiceContext, quote_id: uui
     if await session.scalar(select(func.count(Order.id)).where(Order.quote_id == quote.id)):
         raise QuoteOrdered(str(quote.id))  # cancelled orders still point at it
     with ctx.acting():
-        await session.execute(delete(QuoteLine).where(QuoteLine.quote_id == quote.id))
+        await delete_rows(session, select(QuoteLine).where(QuoteLine.quote_id == quote.id))
         await session.delete(quote)
         await session.flush()
 
@@ -567,7 +570,7 @@ async def update_order(
     session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID, data: OrderUpdate
 ) -> Order:
     order = await _get_order(session, ctx, order_id, ORDER_WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, ORDER_DOC, order.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, ORDER_DOC, order))
     changes = data.model_dump(exclude_unset=True, exclude={"lines", "quantities"})
     if changes.get("order_date", ...) is None:
         changes.pop("order_date")
@@ -586,7 +589,7 @@ async def update_order(
         for q in data.quantities or ():
             current[q.id].quantity = q.quantity
         if data.lines is not None:
-            await session.execute(delete(OrderLine).where(OrderLine.order_id == order.id))
+            await delete_rows(session, select(OrderLine).where(OrderLine.order_id == order.id))
             _add_order_lines(session, ctx, order, data.lines)
         await session.flush()
     session.expire(order)
@@ -601,7 +604,7 @@ def order_total(lines: Iterable[OrderLine]) -> LineAmount:
 async def submit_order(session: AsyncSession, ctx: ServiceContext, order_id: uuid.UUID) -> Document:
     """Send for approval with the VAT-included total (amount-limited rules apply)."""
     order = await _get_order(session, ctx, order_id, ORDER_WRITE)
-    doc = await documents.get_document(session, ctx, ORDER_DOC, order.id)
+    doc = await documents.lock_document(session, ctx, ORDER_DOC, order)
     total = order_total(await order_lines(session, order.id))
     return await documents.submit(session, ctx, doc, amount=total.gross)
 

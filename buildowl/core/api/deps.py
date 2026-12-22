@@ -26,7 +26,9 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
             raise
 
 
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
+# scope="function": the transaction ends before the response (and background tasks) go out. The
+# default ("request") commits after them: a failed commit would still answer 200 (D-142).
+SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
 
 
 def unauthorized(code: str = "not_authenticated") -> HTTPException:

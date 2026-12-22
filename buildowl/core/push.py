@@ -19,11 +19,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from sqlalchemy import delete, event, select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from buildowl.core import config, notifications
+from buildowl.core.audit import acting_as, delete_rows
 from buildowl.core.context import ServiceContext
 from buildowl.core.db import utcnow
 from buildowl.core.i18n import translate
@@ -99,22 +100,24 @@ async def register_device(
         raise ValueError("a user is required")
     _invalid.discard(token)
     device = await session.scalar(select(PushDevice).where(PushDevice.token == token))
-    if device is None:
-        device = PushDevice(org_id=ctx.org_id, user_id=ctx.user_id, platform=platform, token=token)
-        session.add(device)
-    else:
-        device.org_id, device.user_id, device.platform = ctx.org_id, ctx.user_id, platform
-        device.last_seen_at = utcnow()
-    await session.flush()
+    with ctx.acting():
+        if device is None:
+            device = PushDevice(
+                org_id=ctx.org_id, user_id=ctx.user_id, platform=platform, token=token
+            )
+            session.add(device)
+        else:
+            device.org_id, device.user_id, device.platform = ctx.org_id, ctx.user_id, platform
+            device.last_seen_at = utcnow()
+        await session.flush()
     return device
 
 
 async def remove_device(session: AsyncSession, ctx: ServiceContext, token: str) -> bool:
     """Forget a token of this user (logout, push switched off on the phone)."""
-    result = await session.execute(
-        delete(PushDevice).where(PushDevice.token == token, PushDevice.user_id == ctx.user_id)
-    )
-    return bool(getattr(result, "rowcount", 0))
+    query = select(PushDevice).where(PushDevice.token == token, PushDevice.user_id == ctx.user_id)
+    with ctx.acting():
+        return bool(await delete_rows(session, query))
 
 
 _invalid: set[str] = set()
@@ -122,14 +125,18 @@ _invalid_lock = threading.Lock()
 
 
 async def prune(session: AsyncSession) -> int:
-    """Delete devices whose tokens a sender reported invalid."""
+    """Delete devices whose tokens a sender reported invalid. A token is forgotten only once its
+    row is gone, so a rolled back transaction does not lose it."""
     with _invalid_lock:
-        tokens = list(_invalid)
-        _invalid.clear()
+        tokens = set(_invalid)
     if not tokens:
         return 0
-    result = await session.execute(delete(PushDevice).where(PushDevice.token.in_(tokens)))
-    return int(getattr(result, "rowcount", 0))
+    query = select(PushDevice).where(PushDevice.token.in_(tokens))
+    present = {d.token for d in await session.scalars(query)}
+    with _invalid_lock:
+        _invalid.difference_update(tokens - present)
+    with acting_as(None):  # the server's own clean-up, not the user whose action notifies
+        return await delete_rows(session, query)
 
 
 # --- channel ---------------------------------------------------------------------------

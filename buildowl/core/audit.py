@@ -12,7 +12,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any
 
-from sqlalchemy import event, insert, inspect
+from sqlalchemy import Select, event, insert, inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, UOWTransaction
 
@@ -116,6 +116,16 @@ def _after_flush(session: Session, _ctx: UOWTransaction) -> None:
             rows.append(_row(obj, "delete", _snapshot(obj)))
     if rows:
         session.connection().execute(insert(AuditLog), rows)
+
+
+async def delete_rows(session: AsyncSession, query: Select[Any]) -> int:
+    """Delete the selected records one by one: a bulk DELETE bypasses the audit listener.
+    Flushes, so rows with the same unique key can be inserted next."""
+    rows = (await session.scalars(query)).all()
+    for row in rows:
+        await session.delete(row)
+    await session.flush()
+    return len(rows)
 
 
 def record_event(

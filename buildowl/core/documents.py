@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session, UOWTransaction
 
 from buildowl.core import approvals
 from buildowl.core.context import NotFound, ServiceContext, check_org, require
-from buildowl.core.db import Base, utcnow
+from buildowl.core.db import Base, OrgScoped, utcnow
 from buildowl.core.events import Event, bus
 from buildowl.core.models import (
     AuditLog,
@@ -125,6 +125,24 @@ async def get_document_by_id(
     return doc
 
 
+async def lock_document(
+    session: AsyncSession, ctx: ServiceContext, doc_type: str, body: OrgScoped
+) -> Document:
+    """The document of `body`, row-locked until the transaction ends, with both read again.
+
+    Every edit or submit of a body starts here: concurrent changes wait for each other, so the
+    status that is checked and the amount that picks the approval steps are current (D-142)."""
+    doc = await get_document(session, ctx, doc_type, body.id)
+    await lock(session, doc)
+    await session.refresh(body)
+    return doc
+
+
+async def lock(session: AsyncSession, doc: Document) -> None:
+    """Lock the document row and read its current state."""
+    await session.refresh(doc, with_for_update=True)
+
+
 def ensure_editable(doc: Document) -> None:
     if doc.status in LOCKED:
         raise DocumentLocked(f"{doc.doc_type} {doc.number or doc.id} is {doc.status}")
@@ -197,6 +215,7 @@ async def submit(
 ) -> Document:
     """Send for approval. `amount` (from calc) selects the amount-limited approval steps."""
     check_org(ctx, doc.org_id)
+    await lock(session, doc)
     require(ctx, _type(doc.doc_type, reg).write, doc.project_id)
     _check(doc, "submit")
     now = utcnow()
@@ -220,6 +239,7 @@ async def approve(
 ) -> Document:
     """Approve the current step; the document is approved after its last step."""
     check_org(ctx, doc.org_id)
+    await lock(session, doc)
     require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
     _check(doc, "approve")
     with ctx.acting():
@@ -241,6 +261,7 @@ async def return_to_draft(
 ) -> Document:  # fmt: skip
     """Reject the current step: the round closes and the document goes back to draft."""
     check_org(ctx, doc.org_id)
+    await lock(session, doc)
     require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
     _check(doc, "return")
     if not reason.strip():
@@ -280,6 +301,7 @@ async def cancel(
 ) -> Document:  # fmt: skip
     """Drafts/pending: writer may cancel. Approved: needs the approve permission."""
     check_org(ctx, doc.org_id)
+    await lock(session, doc)
     dtype = _type(doc.doc_type, reg)
     require(ctx, dtype.approve if doc.status == Status.APPROVED else dtype.write, doc.project_id)
     _check(doc, "cancel")

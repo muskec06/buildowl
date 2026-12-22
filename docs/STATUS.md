@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar tamam. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-13/02-kalan-yarislar. PROJECT.md bölüm 12'deki fazlar tamam; Faz 13 pilot öncesi sağlamlaştırma. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-14-faz-12-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14)
 
@@ -26,8 +26,23 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 10 | Ops+ | 5 | tamam |
 | 11 | Assistant | 8 | tamam |
 | 12 | Mobil paket | 3 | tamam |
+| 13 | Sağlamlaştırma | 2 | sürüyor |
+
+## Faz 13 adımları
+
+| Adım | Durum |
+| --- | --- |
+| 01-tutarlilik | tamam |
+| 02-kalan-yarislar | bekliyor |
 
 ## Devir notları (son 3)
+
+### 01-tutarlilik — tamam (HASH)
+- Ne var: core/api/deps.py (`SessionDep` scope=function: commit yanıttan önce); core/documents.py (`lock`, `lock_document`); core/audit.py (`delete_rows`); core/backup.py (`_dump`: tek anlık görüntü); core/push.py denetim ve `prune`; compose yedek yeniden denemesi; upgrade.sh `ops`; tests/db/test_consistency.py
+- Sonraki adımın kullanacağı: `documents.lock_document(session, ctx, DOC, gövde)`; `audit.delete_rows(session, select(...))`; `world` fikstürü (commit edilen veritabanı)
+- Çalıştır: uv run pytest -q tests/db/test_consistency.py
+- Karar: D-142
+- Açık/sorun: üst belge ↔ bağlı kayıt yarışları ve CSP 02'de; GitHub CI 2026-12-22'ye dek ödeme sorunu yüzünden hiç çalışmamıştı (87 çalıştırma)
 
 ### 03-magaza-dagitimi — tamam (1697124)
 - Ne var: apps/mobile/scripts/native.mjs (`appVersion`, `patchAndroid`, `patchIos`, `androidReleaseArgs`, `stampVersions`), release-android.mjs (`pnpm release:android`), store/listing.json + privacy.md, test/native+store; .github/workflows/mobile-release.yml (elle); docs/MOBIL.md sürüm/imza/dağıtım/kontrol listesi; sürüm notu şablonu mobil bölümü; Faz 12 raporu

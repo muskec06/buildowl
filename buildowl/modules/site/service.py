@@ -418,7 +418,7 @@ async def update_report(
     session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID, data: DailyReportUpdate
 ) -> DailyReport:
     report = await _get_report(session, ctx, report_id, REPORT_WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, REPORT_DOC, report.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, REPORT_DOC, report))
     await _check_parties(session, ctx, data.crew)
     changes = data.model_dump(exclude_unset=True, exclude={"crew", "equipment", "progress"})
     lo = changes.get("temp_min", report.temp_min)
@@ -442,7 +442,7 @@ async def submit_report(
     session: AsyncSession, ctx: ServiceContext, report_id: uuid.UUID
 ) -> Document:
     report = await _get_report(session, ctx, report_id, REPORT_WRITE)
-    doc = await documents.get_document(session, ctx, REPORT_DOC, report.id)
+    doc = await documents.lock_document(session, ctx, REPORT_DOC, report)
     # re-check: a report for an earlier day may have been approved since the entry was made
     lines = [
         ProgressIn(work_item_id=e.work_item_id, quantity=e.quantity, percent=e.percent,

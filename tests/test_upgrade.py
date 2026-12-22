@@ -63,7 +63,7 @@ def test_upgrade_backs_up_with_old_image_then_migrates_new(tmp_path: Path) -> No
     assert calls[0].startswith("1.1.0 compose -f compose.yml build api web")
     backup = index(calls, "buildowl backup")
     assert calls[backup].startswith("1.0.0 ")
-    assert index(calls, "stop web backup api") < backup < index(calls, "buildowl migrate")
+    assert index(calls, "stop web backup ops api") < backup < index(calls, "buildowl migrate")
     assert calls[index(calls, "buildowl migrate")].startswith("1.1.0 ")
     assert index(calls, "buildowl migrate") < index(calls, "buildowl seed")
     assert calls[index(calls, "buildowl seed")].startswith("1.1.0 ")

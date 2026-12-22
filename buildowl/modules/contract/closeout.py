@@ -179,7 +179,7 @@ async def submit_extra_work(
     """Approval limits use the order's absolute amount."""
     row, contract = await _get_child(session, ctx, ExtraWork, extra_id, "contract.write")
     await ensure_open(session, contract)
-    doc = await documents.get_document(session, ctx, EXTRA_DOC, row.id)
+    doc = await documents.lock_document(session, ctx, EXTRA_DOC, row)
     return await documents.submit(session, ctx, doc, amount=abs(money(row.amount)))
 
 
@@ -214,7 +214,7 @@ async def submit_release(
     )
     if money(row.amount) > await releasable_amount(session, contract.id, exclude=row.id):
         raise ReleaseExceeds(str(contract.id))
-    doc = await documents.get_document(session, ctx, RELEASE_DOC, row.id)
+    doc = await documents.lock_document(session, ctx, RELEASE_DOC, row)
     return await documents.submit(session, ctx, doc, amount=money(row.amount))
 
 
@@ -273,7 +273,7 @@ async def submit_final_account(
 ) -> Document:
     """Figures are taken again before sending; approval limits use the current amount."""
     row, contract = await _get_child(session, ctx, FinalAccount, account_id, "contract.write")
-    doc = await documents.get_document(session, ctx, FINAL_DOC, row.id)
+    doc = await documents.lock_document(session, ctx, FINAL_DOC, row)
     if doc.status == documents.Status.DRAFT:
         with ctx.acting():
             await _snapshot(session, ctx, contract, row)

@@ -18,9 +18,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.core.audit import delete_rows
 from buildowl.core.context import PermissionDenied, ServiceContext, require
 from buildowl.core.db import utcnow
 from buildowl.core.models import (
@@ -122,10 +123,11 @@ async def set_rules(
         if s.min_amount is not None and s.max_amount is not None and s.min_amount >= s.max_amount:
             raise ValueError("min_amount must be below max_amount")
     with ctx.acting():
-        await session.execute(
-            delete(ApprovalRule).where(
+        await delete_rows(
+            session,
+            select(ApprovalRule).where(
                 ApprovalRule.org_id == ctx.org_id, ApprovalRule.doc_type == doc_type
-            )
+            ),
         )
         session.add_all(
             ApprovalRule(

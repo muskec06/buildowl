@@ -436,7 +436,7 @@ class PushDevice(OrgScoped, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
     platform: Mapped[str] = mapped_column(String(16))  # android | ios
-    token: Mapped[str] = mapped_column(String(512))
+    token: Mapped[str] = mapped_column(String(512), info={"secret": True})
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 

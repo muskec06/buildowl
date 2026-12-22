@@ -27,6 +27,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.engine import URL, make_url
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from buildowl import __version__
 from buildowl.core.db import make_engine
@@ -93,38 +94,40 @@ async def _admin(url: URL, sql: str) -> None:
 async def fingerprints(url: str | URL) -> tuple[str | None, Fingerprints]:
     """(alembic revision, {table: [rows, md5 of rows ordered by their text]})."""
     engine = make_engine(_sync_url(url).render_as_string(False))
-    out: Fingerprints = {}
-    revision: str | None = None
     try:
         async with engine.connect() as conn:
-            await conn.execute(text("SET TIME ZONE 'UTC'"))
-            tables = (
-                await conn.execute(
-                    text(
-                        "SELECT table_name FROM information_schema.tables "
-                        "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
-                        "ORDER BY table_name"
-                    )
-                )
-            ).scalars()
-            for table in list(tables):
-                name = str(table)
-                quoted = '"' + name.replace('"', '""') + '"'
-                row = (
-                    await conn.execute(
-                        text(
-                            f"SELECT count(*), md5(coalesce(string_agg(t::text, '|' "
-                            f"ORDER BY t::text), '')) FROM {quoted} t"
-                        )
-                    )
-                ).one()
-                out[name] = [int(row[0]), str(row[1])]
-            if "alembic_version" in out:
-                revision = (
-                    await conn.execute(text("SELECT version_num FROM alembic_version"))
-                ).scalar()
+            return await _fingerprints(conn)
     finally:
         await engine.dispose()
+
+
+async def _fingerprints(conn: AsyncConnection) -> tuple[str | None, Fingerprints]:
+    out: Fingerprints = {}
+    revision: str | None = None
+    await conn.execute(text("SET TIME ZONE 'UTC'"))
+    tables = (
+        await conn.execute(
+            text(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
+                "ORDER BY table_name"
+            )
+        )
+    ).scalars()
+    for table in list(tables):
+        name = str(table)
+        quoted = '"' + name.replace('"', '""') + '"'
+        row = (
+            await conn.execute(
+                text(
+                    f"SELECT count(*), md5(coalesce(string_agg(t::text, '|' "
+                    f"ORDER BY t::text), '')) FROM {quoted} t"
+                )
+            )
+        ).one()
+        out[name] = [int(row[0]), str(row[1])]
+    if "alembic_version" in out:
+        revision = (await conn.execute(text("SELECT version_num FROM alembic_version"))).scalar()
     return revision, out
 
 
@@ -133,16 +136,20 @@ async def referenced_files(url: URL) -> list[tuple[str, str]]:
     engine = make_engine(url.render_as_string(False))
     try:
         async with engine.connect() as conn:
-            rows = await conn.execute(
-                text(
-                    "SELECT storage_key, content_type FROM core_attachment "
-                    "UNION SELECT thumbnail_key, 'image/jpeg' FROM core_attachment "
-                    "WHERE thumbnail_key IS NOT NULL ORDER BY 1"
-                )
-            )
-            return [(str(k), str(c)) for k, c in rows]
+            return await _referenced_files(conn)
     finally:
         await engine.dispose()
+
+
+async def _referenced_files(conn: AsyncConnection) -> list[tuple[str, str]]:
+    rows = await conn.execute(
+        text(
+            "SELECT storage_key, content_type FROM core_attachment "
+            "UNION SELECT thumbnail_key, 'image/jpeg' FROM core_attachment "
+            "WHERE thumbnail_key IS NOT NULL ORDER BY 1"
+        )
+    )
+    return [(str(k), str(c)) for k, c in rows]
 
 
 def _stamp(now: datetime) -> str:
@@ -154,6 +161,25 @@ def _file_path(root: Path, key: str) -> Path:
     if not path.is_relative_to((root / FILES).resolve()):
         raise BackupError(f"unsafe storage key {key!r}")
     return path
+
+
+async def _dump(db: URL, target: Path) -> tuple[str | None, Fingerprints, list[tuple[str, str]]]:
+    """pg_dump, fingerprints and file list of one exported snapshot: people keep working while
+    the backup runs, and their writes must not look like a damaged dump (D-142)."""
+    engine = make_engine(db.render_as_string(False))
+    try:
+        async with engine.connect() as conn:
+            await conn.execution_options(isolation_level="REPEATABLE READ")
+            snapshot = str((await conn.execute(text("SELECT pg_export_snapshot()"))).scalar_one())
+            await _run(
+                ["pg_dump", "-Fc", "--no-owner", "--no-privileges", f"--snapshot={snapshot}",
+                 "-f", str(target), *_pg_args(db)],
+                _pg_env(db),
+            )  # fmt: skip
+            revision, tables = await _fingerprints(conn)
+            return revision, tables, await _referenced_files(conn)
+    finally:
+        await engine.dispose()
 
 
 async def create_backup(
@@ -173,16 +199,10 @@ async def create_backup(
     await check_client(db)
     folder.mkdir(parents=True)
     try:
-        env = _pg_env(db)
-        await _run(
-            ["pg_dump", "-Fc", "--no-owner", "--no-privileges", "-f", str(folder / DUMP),
-             *_pg_args(db)],
-            env,
-        )  # fmt: skip
-        revision, tables = await fingerprints(db)
+        revision, tables, referenced = await _dump(db, folder / DUMP)
         files: list[FileEntry] = []
         if store is not None:
-            for key, content_type in await referenced_files(db):
+            for key, content_type in referenced:
                 data = await store.get(key)
                 path = _file_path(folder, key)
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -91,8 +91,12 @@ services:
     command:
       - |
         while true; do
-          buildowl backup --dir /backups --keep "$$KEEP" || echo "backup FAILED $$(date -u)"
-          sleep 86400
+          if buildowl backup --dir /backups --keep "$$KEEP"; then
+            sleep 86400
+          else
+            echo "backup FAILED $$(date -u), next try in an hour"
+            sleep 3600
+          fi
         done
 
   ops:

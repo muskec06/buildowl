@@ -249,7 +249,7 @@ async def update_budget(
     session: AsyncSession, ctx: ServiceContext, budget_id: uuid.UUID, data: BudgetUpdate
 ) -> Budget:
     budget = await _get_budget(session, ctx, budget_id, BUDGET_WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, BUDGET_DOC, budget.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, BUDGET_DOC, budget))
     if data.lines is not None:
         await _check_lines(session, ctx, data.lines)
     with ctx.acting():
@@ -271,7 +271,7 @@ async def submit_budget(
 ) -> Document:
     """Send for approval with the budget total (amount-limited rules apply)."""
     budget = await _get_budget(session, ctx, budget_id, BUDGET_WRITE)
-    doc = await documents.get_document(session, ctx, BUDGET_DOC, budget.id)
+    doc = await documents.lock_document(session, ctx, BUDGET_DOC, budget)
     total = budget_total(x.amount for x in await budget_lines(session, budget.id))
     return await documents.submit(session, ctx, doc, amount=total)
 
@@ -352,7 +352,7 @@ async def update_expense(
     session: AsyncSession, ctx: ServiceContext, expense_id: uuid.UUID, data: ExpenseUpdate
 ) -> Expense:
     expense = await _get_expense(session, ctx, expense_id, EXPENSE_WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, EXPENSE_DOC, expense.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, EXPENSE_DOC, expense))
     changes = data.model_dump(exclude_unset=True)
     for name in _REQUIRED:
         if name in changes and changes[name] is None:
@@ -375,7 +375,7 @@ async def submit_expense(
 ) -> Document:
     """Send for approval with the VAT-included amount (amount-limited rules apply)."""
     expense = await _get_expense(session, ctx, expense_id, EXPENSE_WRITE)
-    doc = await documents.get_document(session, ctx, EXPENSE_DOC, expense.id)
+    doc = await documents.lock_document(session, ctx, EXPENSE_DOC, expense)
     return await documents.submit(session, ctx, doc, amount=expense_total(expense).gross)
 
 

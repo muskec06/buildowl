@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, Select, delete, func, select
+from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import Payment as PaymentFact
@@ -26,6 +26,7 @@ from buildowl.calc import (
     unallocated,
 )
 from buildowl.core import documents
+from buildowl.core.audit import delete_rows
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event
 from buildowl.core.models import Document, Party, Project
@@ -182,7 +183,7 @@ async def update_payment(
 ) -> Payment:
     """Change a draft payment; allocations are checked again against the new amount/party."""
     payment = await _get_payment(session, ctx, payment_id, WRITE)
-    documents.ensure_editable(await documents.get_document(session, ctx, PAYMENT_DOC, payment.id))
+    documents.ensure_editable(await documents.lock_document(session, ctx, PAYMENT_DOC, payment))
     changes = data.model_dump(exclude_unset=True, exclude={"allocations"})
     party_id = changes.get("party_id", payment.party_id)
     await _check_refs(session, ctx, payment.project_id, party_id)
@@ -201,7 +202,9 @@ async def update_payment(
         for name, value in changes.items():
             setattr(payment, name, value)
         if data.allocations is not None:
-            await session.execute(delete(Allocation).where(Allocation.payment_id == payment.id))
+            await delete_rows(
+                session, select(Allocation).where(Allocation.payment_id == payment.id)
+            )
             _add_allocations(session, ctx, payment, wanted, found)
         await session.flush()
     session.expire(payment)
@@ -214,7 +217,7 @@ async def submit_payment(
 ) -> Document:
     """Send for approval; approval limits use the payment amount (VAT included)."""
     payment = await _get_payment(session, ctx, payment_id, WRITE)
-    doc = await documents.get_document(session, ctx, PAYMENT_DOC, payment.id)
+    doc = await documents.lock_document(session, ctx, PAYMENT_DOC, payment)
     return await documents.submit(session, ctx, doc, amount=payment.amount)
 
 
