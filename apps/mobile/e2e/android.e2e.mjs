@@ -26,6 +26,8 @@ const errors = [];
 /** (Re)start the app and return its page. */
 async function start() {
   await device.shell(`am force-stop ${PKG}`);
+  // the old process's page must be gone, or it would be found again
+  while (device.webViews().some((v) => v.pkg() === PKG)) await new Promise((ok) => setTimeout(ok, 250));
   await device.shell(`am start -W -n ${PKG}/.MainActivity`);
   const view = await device.webView({ pkg: PKG });
   const page = await view.page();

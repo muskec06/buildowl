@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { androidReleaseArgs, appVersion, patchAndroid, patchIos, stampVersions } from "../scripts/native.mjs";
+import { androidRelease, appVersion, buildTools, patchAndroid, patchIos, stampVersions } from "../scripts/native.mjs";
 
 const PYPROJECT = '[project]\nname = "buildowl"\nversion = "1.4.2"\n';
 
@@ -39,11 +39,25 @@ test("signing comes from the environment only, every setting required", () => {
     BUILDOWL_ANDROID_KEYSTORE: "/secure/release.jks", BUILDOWL_ANDROID_KEYSTORE_PASSWORD: "p1",
     BUILDOWL_ANDROID_KEY_ALIAS: "buildowl", BUILDOWL_ANDROID_KEY_PASSWORD: "p2",
   };
-  const args = androidReleaseArgs(env);
-  assert.deepEqual(args.slice(0, 4), ["build", "android", "--androidreleasetype", "AAB"]);
-  assert.ok(args.includes("/secure/release.jks") && args.includes("buildowl"));
-  assert.equal(androidReleaseArgs({ ...env, BUILDOWL_ANDROID_RELEASE_TYPE: "apk" })[3], "APK");
-  assert.throws(() => androidReleaseArgs({ ...env, BUILDOWL_ANDROID_KEY_PASSWORD: " " }),
+  const bundle = androidRelease(env);
+  assert.equal(bundle.task, "bundleRelease");
+  assert.equal(bundle.sign[0], "jarsigner");
+  assert.ok(bundle.sign[1].includes("/secure/release.jks") && bundle.sign[1].includes("SHA256withRSA"));
+  const apk = androidRelease({ ...env, BUILDOWL_ANDROID_RELEASE_TYPE: "apk" }, "/sdk/build-tools/36.0.0");
+  assert.equal(apk.task, "assembleRelease");
+  assert.equal(apk.sign[0], "/sdk/build-tools/36.0.0/apksigner");
+  for (const { sign } of [bundle, apk]) { // passwords are named, never written out
+    assert.ok(!sign[1].some((a) => a.includes(env.BUILDOWL_ANDROID_KEYSTORE_PASSWORD) || a.includes("p2")));
+  }
+  assert.throws(() => androidRelease({ ...env, BUILDOWL_ANDROID_KEY_PASSWORD: " " }),
     /BUILDOWL_ANDROID_KEY_PASSWORD/);
-  assert.throws(() => androidReleaseArgs({ ...env, BUILDOWL_ANDROID_RELEASE_TYPE: "ipa" }), /AAB or APK/);
+  assert.throws(() => androidRelease({ ...env, BUILDOWL_ANDROID_RELEASE_TYPE: "ipa" }), /AAB or APK/);
+});
+
+test("the newest build-tools of the SDK are used", () => {
+  const sdk = mkdtempSync(join(tmpdir(), "sdk-"));
+  assert.throws(() => buildTools({ ANDROID_HOME: sdk }), /ANDROID_HOME/);
+  for (const v of ["9.0.0", "36.0.0", "35.0.1"]) mkdirSync(join(sdk, "build-tools", v), { recursive: true });
+  assert.equal(buildTools({ ANDROID_HOME: sdk }), join(sdk, "build-tools", "36.0.0"));
+  assert.throws(() => buildTools({}), /ANDROID_HOME/);
 });

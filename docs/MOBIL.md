@@ -50,7 +50,8 @@ Xcode'da ekip (Apple Developer hesabı) seçilir, Product → Archive → App St
   güvenli yerde): `BUILDOWL_ANDROID_KEYSTORE` (dosya yolu), `BUILDOWL_ANDROID_KEYSTORE_PASSWORD`,
   `BUILDOWL_ANDROID_KEY_ALIAS`, `BUILDOWL_ANDROID_KEY_PASSWORD`, isteğe bağlı
   `BUILDOWL_ANDROID_RELEASE_TYPE` (`AAB` mağaza, varsayılan; `APK` firma içi). Komut:
-  `pnpm release:android` → `android/app/build/outputs/{bundle,apk}/release/`.
+  `pnpm release:android` → `android/app/build/outputs/{bundle,apk}/release/`. `ANDROID_HOME`
+  Android SDK klasörünü göstermeli.
   Anahtar üretimi: `keytool -genkeypair -v -keystore release.jks -alias buildowl -keyalg RSA -keysize 4096 -validity 10000`.
 - GitHub'da elle: Actions → `mobile-release` (sunucu adresi ve yapı numarası girilir); gizli
   değerler `BUILDOWL_ANDROID_KEYSTORE_BASE64` (`base64 -w0 release.jks`), parola/alias ve

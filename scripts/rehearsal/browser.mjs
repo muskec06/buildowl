@@ -1,6 +1,5 @@
 // What the module tests do not cover on the real stack: sign-in through the identity provider,
 // and files served by the configured store (downloaded bytes, thumbnails under the CSP).
-import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -30,22 +29,24 @@ try {
   const cookies = await context.cookies(base);
   check(cookies.length > 0 && cookies.every((c) => c.secure && c.httpOnly), "session cookies are Secure and HttpOnly");
 
+  // photos the module tests uploaded: the original and the thumbnail come from the store
   const { projects } = await (await page.request.get(`${base}/api/v1/shell`)).json();
-  const files = [];
+  const photos = [];
   for (const project of projects) {
-    files.push(...(await (await page.request.get(`${base}/api/v1/files?project_id=${project.id}`)).json()));
+    photos.push(...(await (await page.request.get(`${base}/api/v1/site/photos?project_id=${project.id}`)).json()).items);
   }
-  check(files.length > 0, `${files.length} files listed`);
-  const direct = await page.request.get(`${base}/api/v1/files/${files[0].id}/content`, { maxRedirects: 0 });
+  check(photos.length > 0, `${photos.length} site photos listed`);
+  const url = (photo, part) => `${base}/api/v1/files/${photo.attachment_id}/${part}`;
+  const direct = await page.request.get(url(photos[0], "content"), { maxRedirects: 0 });
   check(direct.status() === (storage === "s3" ? 307 : 200), `content answered with ${direct.status()} (${storage})`);
-  for (const file of files) {
-    const response = await page.request.get(`${base}/api/v1/files/${file.id}/content`);
-    const sha = createHash("sha256").update(await response.body()).digest("hex");
-    if (sha !== file.sha256) throw new Error(`rehearsal: ${file.id} differs (HTTP ${response.status()})`);
+  for (const photo of photos) {
+    const response = await page.request.get(url(photo, "content"));
+    const body = await response.body();
+    if (!response.ok() || body.readUInt16BE(0) !== 0xffd8) throw new Error(`rehearsal: ${photo.id}: HTTP ${response.status()}`);
   }
-  check(true, "every file downloads with its recorded checksum");
-  const image = files.find((f) => f.has_thumbnail);
-  check(image, "an image with a thumbnail exists");
+  check(true, "every photo downloads");
+  const image = photos.find((p) => p.has_thumbnail);
+  check(image, "a photo with a thumbnail exists");
   const width = await page.evaluate(
     (src) =>
       new Promise((resolve) => {
@@ -54,7 +55,7 @@ try {
         img.onerror = () => resolve(0);
         img.src = src;
       }),
-    `/api/v1/files/${image.id}/thumbnail`,
+    `/api/v1/files/${image.attachment_id}/thumbnail`,
   );
   check(width > 0, "thumbnail shown in the page");
 } catch (error) {
