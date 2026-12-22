@@ -63,6 +63,20 @@ def test_database() -> Iterator[str]:
 
 
 @pytest.fixture
+def committed_url(test_database: str) -> Iterator[str]:
+    """An own, migrated, empty database for tests that need real commits (concurrency)."""
+    del test_database  # PostgreSQL is reachable
+    url = BASE_URL.set(database=f"{BASE_URL.database}_committed")
+    asyncio.run(_admin(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
+    asyncio.run(_admin(f'CREATE DATABASE "{url.database}"'))
+    cfg = alembic_config()
+    cfg.attributes["database_url"] = url.render_as_string(hide_password=False)
+    command.upgrade(cfg, "head")
+    yield url.render_as_string(hide_password=False)
+    asyncio.run(_admin(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
+
+
+@pytest.fixture
 async def session(test_database: str) -> AsyncIterator[AsyncSession]:
     """A session whose work is rolled back after each test."""
     engine = make_engine(test_database)

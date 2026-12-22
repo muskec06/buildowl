@@ -123,7 +123,7 @@ async def test_device_endpoints(
         assert ok.json() == {"platform": "ios", "registered": True}
         bad = await api.post("/api/v1/notifications/devices", json={**body, "platform": "x"})
         assert bad.status_code == 422
-        gone = await api.delete("/api/v1/notifications/devices/apns-token-0001")
+        gone = await api.post("/api/v1/notifications/devices/remove", json={"token": body["token"]})
         assert gone.json() == {"removed": True}
     finally:
         notifications.unregister_channel(push.PUSH)

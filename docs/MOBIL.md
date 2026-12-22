@@ -98,3 +98,10 @@ Xcode'da ekip (Apple Developer hesabı) seçilir, Product → Archive → App St
   incelemesi uygulamayı "web sitesi sarmalayıcı" sayabilir. Firma içi dağıtımda (MDM, Apple
   Business, APK) sorun yoktur. 03'te bu mod korundu (D-141): reddedilirse önce Apple Business
   Manager özel uygulaması; o da olmazsa web kodunu pakete gömme ayrı adım olarak yazılır.
+
+## Güvenlik politikası (CSP)
+
+Sunucu, sayfayla birlikte Content-Security-Policy gönderir (`deploy/Caddyfile`). İlk cihaz
+denemesinde kamera ve bildirim eklentilerinin çalıştığı görülmeli: çok eski Android WebView
+sürümlerinde Capacitor köprüsü sayfaya satır içi betik ekler ve politika bunu engelleyebilir;
+çözüm cihazda "Android System WebView" güncellemesidir, politika gevşetilmez.

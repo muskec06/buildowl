@@ -108,6 +108,10 @@ async def _check_allocations(
     session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID, party_id: uuid.UUID,
     amount: Decimal, allocations: Sequence[AllocationIn],
 ) -> dict[TargetKey, PaymentTarget]:  # fmt: skip
+    # A cancel of a target waits for this payment (and then meets its veto), or this waits for it.
+    await documents.lock_entities(
+        session, ctx.org_id, [a.target_id for a in allocations], share=True
+    )
     found = await targets(session, ctx, [(a.kind, a.target_id) for a in allocations])
     for a in allocations:
         t = found.get((a.kind, a.target_id))

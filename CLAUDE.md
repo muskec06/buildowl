@@ -116,4 +116,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Plandaki fazlar tamam (Faz 12 — Mobil paket, 2026-12-14). Sıradaki iş kullanıcı bilgisi bekliyor: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO ve e-posta sahte sağlayıcıyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.
+Plandaki fazlar ve Faz 13 (sağlamlaştırma, 2026-12-22) tamam. Sıradaki iş kullanıcı bilgisi bekliyor: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO ve e-posta sahte sağlayıcıyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.

@@ -3,7 +3,13 @@ from decimal import Decimal
 
 from buildowl.calc import ClaimRates, ContractTerms, Payment, PaymentKind, calculate_claim
 from buildowl.calc import summarize_contract as summarize
-from buildowl.calc.closeout import FinalNote, final_account, releasable, total_extra_work
+from buildowl.calc.closeout import (
+    FinalNote,
+    final_account,
+    releasable,
+    retention_balance,
+    total_extra_work,
+)
 
 D = Decimal
 
@@ -39,3 +45,9 @@ def test_final_account_notes() -> None:
     final = final_account(summary, D("0"), D("0"))
     assert final.notes == (FinalNote.NOTHING_BILLED, FinalNote.ADVANCE_OPEN, FinalNote.BARTER_OPEN)
     assert final.unbilled == D("1000.00")
+
+
+def test_retention_balance_shows_what_releasable_hides() -> None:
+    held, released = [Decimal("100.00"), Decimal("50.00")], [Decimal("150.01")]
+    assert retention_balance(held, released) == Decimal("-0.01")
+    assert releasable(held, released) == Decimal("0")

@@ -353,7 +353,7 @@ async def correct_contract(
     The new contract copies the old one with `changes` applied; without a new number it gets
     `<number>/R<n>` (contract numbers are unique per project, cancelled ones included)."""
     old = await _get_contract(session, ctx, contract_id, "contract.write")
-    old_doc = await documents.get_document(session, ctx, CONTRACT_DOC, old.id)
+    old_doc = await documents.lock_document(session, ctx, CONTRACT_DOC, old)
     if await _live_claims(session, old.id):
         raise HasClaims(str(old.id))
     data = {f: getattr(old, f) for f in ContractCreate.model_fields} | changes.model_dump(
@@ -434,7 +434,7 @@ def _claim_input(claim: Claim) -> ClaimCreate:
 async def _insert_claim(
     session: AsyncSession, ctx: ServiceContext, contract: Contract, data: ClaimCreate
 ) -> Claim:
-    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    doc = await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     if doc.status == documents.Status.CANCELLED:
         raise ContractCancelled(str(contract.id))
     await ensure_open(session, contract)
@@ -552,7 +552,7 @@ async def correct_claim(
 ) -> tuple[Claim, Document]:  # fmt: skip
     """Correction = cancel + new draft claim (old inputs with `changes`) linked to the old one."""
     old, contract = await _get_claim(session, ctx, claim_id, "contract.claim.write")
-    old_doc = await documents.get_document(session, ctx, CLAIM_DOC, old.id)
+    old_doc = await documents.lock_document(session, ctx, CLAIM_DOC, old)
     data = ClaimCreate.model_validate(
         _claim_input(old).model_dump() | changes.model_dump(exclude_unset=True)
     )

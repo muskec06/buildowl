@@ -34,8 +34,12 @@ def total_extra_work(base: Decimal, orders: Iterable[Decimal]) -> Decimal:
 
 def releasable(retention: Iterable[Decimal], releases: Iterable[Decimal]) -> Decimal:
     """Retention still held that a new release may return (never negative)."""
-    held = sum((money(r) for r in retention), ZERO) - sum((money(r) for r in releases), ZERO)
-    return max(held, ZERO)
+    return max(retention_balance(retention, releases), ZERO)
+
+
+def retention_balance(retention: Iterable[Decimal], releases: Iterable[Decimal]) -> Decimal:
+    """Retention withheld minus releases; negative = more returned than withheld."""
+    return sum((money(r) for r in retention), ZERO) - sum((money(r) for r in releases), ZERO)
 
 
 @dataclass(frozen=True, slots=True)

@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.calc import PaymentKind, money, summarize_contract
-from buildowl.calc.closeout import final_account, releasable, total_extra_work
+from buildowl.calc.closeout import final_account, releasable, retention_balance, total_extra_work
 from buildowl.calc.money import ZERO
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org
@@ -86,7 +86,7 @@ async def _approved_contract(
     session: AsyncSession, ctx: ServiceContext, contract_id: uuid.UUID, permission: str
 ) -> Contract:
     contract = await _get_contract(session, ctx, contract_id, permission)
-    doc = await documents.get_document(session, ctx, CONTRACT_DOC, contract.id)
+    doc = await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     if doc.status != documents.Status.APPROVED:
         raise ContractNotApproved(str(contract.id))
     return contract
@@ -107,7 +107,14 @@ async def _get_child[M: (ExtraWork, RetentionRelease, FinalAccount)](
 async def releasable_amount(
     session: AsyncSession, contract_id: uuid.UUID, exclude: uuid.UUID | None = None
 ) -> Decimal:
-    """Retention of approved claims minus live releases (`exclude` left out)."""
+    """Retention of approved claims minus live releases (`exclude` left out), never negative."""
+    return releasable(*await _retention_facts(session, contract_id, exclude))
+
+
+async def _retention_facts(
+    session: AsyncSession, contract_id: uuid.UUID, exclude: uuid.UUID | None = None
+) -> tuple[list[Decimal], list[Decimal]]:
+    """(retention of each approved claim, amount of each live release)."""
     retention = await session.scalars(
         select(Claim.retention)
         .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
@@ -123,7 +130,7 @@ async def releasable_amount(
     )
     if exclude is not None:
         query = query.where(RetentionRelease.id != exclude)
-    return releasable(list(retention), list(await session.scalars(query)))
+    return list(retention), list(await session.scalars(query))
 
 
 async def _approved_releases(session: AsyncSession, contract_id: uuid.UUID) -> Decimal:
@@ -178,8 +185,9 @@ async def submit_extra_work(
 ) -> Document:
     """Approval limits use the order's absolute amount."""
     row, contract = await _get_child(session, ctx, ExtraWork, extra_id, "contract.write")
-    await ensure_open(session, contract)
     doc = await documents.lock_document(session, ctx, EXTRA_DOC, row)
+    await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
+    await ensure_open(session, contract)
     return await documents.submit(session, ctx, doc, amount=abs(money(row.amount)))
 
 
@@ -212,9 +220,10 @@ async def submit_release(
     row, contract = await _get_child(
         session, ctx, RetentionRelease, release_id, "contract.claim.write"
     )
+    doc = await documents.lock_document(session, ctx, RELEASE_DOC, row)
+    await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     if money(row.amount) > await releasable_amount(session, contract.id, exclude=row.id):
         raise ReleaseExceeds(str(contract.id))
-    doc = await documents.lock_document(session, ctx, RELEASE_DOC, row)
     return await documents.submit(session, ctx, doc, amount=money(row.amount))
 
 
@@ -274,6 +283,7 @@ async def submit_final_account(
     """Figures are taken again before sending; approval limits use the current amount."""
     row, contract = await _get_child(session, ctx, FinalAccount, account_id, "contract.write")
     doc = await documents.lock_document(session, ctx, FINAL_DOC, row)
+    await documents.lock_document(session, ctx, CONTRACT_DOC, contract)
     if doc.status == documents.Status.DRAFT:
         with ctx.acting():
             await _snapshot(session, ctx, contract, row)
@@ -397,16 +407,20 @@ async def on_claim_cancelled(event: Event, session: AsyncSession) -> None:
     contract_id = await _contract_of(session, Claim, event)
     if contract_id is None:
         return
+    await documents.lock_entities(session, event.org_id, [contract_id])
     if await live_final_account(session, contract_id) is not None:
         raise ContractClosed(str(contract_id))
-    if await releasable_amount(session, contract_id) < 0:
+    if retention_balance(*await _retention_facts(session, contract_id)) < 0:
         raise ReleaseExceeds(str(contract_id))
 
 
 async def on_extra_work_cancelled(event: Event, session: AsyncSession) -> None:
     """Veto: extra work of a contract with a live final account stays."""
     contract_id = await _contract_of(session, ExtraWork, event)
-    if contract_id is not None and await live_final_account(session, contract_id) is not None:
+    if contract_id is None:
+        return
+    await documents.lock_entities(session, event.org_id, [contract_id])
+    if await live_final_account(session, contract_id) is not None:
         raise ContractClosed(str(contract_id))
 
 

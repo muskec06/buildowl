@@ -128,7 +128,14 @@ async def register_device(body: DeviceIn, session: SessionDep, ctx: ContextDep) 
     return DeviceOut(platform=device.platform, registered=True)
 
 
-@router.delete("/devices/{token}")
-async def remove_device(token: str, session: SessionDep, ctx: ContextDep) -> dict[str, bool]:
-    """Forget this user's token (logout); unknown tokens answer removed=false."""
-    return {"removed": await push.remove_device(session, ctx, token)}
+class DeviceTokenIn(BaseModel):
+    token: str = Field(min_length=8, max_length=512)
+
+
+@router.post("/devices/remove")
+async def remove_device(
+    body: DeviceTokenIn, session: SessionDep, ctx: ContextDep
+) -> dict[str, bool]:
+    """Forget this user's token (logout); unknown tokens answer removed=false. The token is in
+    the body: paths are written to the request log (D-143)."""
+    return {"removed": await push.remove_device(session, ctx, body.token)}

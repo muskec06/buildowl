@@ -53,7 +53,10 @@ for url in http://127.0.0.1:8000/api/v1/health http://127.0.0.1:4173/ \
   fi
 done
 
+curl -fsI http://127.0.0.1:4173/ | grep -qi '^content-security-policy:' \
+  || { echo "the web server sends no Content-Security-Policy" >&2; exit 1; }
+
 for test in apps/web/e2e/*.e2e.mjs; do
   echo "# $test"
-  E2E_URL=http://127.0.0.1:4173 node "$test"
+  E2E_URL=http://127.0.0.1:4173 node --import ./apps/web/e2e/csp-guard.mjs "$test"
 done

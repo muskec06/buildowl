@@ -18,7 +18,7 @@ History is read from the audit log (field-level diffs of the document and its mo
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -141,6 +141,24 @@ async def lock_document(
 async def lock(session: AsyncSession, doc: Document) -> None:
     """Lock the document row and read its current state."""
     await session.refresh(doc, with_for_update=True)
+
+
+async def lock_entities(
+    session: AsyncSession, org_id: uuid.UUID, entity_ids: Iterable[uuid.UUID], *,
+    share: bool = False,
+) -> None:  # fmt: skip
+    """Lock the documents of other records before checking a rule about them (D-143): their
+    status cannot change until this transaction ends. `share` lets others hold it as well.
+
+    Lock order, so that requests wait instead of deadlocking: a document before the one it
+    depends on (payment, then claim, then contract); several of one kind by id."""
+    await session.scalars(
+        select(Document)
+        .where(Document.org_id == org_id, Document.entity_id.in_(set(entity_ids)))
+        .order_by(Document.id)
+        .with_for_update(read=share)
+        .execution_options(populate_existing=True)
+    )
 
 
 def ensure_editable(doc: Document) -> None:

@@ -30,6 +30,10 @@ ALL = frozenset({
 
 @pytest.fixture
 async def env(session: AsyncSession) -> dict[str, Any]:
+    return await build_env(session)
+
+
+async def build_env(session: AsyncSession) -> dict[str, Any]:
     """Approved contract (advance 100 000) with one approved claim (payable 103 552.00)."""
     load_modules()
     result = await seed(session)

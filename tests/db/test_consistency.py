@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from alembic import command
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -30,7 +29,6 @@ from buildowl.core.storage import MemoryStore
 from buildowl.modules.finance import service as finance
 from buildowl.modules.finance.models import Allocation
 from buildowl.modules.finance.schemas import PaymentCreate, PaymentUpdate
-from tests.db.fixtures import BASE_URL, _admin, alembic_config
 
 pytestmark = pytest.mark.db
 
@@ -47,22 +45,9 @@ class World:
 
 
 @pytest.fixture
-def url(test_database: str) -> Iterator[str]:
-    del test_database  # PostgreSQL is reachable
-    db = BASE_URL.set(database=f"{BASE_URL.database}_consistency")
-    asyncio.run(_admin(f'DROP DATABASE IF EXISTS "{db.database}" WITH (FORCE)'))
-    asyncio.run(_admin(f'CREATE DATABASE "{db.database}"'))
-    cfg = alembic_config()
-    cfg.attributes["database_url"] = db.render_as_string(hide_password=False)
-    command.upgrade(cfg, "head")
-    yield db.render_as_string(hide_password=False)
-    asyncio.run(_admin(f'DROP DATABASE IF EXISTS "{db.database}" WITH (FORCE)'))
-
-
-@pytest.fixture
-async def world(url: str) -> AsyncIterator[World]:
+async def world(committed_url: str) -> AsyncIterator[World]:
     load_modules()
-    engine = make_engine(url)
+    engine = make_engine(committed_url)
     maker = make_sessionmaker(engine)
     async with maker() as s, s.begin():
         base = await seed(s)
@@ -82,7 +67,7 @@ async def world(url: str) -> AsyncIterator[World]:
                 strict=True,
             )
         )
-        found = World(url, engine, maker, base.project.id, party.id, writer, approver)
+        found = World(committed_url, engine, maker, base.project.id, party.id, writer, approver)
     yield found
     await engine.dispose()
 

@@ -1291,7 +1291,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/notifications/devices/{token}": {
+    "/api/v1/notifications/devices/remove": {
         parameters: {
             query?: never;
             header?: never;
@@ -1300,12 +1300,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
         /**
          * Remove Device
-         * @description Forget this user's token (logout); unknown tokens answer removed=false.
+         * @description Forget this user's token (logout); unknown tokens answer removed=false. The token is in
+         *     the body: paths are written to the request log (D-143).
          */
-        delete: operations["remove_device_api_v1_notifications_devices__token__delete"];
+        post: operations["remove_device_api_v1_notifications_devices_remove_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3791,6 +3792,11 @@ export interface components {
             platform: string;
             /** Registered */
             registered: boolean;
+        };
+        /** DeviceTokenIn */
+        DeviceTokenIn: {
+            /** Token */
+            token: string;
         };
         /** DocumentOut */
         DocumentOut: {
@@ -9002,16 +9008,18 @@ export interface operations {
             };
         };
     };
-    remove_device_api_v1_notifications_devices__token__delete: {
+    remove_device_api_v1_notifications_devices_remove_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                token: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

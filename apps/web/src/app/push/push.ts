@@ -74,5 +74,5 @@ export async function stopPush(): Promise<void> {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token || !pushPlugin()) return;
   localStorage.removeItem(TOKEN_KEY);
-  await api.DELETE("/api/v1/notifications/devices/{token}", { params: { path: { token } } });
+  await api.POST("/api/v1/notifications/devices/remove", { body: { token } });
 }

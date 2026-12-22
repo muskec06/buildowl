@@ -64,7 +64,8 @@ describe("push in the mobile app", () => {
 
     await stopPush();
     const removed = fetch.mock.calls[1]![0];
-    expect([removed.method, removed.url.endsWith("/devices/fcm-token-0001")]).toEqual(["DELETE", true]);
+    expect(removed.url).toMatch(/\/devices\/remove$/);
+    expect(await removed.json()).toEqual({ token: "fcm-token-0001" });
     expect(localStorage.getItem("buildowl.push.token")).toBeNull();
   });
 

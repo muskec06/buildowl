@@ -312,7 +312,8 @@ async def _approved_request(
     session: AsyncSession, ctx: ServiceContext, request_id: uuid.UUID
 ) -> Request:
     request = await _get_request(session, ctx, request_id, QUOTE_WRITE)
-    doc = await documents.get_document(session, ctx, REQUEST_DOC, request.id)
+    # locked: quotes and orders of one request are written one after the other (D-143)
+    doc = await documents.lock_document(session, ctx, REQUEST_DOC, request)
     if doc.status != documents.Status.APPROVED:
         raise RequestNotApproved(str(request.id))
     return request
@@ -534,6 +535,10 @@ async def create_order(session: AsyncSession, ctx: ServiceContext, data: OrderCr
             raise NotFound("quote not found")
         check_org(ctx, quote.org_id)
         require(ctx, ORDER_WRITE, quote.project_id)
+        await documents.lock_entities(session, ctx.org_id, [quote.request_id])
+        quote = await session.get(Quote, data.quote_id, populate_existing=True)
+        if quote is None:  # deleted while this waited
+            raise NotFound("quote not found")
         request_doc = await documents.get_document(session, ctx, REQUEST_DOC, quote.request_id)
         if request_doc.status != documents.Status.APPROVED:
             raise RequestNotApproved(str(quote.request_id))
@@ -756,10 +761,10 @@ async def record_delivery(
     session: AsyncSession, ctx: ServiceContext, data: DeliveryCreate
 ) -> Delivery:
     order = await _get_order(session, ctx, data.order_id, DELIVERY_WRITE)
-    doc = await documents.get_document(session, ctx, ORDER_DOC, order.id)
+    # one delivery at a time per order, and none while it is being cancelled
+    doc = await documents.lock_document(session, ctx, ORDER_DOC, order)
     if doc.status != documents.Status.APPROVED:
         raise OrderNotApproved(str(order.id))
-    await session.refresh(order, with_for_update=True)  # one delivery at a time per order
     lines = {x.id: x for x in await order_lines(session, order.id)}
     ids = [x.order_line_id for x in data.lines]
     if len(set(ids)) != len(ids) or not set(ids) <= set(lines):
