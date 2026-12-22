@@ -33,14 +33,14 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-eszamanli-kullanici — tamam (HASH)
+### 02-eszamanli-kullanici — tamam (e0c68a7)
 - Ne var: scripts/load.py (sanal kullanıcılar, gerçek süreç); `BUILDOWL_API_WORKERS` (compose varsayılanı 2); çok süreçte ortak oturum anahtarı (cli.py `_api`); CI `volume` işinde 50 kullanıcı
 - Sonraki adımın kullanacağı: süreçler arasında bellek paylaşılmaz; ortak durum veritabanında tutulur
 - Çalıştır: uv run python scripts/volume.py && uv run python scripts/load.py --users 50 --workers 2
 - Karar: D-148
 - Açık/sorun: gerçek sunucuda ölçülmedi; tarayıcı çizim hızı ölçülmedi
 
-### 01-erisim-taramasi — tamam (HASH)
+### 01-erisim-taramasi — tamam (e0c68a7)
 - Ne var: tests/integration/test_access_sweep.py: OpenAPI'deki bütün uçlar; başka kuruluş (adres, gövde, süzgeç), başka proje üyesi, tutar yetkisi olmayan rol; veri parmak izi `state`, kontrol istekleri
 - Sonraki adımın kullanacağı: yeni uç veya kimlik alanı eklenince `STEPS` / `PATH_IDS` / `REFERENCES` tamamlanır, yoksa `test_sweep_is_complete` kırmızı
 - Çalıştır: uv run pytest -q tests/integration/test_access_sweep.py
