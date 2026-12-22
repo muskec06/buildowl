@@ -475,6 +475,43 @@ def _assistant_eval(args: argparse.Namespace) -> int:
     return 0 if evaluation.summary(outcomes).score >= args.fail_under else 1
 
 
+def _demo(args: argparse.Namespace) -> int:
+    from sqlalchemy import select
+
+    from buildowl import demo
+    from buildowl.core import audit  # noqa: F401  (register audit listener)
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.models import Org
+    from buildowl.core.modules import load_modules
+    from buildowl.core.orgtime import local_today
+    from buildowl.core.seed import seed
+    from buildowl.core.storage import make_store
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session, session.begin():
+                if args.org == "default":  # a database that was only migrated
+                    load_modules()
+                    await seed(session)
+                org = await session.scalar(select(Org).where(Org.slug == args.org))
+                if org is None:
+                    print(f"org {args.org!r} not found", file=sys.stderr)
+                    return 1
+                today = await local_today(session, org.id)
+                project = await demo.load(session, make_store(), org, today)
+                print(f"demo records loaded into project {project.code} ({project.name})")
+        except demo.NotEmpty as exc:
+            print(f"nothing loaded: {args.org!r} is not an empty organization ({exc})",
+                  file=sys.stderr)  # fmt: skip
+            return 1
+        finally:
+            await engine.dispose()
+        return 0
+
+    return asyncio.run(run())
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="buildowl", description="BuildOwl command line")
     parser.add_argument("--version", action="version", version=f"buildowl {__version__}")
@@ -486,6 +523,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sd = sub.add_parser("seed", help="insert default org, project, roles, units and rates")
     sd.set_defaults(handler=_seed)
+
+    dm = sub.add_parser("demo", help="fill an empty organization with a fictional project")
+    dm.add_argument("--org", default="default", help="org slug (default: default)")
+    dm.set_defaults(handler=_demo)
 
     api = sub.add_parser("api", help="run the FastAPI server")
     api.add_argument("--host", default="127.0.0.1")

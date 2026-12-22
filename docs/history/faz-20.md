@@ -1,5 +1,12 @@
 # Faz 20 — devir notu arşivi
 
+### 04-kilavuz-ve-demo — tamam (HASH)
+- Ne var: docs/KILAVUZ.md (ekran adları `tests/core/test_guide.py` ile denetlenir); `buildowl/demo.py` (`load`, `NotEmpty`), `buildowl demo [--org]`; ekran taramasında axe bulgusu ekran durulunca yeniden denetlenir
+- Sonraki adımın kullanacağı: yeni ekran eklenince `demo.py`'ye kayıt, `tests/db/test_demo.py` yol listesine uç
+- Çalıştır: uv run buildowl demo   (boş veritabanı, `migrate` sonrası)
+- Karar: D-169
+- Açık/sorun: demo geri alınmaz, gerçek kuruluşa yüklenmez; bütçe ile sözleşme aynı gider türünde olmalı (rapor)
+
 ### 03-guvenlik-erisilebilirlik — tamam (7a7bf18)
 - Ne var: `core/auth/secretbox.py` (`seal`, `unseal`), `totp.verify_stored`, göç 0031 (eski sırlar şifrelenir, geri alınabilir); `core/antivirus.py` (`scan`, `available`), sistem durumu `scanner_down`, compose profili `clamav`; `volume.screens.mjs` içinde axe (giriş + bütün ekranlar, masaüstü açık, telefon koyu tema)
 - Sonraki adımın kullanacağı: saklanacak yeni sırlar için `secretbox.seal(sır, amaç)`

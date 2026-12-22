@@ -40,9 +40,17 @@ async function open(browser, device) {
   return page;
 }
 
-/** Serious and critical faults of the page as it stands: rule, first element, how many. */
+/** Serious and critical faults of the page: rule, first element, how many. */
 async function faults(page) {
-  // A list being refreshed is dimmed for a moment.
+  // A list being refreshed is dimmed for a moment, and a refresh may start while axe reads the
+  // page: what it finds must still be there once the page has settled.
+  if ((await audit(page)).length === 0) return [];
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  return audit(page);
+}
+
+async function audit(page) {
   await page.waitForFunction(() => !document.querySelector("[aria-busy=true]"), null, { timeout: 15000 });
   await page.evaluate(axe);
   const found = await page.evaluate(async () => {

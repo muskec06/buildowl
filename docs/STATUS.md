@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-20/04-kilavuz-ve-demo. Faz 0–19 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-22-faz-19-faz-sonu.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22)
+**Sıradaki adım:** yok; Faz 0–20 tamam, pilot kurulum kullanıcı bilgisi bekliyor. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** docs/reports/2026-12-22-faz-20-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22), Faz 20 (2026-12-22)
 
 ## Fazlar
 
@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 17 | Arayüz kalitesi | 3 | tamam |
 | 18 | Telefon ve uzun liste | 2 | tamam |
 | 19 | Yönetim ekranları | 5 | tamam |
-| 20 | Günlük kullanım ve ürünleşme | 4 | bekliyor |
+| 20 | Günlük kullanım ve ürünleşme | 4 | tamam |
 
 ## Faz 20 — Günlük kullanım ve ürünleşme (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
 
@@ -42,9 +42,16 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 01-odeme-ve-teklif | tamam |
 | 02-excel-aktarimlari | tamam |
 | 03-guvenlik-erisilebilirlik | tamam |
-| 04-kilavuz-ve-demo | bekliyor |
+| 04-kilavuz-ve-demo | tamam |
 
 ## Devir notları (son 3)
+
+### 04-kilavuz-ve-demo — tamam (HASH)
+- Ne var: docs/KILAVUZ.md (ekran adları `tests/core/test_guide.py` ile denetlenir); `buildowl/demo.py` (`load`, `NotEmpty`), `buildowl demo [--org]`; ekran taramasında axe bulgusu ekran durulunca yeniden denetlenir
+- Sonraki adımın kullanacağı: yeni ekran eklenince `demo.py`'ye kayıt, `tests/db/test_demo.py` yol listesine uç
+- Çalıştır: uv run buildowl demo   (boş veritabanı, `migrate` sonrası)
+- Karar: D-169
+- Açık/sorun: demo geri alınmaz, gerçek kuruluşa yüklenmez; bütçe ile sözleşme aynı gider türünde olmalı (rapor)
 
 ### 03-guvenlik-erisilebilirlik — tamam (7a7bf18)
 - Ne var: `core/auth/secretbox.py` (`seal`, `unseal`), `totp.verify_stored`, göç 0031 (eski sırlar şifrelenir, geri alınabilir); `core/antivirus.py` (`scan`, `available`), sistem durumu `scanner_down`, compose profili `clamav`; `volume.screens.mjs` içinde axe (giriş + bütün ekranlar, masaüstü açık, telefon koyu tema)
@@ -59,13 +66,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/cost.e2e.mjs
 - Karar: D-165, D-166
 - Açık/sorun: fotoğraf galerisi ve iş programı tablo değil, dışa aktarılmaz
-
-### 01-odeme-ve-teklif — tamam (5d62a17)
-- Ne var: `calc/cashflow.py` (`CashSource`, `split_item`), nakit akışı API/Excel/pano kutusunda hakediş, avans, teminat, sipariş, gider, dağıtılmamış satırları; `procurement/Quotes.tsx` teklif düzenleme (kalem başına KDV, not), karşılaştırmada `ordered`
-- Sonraki adımın kullanacağı: —
-- Çalıştır: bash scripts/e2e.sh apps/web/e2e/contract.e2e.mjs apps/web/e2e/finance.e2e.mjs apps/web/e2e/procurement.e2e.mjs
-- Karar: D-164
-- Açık/sorun: tutar izni olmayan kullanıcıda düzenleme düğmesi görünmez (form fiyatları silerdi)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

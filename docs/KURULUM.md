@@ -20,6 +20,9 @@ PROJECT.md bölüm 7 "İşletim", DECISIONS D-100.
 5. Kullanıcı ve projeler: uygulamada Yönetim → Kullanıcılar / Projeler. Komut satırından (ör. yönetici girişi
    kaybolduysa): `docker compose run --rm api buildowl create-user --email <e> --name <ad> --role <rol>`
    (rol: viewer, editor, approver, finance, admin; `--project <kod>` yalnız o proje).
+6. Tanıtım verisi (isteğe bağlı): `docker compose run --rm api buildowl demo` kayıt içermeyen kuruluşa kurgusal bir
+   proje yükler; kayıt varsa çalışmaz. Geri alma komutu yoktur: gerçek verinin gireceği kuruluşa yüklemeyin,
+   ayrı bir kurulumda deneyin. Kullanım kılavuzu: docs/KILAVUZ.md.
 
 Durum: `docker compose ps`; sağlık: `https://<alan>/api/v1/health`.
 

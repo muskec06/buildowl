@@ -37,6 +37,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - uv run buildowl migrate ; uv run buildowl seed   (Alembic göçü; tohum veri, tekrar çalıştırılabilir)
 - uv run buildowl create-user --email <e> --name <ad> ; uv run buildowl api   (FastAPI; yerelde BUILDOWL_COOKIE_SECURE=0)
 - uv run buildowl import-xlsx examples/Sozlesme_Takip_Listesi_v2.xlsx
+- uv run buildowl demo   (boş kuruluşa kurgusal proje; docs/KILAVUZ.md)
 - uv run buildowl new-module <ad>  (modül iskeleti)
 - python3 scripts/progress.py      (ilerleme özeti; rapor için ham veri)
 - cd apps/web && pnpm install && pnpm typecheck && pnpm lint && pnpm test   (web; çıktı dosyaya)
@@ -119,4 +120,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Plandaki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi), Faz 18 (telefon ve uzun liste) ve Faz 19 (yönetim ekranları, 2026-12-22) tamam. Sıradaki: Faz 20 (günlük kullanım ve ürünleşme, docs/steps/faz-20). Denemeler yerelde veya GitHub Actions'ta yapılır (`rehearsal`, `mobile-devices` iş akışları); sunucu ve hesaplar en son istenir. Kullanıcı bilgisi bekleyenler: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO Keycloak, e-posta deneme SMTP sunucusuyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.
+Plandaki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi), Faz 18 (telefon ve uzun liste), Faz 19 (yönetim ekranları) ve Faz 20 (günlük kullanım ve ürünleşme, 2026-12-22) tamam. Sıradaki: pilot kurulum (kullanıcı bilgisi bekliyor). Denemeler yerelde veya GitHub Actions'ta yapılır (`rehearsal`, `mobile-devices` iş akışları); sunucu ve hesaplar en son istenir. Kullanıcı bilgisi bekleyenler: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO Keycloak, e-posta deneme SMTP sunucusuyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.
