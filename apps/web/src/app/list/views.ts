@@ -1,8 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { hashKey, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryKey } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 
 import { api, call } from "@/api/client";
 import { emptyViewState, type TableViewState } from "@/design";
+import { useI18n, type Locale } from "@/i18n";
 
 /** A server page (core/api/common `Page[T]`). */
 export interface PageOf<T> {
@@ -10,13 +11,48 @@ export interface PageOf<T> {
   next_cursor?: string | null;
 }
 
-/** Cursor-paged list for DataTable: `fetchPage(cursor)` returns one server page. */
-export function useCursorList<T>(key: QueryKey, fetchPage: (cursor: string | undefined) => Promise<PageOf<T>>, enabled = true) {
-  const query = useInfiniteQuery({
-    queryKey: key,
+/** Text filter and sort the server applies (core/listing.py `ListView`). */
+export interface ServerView {
+  q?: string;
+  sort?: string[];
+  lang: Locale;
+}
+
+const TYPING_MS = 250;
+
+/** The part of a table state the server answers; typing is passed on after a short pause. */
+export function useServerView(state: TableViewState): ServerView {
+  const { locale } = useI18n();
+  const typed = state.filter.trim();
+  const [text, setText] = useState(typed);
+  useEffect(() => {
+    const timer = setTimeout(() => setText(typed), typed ? TYPING_MS : 0);
+    return () => clearTimeout(timer);
+  }, [typed]);
+  return {
+    q: (typed && text) || undefined,
+    sort: state.sorting.length ? state.sorting.map((s) => (s.desc ? `${s.id}:desc` : s.id)) : undefined,
+    lang: locale,
+  };
+}
+
+/**
+ * Cursor-paged list for DataTable: `fetchPage(cursor)` returns one server page. With a server
+ * `view` the rows on screen stay until those of the new filter or sort arrive.
+ */
+export function useCursorList<T>(
+  key: QueryKey,
+  fetchPage: (cursor: string | undefined) => Promise<PageOf<T>>,
+  { enabled = true, view }: { enabled?: boolean; view?: ServerView } = {},
+) {
+  type Pages = InfiniteData<PageOf<T>, string | undefined>;
+  const query = useInfiniteQuery<PageOf<T>, Error, Pages, QueryKey, string | undefined>({
+    queryKey: view ? [...key, view] : key,
     enabled,
+    placeholderData: (previous, query) =>
+      view && query && hashKey(query.queryKey.slice(0, -1)) === hashKey(key) ? previous : undefined,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
@@ -30,6 +66,8 @@ export function useCursorList<T>(key: QueryKey, fetchPage: (cursor: string | und
     retry: () => void query.refetch(),
     hasMore: hasNextPage,
     loadingMore: isFetchingNextPage,
+    /** The rows shown are still those of the previous filter or sort. */
+    refreshing: query.isPlaceholderData,
     onLoadMore,
   };
 }

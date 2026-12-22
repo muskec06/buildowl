@@ -1,5 +1,7 @@
 {
   "procurement.tool.open_orders": "Approved orders of a project waiting for goods: count, overdue, VAT-included total and the orders.",
   "procurement.menu": "Procurement",
-  "procurement.menu.orders": "Orders"
+  "procurement.menu.orders": "Orders",
+  "order.delivered_all": "Fully delivered",
+  "order.delivery_open": "Awaiting goods"
 }

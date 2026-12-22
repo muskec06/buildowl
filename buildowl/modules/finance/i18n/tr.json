@@ -9,5 +9,16 @@
   "finance.cashflow.open_debt": "Ödenmemiş hakediş borcu",
   "finance.tool.cash_flow": "Projenin nakit çıkışı (KDV dahil): açılış, aylık ödenen ve planlanan (çek vadeleri), toplam ve açık hakediş borcu.",
   "finance.menu": "Ödemeler",
-  "finance.menu.cheques": "Çekler"
+  "finance.menu.cheques": "Çekler",
+  "payment.method.cash": "Nakit",
+  "payment.method.transfer": "Havale/EFT",
+  "payment.method.cheque": "Çek",
+  "cheque.direction.issued": "Verilen",
+  "cheque.direction.received": "Alınan",
+  "cheque.status.portfolio": "Portföyde",
+  "cheque.status.issued": "Verildi",
+  "cheque.status.endorsed": "Ciro edildi",
+  "cheque.status.paid": "Ödendi",
+  "cheque.status.returned": "İade edildi",
+  "cheque.status.bounced": "Karşılıksız"
 }

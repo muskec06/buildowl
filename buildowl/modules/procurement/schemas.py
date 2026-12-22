@@ -19,6 +19,7 @@ from pydantic import (
 
 from buildowl.calc.procurement import quantity, unit_price
 from buildowl.core.api.documents import DocumentOut
+from buildowl.core.listing import ListView
 from buildowl.core.permissions import AMOUNT
 
 
@@ -101,7 +102,7 @@ class RequestDetailOut(BaseModel):
     lines: list[RequestLineOut]
 
 
-class RequestFilter(BaseModel):
+class RequestFilter(ListView):
     project_id: uuid.UUID | None = None
     status: Status | None = None
     date_from: date | None = None
@@ -331,7 +332,7 @@ class OrderDetailOut(BaseModel):
     lines: list[OrderLineOut]
 
 
-class OrderFilter(BaseModel):
+class OrderFilter(ListView):
     project_id: uuid.UUID | None = None
     party_id: uuid.UUID | None = None
     request_id: uuid.UUID | None = None

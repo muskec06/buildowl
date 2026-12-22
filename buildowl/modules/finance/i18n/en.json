@@ -9,5 +9,16 @@
   "finance.cashflow.open_debt": "Unpaid claim debt",
   "finance.tool.cash_flow": "Cash out-flow of a project (VAT included): opening, monthly paid and scheduled (cheque due dates), total and open claim debt.",
   "finance.menu": "Payments",
-  "finance.menu.cheques": "Cheques"
+  "finance.menu.cheques": "Cheques",
+  "payment.method.cash": "Cash",
+  "payment.method.transfer": "Bank transfer",
+  "payment.method.cheque": "Cheque",
+  "cheque.direction.issued": "Issued",
+  "cheque.direction.received": "Received",
+  "cheque.status.portfolio": "In portfolio",
+  "cheque.status.issued": "Issued",
+  "cheque.status.endorsed": "Endorsed",
+  "cheque.status.paid": "Paid",
+  "cheque.status.returned": "Returned",
+  "cheque.status.bounced": "Bounced"
 }

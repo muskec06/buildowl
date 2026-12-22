@@ -18,8 +18,8 @@ from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
     Page,
-    decode_cursor,
-    encode_cursor,
+    list_out,
+    page_start,
     require_aware,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
@@ -112,14 +112,10 @@ async def list_payments(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[PaymentOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_payments(session, ctx, filters, after=after, limit=limit + 1)
     items = [_out(ctx, p, d, at, a) for p, d, at, a in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/payments", status_code=status.HTTP_201_CREATED)
@@ -230,15 +226,11 @@ async def list_cheques(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[ChequeOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     today = await local_today(session, ctx.org_id)
     rows = await cheques.list_cheques(session, ctx, filters, today, after=after, limit=limit + 1)
     items = [_cheque_out(ctx, c, today) for c in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/cheques", status_code=status.HTTP_201_CREATED)

@@ -309,6 +309,8 @@ async def measure(engine: AsyncEngine, project: uuid.UUID) -> list[tuple[float, 
             variants = [query]
             if "project_id" in {q["name"] for q in params if not q["required"]}:
                 variants.append({**query, "project_id": project})
+            if {"q", "sort"} <= {q["name"] for q in params}:  # the whole organization, worst case
+                variants.append({**query, "q": "örnek", "sort": "status"})
             if path == "/api/v1/files":
                 variants = [{"entity": "site.photo", "entity_id": values["photo_id"]}]
             for variant in variants:
@@ -321,7 +323,9 @@ async def measure(engine: AsyncEngine, project: uuid.UUID) -> list[tuple[float, 
                     size = len(response.content)
                     if response.status_code != 200:
                         raise SystemExit(f"{path}: {response.status_code} {response.text[:300]}")
-                label = path.removeprefix("/api/v1") + ("" if variant == query else " ?project")
+                label = path.removeprefix("/api/v1") + (
+                    "" if variant == query else " ?q&sort" if "q" in variant else " ?project"
+                )
                 out.append((statistics.median(times), queries - before, size, label))
     return sorted(out, reverse=True)
 

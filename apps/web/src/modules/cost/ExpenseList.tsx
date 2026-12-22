@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
 import { Button, DataTable, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
@@ -26,8 +26,10 @@ export function ExpenseList() {
   const saved = useSavedViews("cost.expenses");
   const status = saved.state.params?.status as DocStatus | undefined;
   const query = { project_id: current?.id, status };
+  const view = useServerView(saved.state);
   const list = useCursorList(["cost", "expenses", query], (cursor) =>
-    call(api.GET("/api/v1/cost/expenses", { params: { query: { ...query, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/cost/expenses", { params: { query: { ...query, ...view, cursor, limit: 100 } } })),
+    { view },
   );
 
   const columns = useMemo(() => {
@@ -90,6 +92,8 @@ export function ExpenseList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük) ve Faz 17 (arayüz kalitesi) tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi) ve Faz 18 (telefon ve uzun liste) tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-22-faz-17-faz-sonu.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22)
+**Son rapor:** docs/reports/2026-12-22-faz-18-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22)
 
 ## Fazlar
 
@@ -31,8 +31,23 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 15 | Büyük veri | 1 | tamam |
 | 16 | Erişim ve yük | 3 | tamam |
 | 17 | Arayüz kalitesi | 3 | tamam |
+| 18 | Telefon ve uzun liste | 2 | tamam |
 
 ## Devir notları (son 3)
+
+### 02-sunucuda-siralama — tamam (HASH)
+- Ne var: `core/listing.py` (`ListView`, `ListColumn`, `list_page`), `core/api/common.py` (`page_start`, `list_out`); yedi uzun liste ve hakediş/sözleşme Excel'i; web `useServerView`, `DataTable remote`
+- Sonraki adımın kullanacağı: yeni uzun liste: süzgeç modeli `ListView`'dan türer, servis sütunları adlandırıp `list_page` çağırır
+- Çalıştır: uv run pytest -q tests/integration/test_list_views.py
+- Karar: D-153
+- Açık/sorun: günlük rapor, eksik iş, firma ve bütçe listeleri hâlâ tarayıcıda sıralanır (kısa)
+
+### 01-telefonda-kalemler — tamam (HASH)
+- Ne var: design `Table` md altında satırı blok yapar (`.bo-stack`, etiketler başlıktan); `screens.sh` yana kayan tabloyu yakalar
+- Sonraki adımın kullanacağı: yeni tablolar kendiliğinden uyar; küçük ızgara için `stack={false}`
+- Çalıştır: bash scripts/screens.sh
+- Karar: D-154
+- Açık/sorun: gerçek telefonda bakılmadı
 
 ### 03-cila — tamam (8d8a238)
 - Ne var: design `Logo`, `PageTitle`/`usePageTitle` (sekme adı); iki parçalı giriş ekranı; `useForm` ilk hatalı alana gider; bildirimden belgeye bağlantı
@@ -40,20 +55,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/screens.sh
 - Karar: D-152
 - Açık/sorun: logo ürünün baykuşu; firma logosu kullanıcıdan gelir. Gerçek telefonda bakılmadı
-
-### 02-orta-duzey — tamam (8d8a238)
-- Ne var: `DataTable` tek tıkla açılır, md altında kart çizer (`meta.card`, `meta.nowrap`); `MenuItem.group` ve `icon`; `DocumentOut.amount_hidden`; `NotFound`
-- Sonraki adımın kullanacağı: yeni menü kaydı grup ve kendine ait simge ister (tests/test_document_describe.py)
-- Çalıştır: cd apps/web && pnpm test
-- Karar: D-151
-- Açık/sorun: telefonda form içi kalem tabloları yana kayar
-
-### 01-ciddi-kusurlar — tamam (8d8a238)
-- Ne var: `DocumentType.describe` (modüllerde describe.py) → onay kutusu özeti; `history_event`, `display_names`; web `DocumentPage` + `ContextPanel` (olay, kişi, yorum yazma); giriş hatası 401 sıfırlamasından ayrıldı
-- Sonraki adımın kullanacağı: yeni belge türü `describe` verir; belge ekranı `DocumentPage` ile sarılır
-- Çalıştır: uv run pytest -q buildowl/modules/contract/tests/test_api.py tests/test_document_describe.py
-- Karar: D-150
-- Açık/sorun: ara onay adımları geçmişte değil, başlıktaki adım listesinde notuyla görünür
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

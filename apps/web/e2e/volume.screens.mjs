@@ -78,7 +78,7 @@ async function sortFirst(page) {
   return page.getByRole("option").nth(1).click();
 }
 
-/** Work in a long list: filter it (all pages are fetched), sort it, scroll to its end. */
+/** Work in a long list: filter it, sort it (by the server where the list is long), scroll to its end. */
 const actions = {
   "/contract/claims filter": ["/contract/claims", async (page) => page.getByRole("searchbox").first().fill("K-01")],
   "/contract/claims sort": ["/contract/claims", sortFirst],
@@ -135,12 +135,17 @@ async function run(name, device, slow) {
         const box = document.querySelector("main h1")?.closest("main > * > *, main > *")?.getBoundingClientRect();
         return box ? box.width / document.querySelector("main").clientWidth : 1;
       })(),
+      // Tables stack below md: none may need scrolling sideways on a phone.
+      tables: [...document.querySelectorAll("main table")]
+        .filter((el) => el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
+        .map((el) => el.getAttribute("aria-label") ?? el.querySelector("th")?.textContent),
       alert: document.querySelector('main [role="alert"]')?.textContent?.slice(0, 80),
     }));
     const notes = [...new Set(errors)];
     if (facts.alert) notes.push(`alert: ${facts.alert}`);
     if (facts.wide > 1) notes.push(`page wider than the screen by ${facts.wide}px`);
     if (facts.spills.length) notes.push(`text over its edge: ${facts.spills.join(" | ")}`);
+    if (device.isMobile && facts.tables.length) notes.push(`table wider than the screen: ${facts.tables.join(" | ")}`);
     if (device.isMobile && facts.column < 0.8) notes.push(`content gets ${Math.round(facts.column * 100)}% of the screen`);
     if (maxFreeze && facts.freeze > maxFreeze) notes.push(`freeze over ${maxFreeze} ms`);
     if (maxNodes && facts.nodes > maxNodes) notes.push(`more than ${maxNodes} elements`);

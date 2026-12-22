@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from buildowl.calc import ChequeDirection, ChequeStatus, PaymentMethod
+from buildowl.core.listing import ListView
 from buildowl.core.permissions import AMOUNT
 
 
@@ -82,7 +83,7 @@ class PaymentUpdate(_Input):
         return self
 
 
-class PaymentFilter(BaseModel):
+class PaymentFilter(ListView):
     project_id: uuid.UUID | None = None
     party_id: uuid.UUID | None = None
     contract_id: uuid.UUID | None = None  # payments with an allocation to this contract
@@ -179,7 +180,7 @@ class ChequeMove(_Input):
     note: str | None = None
 
 
-class ChequeFilter(BaseModel):
+class ChequeFilter(ListView):
     project_id: uuid.UUID | None = None
     party_id: uuid.UUID | None = None
     direction: ChequeDirection | None = None

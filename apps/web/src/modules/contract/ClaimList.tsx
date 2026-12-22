@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { api, call, type Schemas } from "@/api/client";
 import { exportUrl } from "@/app/list/exportUrl";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
 import { DataTable, DateInput, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
@@ -35,8 +35,10 @@ export function ClaimList() {
     period_to: params.period_to,
     status: params.status as Status | undefined,
   };
+  const view = useServerView(saved.state);
   const list = useCursorList(["contract", "claims", "project", query], (cursor) =>
-    call(api.GET("/api/v1/contract/claims", { params: { query: { ...query, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/contract/claims", { params: { query: { ...query, ...view, cursor, limit: 100 } } })),
+    { view },
   );
 
   const columns = useMemo(() => {
@@ -86,6 +88,8 @@ export function ClaimList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

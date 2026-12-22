@@ -27,7 +27,7 @@ const COLUMNS = [
   column.accessor("amount", { header: "Tutar", meta: { label: "Tutar", numeric: true, decimal: true } }),
 ];
 
-function Harness(props: { data?: Item[]; hasMore?: boolean; onLoadMore?: () => void; onRowOpen?: (i: Item) => void; initial?: TableViewState }) {
+function Harness(props: { data?: Item[]; hasMore?: boolean; onLoadMore?: () => void; onRowOpen?: (i: Item) => void; initial?: TableViewState; remote?: boolean }) {
   const [state, setState] = useState(props.initial ?? emptyViewState);
   return (
     <I18nProvider>
@@ -38,6 +38,7 @@ function Harness(props: { data?: Item[]; hasMore?: boolean; onLoadMore?: () => v
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}
+        remote={props.remote}
         hasMore={props.hasMore}
         onLoadMore={props.onLoadMore}
         onRowOpen={props.onRowOpen}
@@ -118,6 +119,17 @@ describe("DataTable", () => {
     expect(more).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Ad/ }));
     expect(more).toHaveBeenCalled();
+  });
+
+  it("shows the rows as the server ordered and filtered them", () => {
+    const more = vi.fn();
+    render(<Harness remote hasMore onLoadMore={more} />);
+    const given = names();
+    fireEvent.click(screen.getByRole("button", { name: /Ad/ }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "yok" } });
+    expect(names()).toEqual(given);
+    expect(screen.getByRole("columnheader", { name: /Ad/ }).getAttribute("aria-sort")).toBe("ascending");
+    expect(more).not.toHaveBeenCalled();
   });
 
   it("hides columns from state and toggles density", () => {

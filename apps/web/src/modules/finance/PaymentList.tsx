@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
 import { Button, DataTable, DateInput, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
@@ -35,8 +35,10 @@ export function PaymentList() {
     date_to: params.date_to,
     status: params.status as Status | undefined,
   };
+  const view = useServerView(saved.state);
   const list = useCursorList(["finance", "payments", query], (cursor) =>
-    call(api.GET("/api/v1/finance/payments", { params: { query: { ...query, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/finance/payments", { params: { query: { ...query, ...view, cursor, limit: 100 } } })),
+    { view },
   );
 
   const columns = useMemo(() => {
@@ -103,6 +105,8 @@ export function PaymentList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

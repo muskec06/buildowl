@@ -39,7 +39,7 @@ export function NotificationPreferences() {
         ) : (
           <>
             <p className="mb-3 text-sm text-fg-muted">{t("prefs.body")}</p>
-            <Table>
+            <Table stack={false}>
               <thead>
                 <Tr>
                   <Th>{t("prefs.kind")}</Th>

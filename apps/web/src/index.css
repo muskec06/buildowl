@@ -60,3 +60,53 @@ body {
   outline: 2px solid var(--bo-focus);
   outline-offset: 2px;
 }
+
+/* Tables below md: a row becomes a block, its first cell the heading, the others labelled values
+   two by two (design/components/Table.tsx sets the labels). */
+@media (max-width: 767px) {
+  .bo-stack,
+  .bo-stack > tbody {
+    display: block;
+  }
+  .bo-stack > thead {
+    display: none;
+  }
+  .bo-stack > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--bo-border);
+  }
+  .bo-stack > tbody:last-child > tr:last-child {
+    border-bottom: 0;
+  }
+  .bo-stack > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .bo-stack > tbody > tr > td[data-part="value"][data-label]:not([data-label=""])::before,
+  .bo-stack > tbody > tr > td[data-part="title"][data-label]:has(input, [role="combobox"])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.75rem;
+    color: var(--bo-text-muted);
+  }
+  .bo-stack > tbody > tr > td[data-part="title"] {
+    grid-column: 1 / -1;
+    font-weight: 500;
+  }
+  .bo-stack > tbody > tr > td:has([role="combobox"]) {
+    grid-column: 1 / -1;
+  }
+  .bo-stack > tbody > tr > td[data-part="index"],
+  .bo-stack > tbody > tr > td:empty {
+    display: none;
+  }
+}

@@ -39,7 +39,9 @@ from buildowl.calc.cost import (
 from buildowl.calc.money import ZERO
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
+from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import CostCode, Document, Party, Project
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.providers import gather
 from buildowl.modules.cost.models import Budget, BudgetLine, Expense
 from buildowl.modules.cost.schemas import (
@@ -381,7 +383,7 @@ async def submit_expense(
 
 async def list_expenses(
     session: AsyncSession, ctx: ServiceContext, filters: ExpenseFilter, *,
-    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+    after: Start | None = None, limit: int = 50,
 ) -> list[tuple[Expense, Document, datetime]]:  # fmt: skip
     """Expenses with document and change time; newest change first."""
     changed = func.greatest(Expense.updated_at, Document.updated_at).label("changed_at")
@@ -409,11 +411,24 @@ async def list_expenses(
         query = query.where(Expense.expense_date <= filters.date_to)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where(
-            (changed < after[0]) | ((changed == after[0]) & (Expense.id < after[1]))
-        )
-    query = query.order_by(changed.desc(), Expense.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Expense.party_id).outerjoin(
+        CostCode, CostCode.id == Expense.cost_code_id
+    )
+    # The amount shown comes from calc; here the same rounding only finds and orders the rows.
+    gross = Expense.net + func.round(Expense.net * Expense.vat_rate, 2)
+    columns = {
+        "expense_date": ListColumn(Expense.expense_date, "date"),
+        "number_series": ListColumn(Document.number),
+        "description": ListColumn(Expense.description),
+        "cost_code_id": ListColumn(CostCode.name),
+        "party_id": ListColumn(Party.name),
+        "gross": ListColumn(gross, "money"),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Expense.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return [(e, d, at) for e, d, at in (await session.execute(query)).all()]
 
 

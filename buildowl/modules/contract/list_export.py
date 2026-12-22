@@ -1,6 +1,6 @@
 """Contract and claim lists as Excel, as the web list shows them (D-099).
 
-Same filters as the list endpoints, then the view's visible columns, text filter and sort.
+Rows, text filter and sort come from the list's own service; the view picks the columns.
 Without `core.amounts.read` money columns are left out (as on screen, D-076).
 """
 
@@ -23,7 +23,6 @@ from buildowl.core.xlsx import (
     ExportTooLarge,
     Kind,
     Row,
-    apply_view,
     select_columns,
     write_table,
 )
@@ -64,14 +63,9 @@ def _columns(
     return select_columns(available, wanted, lambda c: amounts or c.kind != "money")
 
 
-async def _write(
-    title: str, cols: Sequence[Column], rows: Sequence[Row], text: str | None,
-    sort: Sequence[tuple[str, bool]],
-) -> bytes:  # fmt: skip
+async def _write(title: str, cols: Sequence[Column], rows: Sequence[Row]) -> bytes:
     """In a thread: a long list takes seconds and must not hold up everybody's requests."""
-    return await asyncio.to_thread(
-        lambda: write_table(title, cols, apply_view(rows, cols, text, sort))
-    )
+    return await asyncio.to_thread(write_table, title, cols, rows)
 
 
 def _amounts(ctx: ServiceContext, project_id: uuid.UUID | None) -> bool:
@@ -84,10 +78,8 @@ async def contracts_xlsx(
     filters: ContractFilter,
     *,
     columns: Sequence[str] = (),
-    text: str | None = None,
-    sort: Sequence[tuple[str, bool]] = (),
-    locale: str = "tr",
 ) -> bytes:
+    locale = filters.lang
     found = await service.list_contracts(session, ctx, filters, limit=MAX_ROWS + 1)
     if len(found) > MAX_ROWS:
         raise ExportTooLarge(f"more than {MAX_ROWS} contracts")
@@ -108,7 +100,7 @@ async def contracts_xlsx(
         for c, d, _ in found
     ]
     cols = _columns(CONTRACT_COLUMNS, columns, amounts, locale)
-    return await _write(translate("contract.list.title", locale), cols, rows, text, sort)
+    return await _write(translate("contract.list.title", locale), cols, rows)
 
 
 async def claims_xlsx(
@@ -117,10 +109,8 @@ async def claims_xlsx(
     filters: ClaimFilter,
     *,
     columns: Sequence[str] = (),
-    text: str | None = None,
-    sort: Sequence[tuple[str, bool]] = (),
-    locale: str = "tr",
 ) -> bytes:
+    locale = filters.lang
     found = await service.list_claims_page(session, ctx, filters, limit=MAX_ROWS + 1)
     if len(found) > MAX_ROWS:
         raise ExportTooLarge(f"more than {MAX_ROWS} claims")
@@ -141,4 +131,4 @@ async def claims_xlsx(
         for c, d, _, k in found
     ]
     cols = _columns(CLAIM_COLUMNS, columns, amounts, locale)
-    return await _write(translate("claim.list.title", locale), cols, rows, text, sort)
+    return await _write(translate("claim.list.title", locale), cols, rows)

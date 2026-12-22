@@ -1,7 +1,8 @@
 """Shared HTTP building blocks (PROJECT.md section 4, API):
 
 - error codes: domain exceptions -> status + `{"detail": {"code": ...}}` (`install_errors`)
-- cursor pages: `Page[T]`, `encode_cursor` / `decode_cursor` (keyset on `updated_at, id`)
+- cursor pages: `Page[T]`, `encode_cursor` / `decode_cursor` (keyset on `updated_at, id`);
+  lists with a filter and sort (`core/listing.py`): `page_start`, `list_out`
 - `Idempotency-Key` on write endpoints (`IdempotencyDep`): a repeated request returns the
   stored response; the same key with another body is refused
 - module gate: a disabled module's endpoints answer 404 (`module_gate`)
@@ -14,7 +15,7 @@ import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Protocol
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -26,6 +27,7 @@ from buildowl.core.api.deps import SessionDep, UserDep
 from buildowl.core.approvals import AmountRequired, NotEligible, SegregationOfDuties
 from buildowl.core.context import Conflict, NotFound, PermissionDenied
 from buildowl.core.documents import DocumentLocked, InvalidTransition
+from buildowl.core.listing import ListView, Start
 from buildowl.core.models import IdempotencyRecord
 from buildowl.core.modules import enabled_modules
 
@@ -109,6 +111,37 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         return datetime.fromisoformat(at), uuid.UUID(id_)
     except (ValueError, UnicodeDecodeError) as exc:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cursor") from exc
+
+
+def page_start(cursor: str | None, view: ListView) -> Start | None:
+    """Where the page begins; a cursor of another order is refused."""
+    if cursor is None:
+        return None
+    if not view.sort:
+        return decode_cursor(cursor)
+    if not cursor.isascii() or not cursor.isdigit() or len(cursor) > 9:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cursor")
+    return int(cursor)
+
+
+class _Changed(Protocol):
+    @property
+    def id(self) -> uuid.UUID: ...
+    @property
+    def changed_at(self) -> datetime: ...
+
+
+def list_out[T: _Changed](
+    items: list[T], view: ListView, start: Start | None, *, more: bool
+) -> Page[T]:
+    """The page with the cursor of the next one (`more`: there are further rows)."""
+    if not more:
+        return Page(items=items, next_cursor=None)
+    if view.sort:
+        offset = start if isinstance(start, int) else 0
+        return Page(items=items, next_cursor=str(offset + len(items)))
+    last = items[-1]
+    return Page(items=items, next_cursor=encode_cursor(last.changed_at, last.id))
 
 
 def require_aware(value: datetime | None) -> datetime | None:

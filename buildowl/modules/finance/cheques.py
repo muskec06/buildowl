@@ -7,7 +7,7 @@ stored as a dated finance_cheque_event and written to the audit log.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,8 +24,10 @@ from buildowl.calc.cheque import SETTLED, TRANSITIONS
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.documents import InvalidTransition
+from buildowl.core.listing import ListColumn, Start, list_page
 from buildowl.core.models import Party, Project
 from buildowl.core.orgtime import local_today
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.modules.finance.models import Cheque, ChequeEvent, Payment
 from buildowl.modules.finance.schemas import ChequeCreate, ChequeFilter, ChequeMove
 from buildowl.modules.finance.service import LIVE, PAYMENT_DOC
@@ -183,7 +185,7 @@ def _readable(ctx: ServiceContext) -> list[uuid.UUID] | None:
 
 async def list_cheques(
     session: AsyncSession, ctx: ServiceContext, filters: ChequeFilter, today: date, *,
-    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+    after: Start | None = None, limit: int = 50,
 ) -> list[Cheque]:  # fmt: skip
     """Cheques newest change first; `overdue` uses `today` (org day)."""
     query = select(Cheque).where(Cheque.org_id == ctx.org_id)
@@ -209,10 +211,22 @@ async def list_cheques(
         query = query.where(late if filters.overdue else ~late)
     if filters.updated_after is not None:
         query = query.where(Cheque.updated_at > filters.updated_after)
-    if after is not None:
-        query = query.where(
-            (Cheque.updated_at < after[0])
-            | ((Cheque.updated_at == after[0]) & (Cheque.id < after[1]))
-        )
-    query = query.order_by(Cheque.updated_at.desc(), Cheque.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Cheque.party_id)
+    columns = {
+        "due_date": ListColumn(Cheque.due_date, "date"),
+        "direction": ListColumn(
+            Cheque.direction, labels={m.value: f"cheque.direction.{m}" for m in ChequeDirection}
+        ),
+        "cheque_no": ListColumn(Cheque.cheque_no),
+        "bank": ListColumn(Cheque.bank),
+        "party": ListColumn(Party.name),
+        "amount": ListColumn(Cheque.amount, "money"),
+        "status": ListColumn(
+            Cheque.status, labels={m.value: f"cheque.status.{m}" for m in ChequeStatus}
+        ),
+    }
+    query = list_page(
+        query, filters, columns, changed=Cheque.updated_at, key=Cheque.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return list(await session.scalars(query))

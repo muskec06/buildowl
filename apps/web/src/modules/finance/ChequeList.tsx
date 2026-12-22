@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
 import { Button, Checkbox, DataTable, DateInput, DateText, MoneyText, Select, PageTitle } from "@/design";
@@ -39,8 +39,10 @@ export function ChequeList() {
     due_to: params.due_to,
     overdue: params.overdue === "1" ? true : undefined,
   };
+  const view = useServerView(saved.state);
   const list = useCursorList(["finance", "cheques", query], (cursor) =>
-    call(api.GET("/api/v1/finance/cheques", { params: { query: { ...query, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/finance/cheques", { params: { query: { ...query, ...view, cursor, limit: 100 } } })),
+    { view },
   );
 
   const columns = useMemo(() => {
@@ -96,6 +98,8 @@ export function ChequeList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

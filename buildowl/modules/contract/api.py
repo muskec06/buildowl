@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Response, status
@@ -19,8 +19,8 @@ from buildowl.core.api.common import (
     ApiError,
     IdempotencyDep,
     Page,
-    decode_cursor,
-    encode_cursor,
+    list_out,
+    page_start,
     require_aware,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
@@ -96,14 +96,10 @@ async def list_contracts(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[ContractOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_contracts(session, ctx, filters, after=after, limit=limit + 1)
     items = [_out(ctx, c, d, at) for c, d, at in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/contracts", status_code=status.HTTP_201_CREATED)
@@ -274,14 +270,10 @@ async def list_claims(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[ClaimOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_claims_page(session, ctx, filters, after=after, limit=limit + 1)
     items = [_claim_out(ctx, c, d, at, k) for c, d, at, k in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/contracts/{contract_id}/claims/preview")
@@ -397,12 +389,6 @@ async def tracking_report(
 # --- list export (the web list view: columns, text filter, sort) ----------------------
 
 Columns = Annotated[list[str] | None, Query(description="visible column ids, in order")]
-Sort = Annotated[list[str] | None, Query(description='"<column>" or "<column>:desc", first wins')]
-Lang = Literal["tr", "en"]
-
-
-def _sort(sort: list[str] | None) -> list[tuple[str, bool]]:
-    return [(s.split(":")[0], s.endswith(":desc")) for s in sort or []]
 
 
 def _xlsx(name: str, data: bytes) -> Response:
@@ -418,12 +404,10 @@ def _xlsx(name: str, data: bytes) -> Response:
 )
 async def export_contracts(
     session: SessionDep, ctx: ContextDep, filters: Annotated[ContractFilter, Query()],
-    columns: Columns = None, sort: Sort = None, q: str | None = None, lang: Lang = "tr",
+    columns: Columns = None,
 ) -> Response:  # fmt: skip
     try:
-        data = await list_export.contracts_xlsx(
-            session, ctx, filters, columns=columns or [], text=q, sort=_sort(sort), locale=lang
-        )
+        data = await list_export.contracts_xlsx(session, ctx, filters, columns=columns or [])
     except ExportTooLarge:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
     return _xlsx("sozlesmeler.xlsx", data)
@@ -436,12 +420,10 @@ async def export_contracts(
 )
 async def export_claims(
     session: SessionDep, ctx: ContextDep, filters: Annotated[ClaimFilter, Query()],
-    columns: Columns = None, sort: Sort = None, q: str | None = None, lang: Lang = "tr",
+    columns: Columns = None,
 ) -> Response:  # fmt: skip
     try:
-        data = await list_export.claims_xlsx(
-            session, ctx, filters, columns=columns or [], text=q, sort=_sort(sort), locale=lang
-        )
+        data = await list_export.claims_xlsx(session, ctx, filters, columns=columns or [])
     except ExportTooLarge:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "export_too_large") from None
     return _xlsx("hakedisler.xlsx", data)

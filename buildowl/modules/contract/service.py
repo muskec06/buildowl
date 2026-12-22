@@ -33,10 +33,11 @@ from buildowl.calc.money import ZERO
 from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
+from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import CostCode, Document, Party, Project
 from buildowl.core.modules import enabled_modules
 from buildowl.core.parameters import get_decimal_parameters
-from buildowl.core.permissions import mask_amounts
+from buildowl.core.permissions import AMOUNTS_READ, mask_amounts
 from buildowl.core.providers import gather
 from buildowl.modules.contract import events
 from buildowl.modules.contract.models import (
@@ -283,7 +284,7 @@ async def list_contracts(
     ctx: ServiceContext,
     filters: ContractFilter,
     *,
-    after: tuple[datetime, uuid.UUID] | None = None,
+    after: Start | None = None,
     limit: int = 50,
 ) -> list[tuple[Contract, Document, datetime]]:
     """Contracts with their document, newest change (contract or document) first.
@@ -313,11 +314,23 @@ async def list_contracts(
         query = query.where(Document.status == filters.status)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where(
-            (changed < after[0]) | ((changed == after[0]) & (Contract.id < after[1]))
-        )
-    query = query.order_by(changed.desc(), Contract.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Contract.party_id).outerjoin(
+        CostCode, CostCode.id == Contract.unit_id
+    )
+    columns = {
+        "number": ListColumn(Contract.number),
+        "party": ListColumn(Party.name),
+        "unit": ListColumn(CostCode.name),
+        "contract_date": ListColumn(Contract.contract_date, "date"),
+        "end_date": ListColumn(Contract.end_date, "date"),
+        "amount": ListColumn(Contract.amount, "money"),
+        "number_series": ListColumn(Document.number),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Contract.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return [(c, d, at) for c, d, at in (await session.execute(query)).all()]
 
 
@@ -567,11 +580,12 @@ async def list_claims_page(
     ctx: ServiceContext,
     filters: ClaimFilter,
     *,
-    after: tuple[datetime, uuid.UUID] | None = None,
+    after: Start | None = None,
     limit: int = 50,
 ) -> list[tuple[Claim, Document, datetime, Contract]]:
     """Claims with their document and contract, newest change first (contract paging)."""
     changed = func.greatest(Claim.updated_at, Document.updated_at).label("changed_at")
+    project_id = filters.project_id
     query = (
         select(Claim, Document, changed, Contract)
         .join(Document, (Document.entity_id == Claim.id) & (Document.doc_type == CLAIM_DOC))
@@ -581,6 +595,7 @@ async def list_claims_page(
     if filters.contract_id is not None:
         contract = await _get_contract(session, ctx, filters.contract_id, "contract.read")
         query = query.where(Claim.contract_id == contract.id)
+        project_id = contract.project_id
     elif filters.project_id is not None:
         require(ctx, "contract.read", filters.project_id)
         query = query.where(Claim.project_id == filters.project_id)
@@ -596,9 +611,22 @@ async def list_claims_page(
         query = query.where(Document.status == filters.status)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where((changed < after[0]) | ((changed == after[0]) & (Claim.id < after[1])))
-    query = query.order_by(changed.desc(), Claim.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Contract.party_id)
+    columns = {
+        "period_end": ListColumn(Claim.period_end, "date"),
+        "contract_number": ListColumn(Contract.number),
+        "party": ListColumn(Party.name),
+        "claim_no": ListColumn(Claim.claim_no),
+        "number_series": ListColumn(Document.number),
+        "gross": ListColumn(Claim.gross, "money"),
+        "total_deductions": ListColumn(Claim.total_deductions, "money"),
+        "payable": ListColumn(Claim.payable, "money"),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Claim.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, project_id),
+    )  # fmt: skip
     return [(c, d, at, k) for c, d, at, k in (await session.execute(query)).all()]
 
 

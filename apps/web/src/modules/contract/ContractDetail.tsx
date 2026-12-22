@@ -8,7 +8,7 @@ import { ApiError, api, call, type Schemas } from "@/api/client";
 import { DocumentPage } from "@/app/document/DocumentPage";
 import { Slot } from "@/app/slots";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
-import { useCursorList } from "@/app/list/views";
+import { useCursorList, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
 import {
@@ -91,8 +91,10 @@ function ClaimsTable({ contractId }: { contractId: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [state, setState] = useState(emptyViewState);
+  const view = useServerView(state);
   const list = useCursorList(["contract", "claims", contractId], (cursor) =>
-    call(api.GET("/api/v1/contract/claims", { params: { query: { contract_id: contractId, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/contract/claims", { params: { query: { contract_id: contractId, ...view, cursor, limit: 100 } } })),
+    { view },
   );
   const columns = useMemo(() => {
     const c = createColumnHelper<Claim>();
@@ -135,6 +137,8 @@ function ClaimsTable({ contractId }: { contractId: string }) {
       loading={list.loading}
       error={list.error ? t("list.error") : undefined}
       onRetry={list.retry}
+      remote
+      refreshing={list.refreshing}
       hasMore={list.hasMore}
       loadingMore={list.loadingMore}
       onLoadMore={list.onLoadMore}

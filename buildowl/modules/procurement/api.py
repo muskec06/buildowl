@@ -17,8 +17,8 @@ from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
     Page,
-    decode_cursor,
-    encode_cursor,
+    list_out,
+    page_start,
     require_aware,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
@@ -105,14 +105,10 @@ async def list_requests(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[RequestOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_requests(session, ctx, filters, after=after, limit=limit + 1)
     items = [_request_out(r, d, at, n) for r, d, at, n in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/requests", status_code=status.HTTP_201_CREATED)
@@ -337,14 +333,10 @@ async def list_orders(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[OrderOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_orders(session, ctx, filters, after=after, limit=limit + 1)
     items = [_order_out(ctx, st) for st in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)

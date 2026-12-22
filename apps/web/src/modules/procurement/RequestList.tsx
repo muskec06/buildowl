@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Button, DataTable, DateText, Select, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
@@ -23,8 +23,10 @@ export function RequestList() {
   const saved = useSavedViews("procurement.requests");
   const status = saved.state.params?.status as DocStatus | undefined;
   const query = { project_id: current?.id, status };
+  const view = useServerView(saved.state);
   const list = useCursorList(["procurement", "requests", query], (cursor) =>
-    call(api.GET("/api/v1/procurement/requests", { params: { query: { ...query, cursor, limit: 100 } } })),
+    call(api.GET("/api/v1/procurement/requests", { params: { query: { ...query, ...view, cursor, limit: 100 } } })),
+    { view },
   );
 
   const columns = useMemo(() => {
@@ -82,6 +84,8 @@ export function RequestList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

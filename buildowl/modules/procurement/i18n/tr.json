@@ -1,5 +1,7 @@
 {
   "procurement.tool.open_orders": "Projede teslim bekleyen onaylı siparişler: sayı, gecikenler, KDV dahil toplam ve sipariş listesi.",
   "procurement.menu": "Satın alma",
-  "procurement.menu.orders": "Siparişler"
+  "procurement.menu.orders": "Siparişler",
+  "order.delivered_all": "Tamamı teslim alındı",
+  "order.delivery_open": "Teslim bekliyor"
 }

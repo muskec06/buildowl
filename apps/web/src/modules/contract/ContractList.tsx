@@ -7,7 +7,7 @@ import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
 import { exportUrl } from "@/app/list/exportUrl";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useCursorList, useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews, useServerView } from "@/app/list/views";
 import { Plus } from "lucide-react";
 
 import { Button, DataTable, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
@@ -59,12 +59,14 @@ export function ContractList() {
   };
 
   const query = { ...params, project_id: current?.id };
+  const view = useServerView(saved.state);
   const list = useCursorList(["contract", "contracts", query], (cursor) =>
     call(
       api.GET("/api/v1/contract/contracts", {
-        params: { query: { ...query, status: params.status as Status | undefined, cursor, limit: PAGE } },
+        params: { query: { ...query, ...view, status: params.status as Status | undefined, cursor, limit: PAGE } },
       }),
     ),
+    { view },
   );
 
   const masked = list.rows.length > 0 && list.rows.every((r) => r.amount === null);
@@ -137,6 +139,8 @@ export function ContractList() {
         loading={list.loading}
         error={list.error ? t("list.error") : undefined}
         onRetry={list.retry}
+        remote
+        refreshing={list.refreshing}
         hasMore={list.hasMore}
         loadingMore={list.loadingMore}
         onLoadMore={list.onLoadMore}

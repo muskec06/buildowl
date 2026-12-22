@@ -19,8 +19,8 @@ from buildowl.core.api.common import (
     MAX_PAGE,
     IdempotencyDep,
     Page,
-    decode_cursor,
-    encode_cursor,
+    list_out,
+    page_start,
     require_aware,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
@@ -173,14 +173,10 @@ async def list_expenses(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
 ) -> Page[ExpenseOut]:
     require_aware(filters.updated_after)
-    after = decode_cursor(cursor) if cursor else None
+    after = page_start(cursor, filters)
     rows = await service.list_expenses(session, ctx, filters, after=after, limit=limit + 1)
     items = [_expense_out(e, d, at) for e, d, at in rows[:limit]]
-    more = len(rows) > limit
-    return Page(
-        items=items,
-        next_cursor=encode_cursor(items[-1].changed_at, items[-1].id) if more else None,
-    )
+    return list_out(items, filters, after, more=len(rows) > limit)
 
 
 @router.post("/expenses", status_code=status.HTTP_201_CREATED)

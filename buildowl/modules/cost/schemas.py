@@ -11,6 +11,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 
 from buildowl.calc.cost import budget_amount
 from buildowl.core.api.documents import DocumentOut
+from buildowl.core.listing import ListView
 
 
 def _no_float(value: object) -> object:
@@ -146,7 +147,7 @@ class ExpenseDetailOut(BaseModel):
     document: DocumentOut
 
 
-class ExpenseFilter(BaseModel):
+class ExpenseFilter(ListView):
     project_id: uuid.UUID | None = None
     status: Status | None = None
     cost_code_id: uuid.UUID | None = None

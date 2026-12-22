@@ -34,8 +34,10 @@ from buildowl.core import documents
 from buildowl.core.audit import delete_rows
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event, bus
+from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import CostCode, Document, Party, Project, WorkItem
 from buildowl.core.modules import enabled_modules
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.modules.procurement import events
 from buildowl.modules.procurement.models import (
     Delivery,
@@ -242,7 +244,7 @@ def _readable_projects(ctx: ServiceContext) -> list[uuid.UUID] | None:
 
 async def list_requests(
     session: AsyncSession, ctx: ServiceContext, filters: RequestFilter, *,
-    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+    after: Start | None = None, limit: int = 50,
 ) -> list[tuple[Request, Document, datetime, int]]:  # fmt: skip
     """Requests with document, change time and line count; newest change first."""
     changed = func.greatest(Request.updated_at, Document.updated_at).label("changed_at")
@@ -271,11 +273,18 @@ async def list_requests(
         query = query.where(Request.request_date <= filters.date_to)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where(
-            (changed < after[0]) | ((changed == after[0]) & (Request.id < after[1]))
-        )
-    query = query.order_by(changed.desc(), Request.id.desc()).limit(limit)
+    columns = {
+        "request_date": ListColumn(Request.request_date, "date"),
+        "number_series": ListColumn(Document.number),
+        "description": ListColumn(Request.description),
+        "line_count": ListColumn(count, "count"),
+        "needed_by": ListColumn(Request.needed_by, "date"),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Request.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return [(r, d, at, int(n)) for r, d, at, n in (await session.execute(query)).all()]
 
 
@@ -717,7 +726,7 @@ async def get_order(session: AsyncSession, ctx: ServiceContext, order_id: uuid.U
 
 async def list_orders(
     session: AsyncSession, ctx: ServiceContext, filters: OrderFilter, *,
-    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+    after: Start | None = None, limit: int = 50,
 ) -> list[OrderState]:  # fmt: skip
     """Orders with totals and delivery state; newest change first."""
     changed = func.greatest(Order.updated_at, Document.updated_at)
@@ -741,9 +750,39 @@ async def list_orders(
         query = query.where(Document.status == filters.status)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where((changed < after[0]) | ((changed == after[0]) & (Order.id < after[1])))
-    query = query.order_by(changed.desc(), Order.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Order.party_id)
+    # The figures shown come from calc; here the same rounding only finds and orders the rows.
+    line_net = func.round(OrderLine.quantity * OrderLine.unit_price, 2)
+    gross = (
+        select(func.coalesce(func.sum(line_net + func.round(line_net * OrderLine.vat_rate, 2)), 0))
+        .where(OrderLine.order_id == Order.id)
+        .scalar_subquery()
+    )
+    delivered = (
+        select(func.coalesce(func.sum(DeliveryLine.quantity), 0))
+        .where(DeliveryLine.order_line_id == OrderLine.id)
+        .scalar_subquery()
+    )
+    waiting = (
+        select(OrderLine.id)
+        .where((OrderLine.order_id == Order.id) & (OrderLine.quantity > delivered))
+        .exists()
+    )
+    columns = {
+        "order_date": ListColumn(Order.order_date, "date"),
+        "number_series": ListColumn(Document.number),
+        "party": ListColumn(Party.name),
+        "gross": ListColumn(gross, "money"),
+        "delivery_due": ListColumn(Order.delivery_due, "date"),
+        "fully_delivered": ListColumn(
+            waiting, labels={False: "order.delivered_all", True: "order.delivery_open"}
+        ),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Order.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return await _states(session, (await session.execute(query)).all())
 
 

@@ -6721,6 +6721,11 @@ export interface operations {
     list_claims_api_v1_contract_claims_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 contract_id?: string | null;
                 project_id?: string | null;
                 period_from?: string | null;
@@ -6922,6 +6927,11 @@ export interface operations {
     list_contracts_api_v1_contract_contracts_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 party_id?: string | null;
                 unit_id?: string | null;
@@ -7332,6 +7342,11 @@ export interface operations {
     export_claims_api_v1_contract_export_claims_xlsx_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 contract_id?: string | null;
                 project_id?: string | null;
                 period_from?: string | null;
@@ -7340,10 +7355,6 @@ export interface operations {
                 updated_after?: string | null;
                 /** @description visible column ids, in order */
                 columns?: string[] | null;
-                /** @description "<column>" or "<column>:desc", first wins */
-                sort?: string[] | null;
-                q?: string | null;
-                lang?: "tr" | "en";
             };
             header?: never;
             path?: never;
@@ -7374,6 +7385,11 @@ export interface operations {
     export_contracts_api_v1_contract_export_contracts_xlsx_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 party_id?: string | null;
                 unit_id?: string | null;
@@ -7381,10 +7397,6 @@ export interface operations {
                 updated_after?: string | null;
                 /** @description visible column ids, in order */
                 columns?: string[] | null;
-                /** @description "<column>" or "<column>:desc", first wins */
-                sort?: string[] | null;
-                q?: string | null;
-                lang?: "tr" | "en";
             };
             header?: never;
             path?: never;
@@ -7866,6 +7878,11 @@ export interface operations {
     list_expenses_api_v1_cost_expenses_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 status?: ("draft" | "pending" | "approved" | "cancelled") | null;
                 cost_code_id?: string | null;
@@ -8556,6 +8573,11 @@ export interface operations {
     list_cheques_api_v1_finance_cheques_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 party_id?: string | null;
                 direction?: components["schemas"]["ChequeDirection"] | null;
@@ -8695,6 +8717,11 @@ export interface operations {
     list_payments_api_v1_finance_payments_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 party_id?: string | null;
                 contract_id?: string | null;
@@ -9398,6 +9425,11 @@ export interface operations {
     list_orders_api_v1_procurement_orders_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 party_id?: string | null;
                 request_id?: string | null;
@@ -9724,6 +9756,11 @@ export interface operations {
     list_requests_api_v1_procurement_requests_get: {
         parameters: {
             query?: {
+                /** @description every word in some column */
+                q?: string | null;
+                /** @description "<column>" or "<column>:desc", first wins */
+                sort?: string[] | null;
+                lang?: "tr" | "en";
                 project_id?: string | null;
                 status?: ("draft" | "pending" | "approved" | "cancelled") | null;
                 date_from?: string | null;

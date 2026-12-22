@@ -25,7 +25,7 @@ export function ReportList() {
   const list = useCursorList(
     ["site", "reports", "pages", current?.id, status],
     (cursor) => call(api.GET("/api/v1/site/reports", { params: { query: { project_id: current!.id, status, cursor: Number(cursor ?? 0), limit: 100 } } })),
-    Boolean(current),
+    { enabled: Boolean(current) },
   );
 
   const columns = useMemo(() => {

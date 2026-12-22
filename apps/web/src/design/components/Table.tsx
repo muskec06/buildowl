@@ -1,12 +1,44 @@
-import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
+import { useLayoutEffect, useRef, type HTMLAttributes, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 
 import { cn } from "../cn";
 
-/** Table shell (`relative`: hidden absolute parts of inputs scroll with it, not with the page); row height follows density (`--bo-row-h`). DataTable (Faz 3/03) builds on it. */
-export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
+/** Gives each cell the text of its column header: below md the header row is gone and the cell shows it. */
+function labelCells(table: HTMLTableElement) {
+  const heads = [...(table.tHead?.rows[0]?.cells ?? [])].map((th) => (th.querySelector(".sr-only") ? "" : (th.textContent ?? "").trim()));
+  for (const body of table.tBodies)
+    for (const row of body.rows) {
+      let column = 0;
+      let titled = false;
+      for (const cell of row.cells) {
+        const label = heads[column] ?? "";
+        const part: "index" | "title" | "value" = label === "#" && cell.colSpan === 1 ? "index" : titled ? "value" : "title";
+        titled ||= part === "title";
+        column += cell.colSpan;
+        if (cell.dataset.label !== label) cell.dataset.label = label;
+        if (cell.dataset.part !== part) cell.dataset.part = part;
+      }
+    }
+}
+
+/**
+ * Table shell (`relative`: hidden absolute parts of inputs scroll with it, not with the page); row
+ * height follows density (`--bo-row-h`). DataTable (Faz 3/03) builds on it. Below md every row is a
+ * block of labelled values (`.bo-stack` in index.css); `stack={false}` keeps a small grid as it is.
+ */
+export function Table({ className, stack = true, ...rest }: HTMLAttributes<HTMLTableElement> & { stack?: boolean }) {
+  const table = useRef<HTMLTableElement>(null);
+  // Every render: rows and headers come as children.
+  useLayoutEffect(() => {
+    if (stack && table.current) labelCells(table.current);
+  });
   return (
     <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className={cn("w-full border-collapse text-[length:var(--bo-text-size)]", className)} {...rest} />
+      <table
+        ref={table}
+        role="table"
+        className={cn("w-full border-collapse text-[length:var(--bo-text-size)]", stack && "bo-stack", className)}
+        {...rest}
+      />
     </div>
   );
 }
@@ -28,6 +60,7 @@ export function Th({ className, numeric, ...rest }: ThHTMLAttributes<HTMLTableCe
 export function Td({ className, numeric, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
   return (
     <td
+      role="cell"
       className={cn(
         "h-[var(--bo-row-h)] border-b border-border px-3 text-fg",
         // Cells with a field in them: air between the rows, and room to read the value.
@@ -43,5 +76,5 @@ export function Td({ className, numeric, ...rest }: TdHTMLAttributes<HTMLTableCe
 }
 
 export function Tr({ className, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("hover:bg-muted/60 last:[&>td]:border-b-0", className)} {...rest} />;
+  return <tr role="row" className={cn("hover:bg-muted/60 last:[&>td]:border-b-0", className)} {...rest} />;
 }

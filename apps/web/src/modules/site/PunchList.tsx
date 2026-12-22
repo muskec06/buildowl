@@ -35,7 +35,7 @@ export function PunchList() {
   const list = useCursorList(
     ["site", "punch", "pages", query],
     (cursor) => call(api.GET("/api/v1/site/punch", { params: { query: { ...query, cursor: Number(cursor ?? 0), limit: 100 } } })),
-    Boolean(current),
+    { enabled: Boolean(current) },
   );
   const setParam = (name: string, value: string | undefined) => {
     const next = { ...params };

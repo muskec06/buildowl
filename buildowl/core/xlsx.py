@@ -6,7 +6,7 @@ formulas. Sorting compares Decimals exactly, empty values last.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -16,8 +16,6 @@ from typing import Literal
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-
-from buildowl.core.text import normalize_key
 
 Kind = Literal["text", "money", "date", "rate", "count"]
 Value = str | Decimal | date | int | None
@@ -43,46 +41,6 @@ class Column:
 
 class ExportTooLarge(ValueError):
     """More rows than MAX_ROWS: the user narrows the filter first."""
-
-
-def _text(value: Value) -> str:
-    return "" if value is None else str(value)
-
-
-def matches(row: Row, columns: Sequence[Column], text: str) -> bool:
-    """The web list's text filter: every word appears in some visible column (case-folded)."""
-    words = normalize_key(text).split()
-    cells = [normalize_key(_text(row.get(c.key))) for c in columns]
-    return all(any(w in cell for cell in cells) for w in words)
-
-
-def _sort_key(value: Value, desc: bool) -> tuple[int, Value]:
-    # (empty last regardless of direction, comparable value)
-    return (0 if desc else 1, None) if value is None else (1 if desc else 0, value)
-
-
-def apply_view(
-    rows: Iterable[Row],
-    columns: Sequence[Column],
-    text: str | None = None,
-    sort: Sequence[tuple[str, bool]] = (),
-) -> list[Row]:
-    """Filter by `text`, then sort by (column key, descending) pairs, first pair first."""
-    out = [r for r in rows if not text or matches(r, columns, text)]
-    kinds = {c.key: c.kind for c in columns}
-    for key, desc in reversed(sort):
-        if key not in kinds:
-            continue
-        text_sort = kinds[key] == "text"
-
-        def sort_key(
-            r: Row, key: str = key, desc: bool = desc, text_sort: bool = text_sort
-        ) -> tuple[int, Value]:
-            v = r.get(key)
-            return _sort_key(normalize_key(v) if text_sort and isinstance(v, str) else v, desc)
-
-        out.sort(key=sort_key, reverse=desc)
-    return out
 
 
 def write_table(title: str, columns: Sequence[Column], rows: Sequence[Row]) -> bytes:

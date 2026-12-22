@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from buildowl.calc import Payment as PaymentFact
 from buildowl.calc import (
     PaymentKind,
+    PaymentMethod,
     PaymentTarget,
     allocated_total,
     allocation_exceeds_debt,
@@ -29,7 +30,9 @@ from buildowl.core import documents
 from buildowl.core.audit import delete_rows
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.events import Event
+from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import Document, Party, Project
+from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.providers import gather
 from buildowl.modules.finance.models import Allocation, Payment
 from buildowl.modules.finance.schemas import (
@@ -233,7 +236,7 @@ def _readable_projects(ctx: ServiceContext) -> list[uuid.UUID] | None:
 
 async def list_payments(
     session: AsyncSession, ctx: ServiceContext, filters: PaymentFilter, *,
-    after: tuple[datetime, uuid.UUID] | None = None, limit: int = 50,
+    after: Start | None = None, limit: int = 50,
 ) -> list[tuple[Payment, Document, datetime, Decimal]]:  # fmt: skip
     """Payments with document, change time and allocated total; newest change first."""
     changed = func.greatest(Payment.updated_at, Document.updated_at).label("changed_at")
@@ -273,11 +276,23 @@ async def list_payments(
         query = query.where(Payment.payment_date <= filters.date_to)
     if filters.updated_after is not None:
         query = query.where(changed > filters.updated_after)
-    if after is not None:
-        query = query.where(
-            (changed < after[0]) | ((changed == after[0]) & (Payment.id < after[1]))
-        )
-    query = query.order_by(changed.desc(), Payment.id.desc()).limit(limit)
+    query = query.outerjoin(Party, Party.id == Payment.party_id)
+    columns = {
+        "payment_date": ListColumn(Payment.payment_date, "date"),
+        "party": ListColumn(Party.name),
+        "method": ListColumn(
+            Payment.method, labels={m.value: f"payment.method.{m}" for m in PaymentMethod}
+        ),
+        "reference": ListColumn(Payment.reference),
+        "number_series": ListColumn(Document.number),
+        "amount": ListColumn(Payment.amount, "money"),
+        "unallocated": ListColumn(Payment.amount - allocated, "money"),
+        "status": status_column(Document.status),
+    }
+    query = list_page(
+        query, filters, columns, changed=changed, key=Payment.id, after=after, limit=limit,
+        amounts=ctx.can(AMOUNTS_READ, filters.project_id),
+    )  # fmt: skip
     return [(p, d, at, Decimal(a)) for p, d, at, a in (await session.execute(query)).all()]
 
 

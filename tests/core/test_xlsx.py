@@ -10,7 +10,7 @@ import pytest
 from buildowl.core import xlsx
 from buildowl.core.i18n import translate
 from buildowl.core.modules import load_modules
-from buildowl.core.xlsx import Column, apply_view, select_columns, write_table
+from buildowl.core.xlsx import Column, select_columns, write_table
 
 COLS = [Column("name", "Ad"), Column("amount", "Tutar", "money"), Column("day", "Gün", "date")]
 ROWS: list[xlsx.Row] = [
@@ -21,29 +21,8 @@ ROWS: list[xlsx.Row] = [
 ]
 
 
-def test_text_filter_folds_turkish_case() -> None:
-    assert [r["name"] for r in apply_view(ROWS, COLS, "izmir şan")] == ["İzmir Şantiye"]
-    assert [r["name"] for r in apply_view(ROWS, COLS, "İSTANBUL")] == ["istanbul"]
-    assert apply_view(ROWS, COLS, "yok") == []
-
-
-def test_sort_exact_decimals_empty_last_both_ways() -> None:
-    up = apply_view(ROWS, COLS, sort=[("amount", False)])
-    assert [r["amount"] for r in up] == [Decimal("9.99"), Decimal("10.10"), Decimal("100.00"), None]
-    down = apply_view(ROWS, COLS, sort=[("amount", True)])
-    assert [r["amount"] for r in down] == [
-        Decimal("100.00"),
-        Decimal("10.10"),
-        Decimal("9.99"),
-        None,
-    ]
-    by_name = apply_view(ROWS, COLS, sort=[("name", False)])
-    assert [r["name"] for r in by_name] == ["ankara", "Bursa", "istanbul", "İzmir Şantiye"]
-    assert apply_view(ROWS, COLS, sort=[("unknown", True)]) == list(ROWS)
-
-
 def test_write_table_values_and_formats() -> None:
-    data = write_table("Liste", COLS, apply_view(ROWS, COLS, sort=[("day", False)]))
+    data = write_table("Liste", COLS, ROWS)
     ws = openpyxl.load_workbook(BytesIO(data)).active
     assert ws is not None
     assert [c.value for c in ws[3]] == ["Ad", "Tutar", "Gün"]

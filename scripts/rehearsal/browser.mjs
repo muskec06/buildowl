@@ -32,6 +32,9 @@ try {
   check(cookies.length > 0 && cookies.every((c) => c.secure && c.httpOnly), "session cookies are Secure and HttpOnly");
 
   // photos the module tests uploaded: the original and the thumbnail come from the store
+  // The database image of the server knows the Turkish order the lists ask for.
+  const listed = await page.request.get(`${base}/api/v1/contract/contracts?q=örnek&sort=party&sort=status:desc`);
+  check(listed.ok(), `list searched and sorted in Turkish: ${listed.status()}`);
   const { projects } = await (await page.request.get(`${base}/api/v1/shell`)).json();
   const photos = [];
   for (const project of projects) {

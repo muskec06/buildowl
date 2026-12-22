@@ -84,6 +84,10 @@ export interface DataTableProps<T> {
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
+  /** The server filters and sorts: rows are shown as they come, in the order given. */
+  remote?: boolean;
+  /** `remote`: rows of the current filter and sort are on their way. */
+  refreshing?: boolean;
   /** Cursor pagination: more pages exist on the server. */
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -121,8 +125,9 @@ const DRAW_STEP = 100;
 
 /**
  * List pattern: quick filter, sort, column chooser, density, keyboard navigation and cursor
- * infinite scroll. Sorting and filtering run on loaded rows; while either is active every
- * remaining page is loaded so the result is exact (D-089).
+ * infinite scroll. Long lists are `remote`: the server filters and sorts (D-153). Otherwise both
+ * run on the loaded rows, and while either is active every remaining page is loaded so the
+ * result is exact (D-089).
  */
 export function DataTable<T>({
   label,
@@ -134,6 +139,8 @@ export function DataTable<T>({
   loading,
   error,
   onRetry,
+  remote = false,
+  refreshing,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -164,6 +171,8 @@ export function DataTable<T>({
     onSortingChange: (u) => onStateChange({ ...state, sorting: typeof u === "function" ? u(state.sorting) : u }),
     onGlobalFilterChange: (u: string) => onStateChange({ ...state, filter: u }),
     globalFilterFn: textFilter(locale) as FilterFn<T>,
+    manualSorting: remote,
+    manualFiltering: remote,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -174,7 +183,7 @@ export function DataTable<T>({
   const undrawn = rows.length > drawn;
 
   // Exact sort/filter: pull the remaining pages while either is active.
-  const narrowing = state.sorting.length > 0 || state.filter.trim() !== "";
+  const narrowing = !remote && (state.sorting.length > 0 || state.filter.trim() !== "");
   useEffect(() => {
     if (narrowing && hasMore && !loadingMore) onLoadMore?.();
   }, [narrowing, hasMore, loadingMore, onLoadMore]);
@@ -382,7 +391,7 @@ export function DataTable<T>({
         </div>
       ) : phone ? (
         (loading || rows.length > 0) && (
-          <ul aria-label={label} aria-busy={loading || loadingMore || undefined} className="divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul aria-label={label} aria-busy={loading || loadingMore || refreshing || undefined} className={cn("divide-y divide-border rounded-lg border border-border bg-surface", refreshing && "opacity-60")}>
             {loading
               ? Array.from({ length: 5 }, (_, i) => (
                   <li key={i} className="space-y-2 px-4 py-3">
@@ -394,7 +403,7 @@ export function DataTable<T>({
           </ul>
         )
       ) : (
-        <Table aria-label={label} aria-busy={loading || loadingMore || undefined} aria-rowcount={hasMore ? -1 : rows.length}>
+        <Table stack={false} aria-label={label} aria-busy={loading || loadingMore || refreshing || undefined} aria-rowcount={hasMore ? -1 : rows.length} className={cn(refreshing && "opacity-60")}>
           <thead>
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
@@ -475,7 +484,7 @@ export function DataTable<T>({
         </Table>
       )}
 
-      {!loading && !error && rows.length === 0 && !hasMore && (
+      {!loading && !refreshing && !error && rows.length === 0 && !hasMore && (
         <EmptyState title={state.filter ? t("list.no_match") : (empty?.title ?? t("list.empty"))} body={state.filter ? undefined : empty?.body} action={state.filter ? undefined : empty?.action} />
       )}
       {(hasMore || undrawn) && !error && (

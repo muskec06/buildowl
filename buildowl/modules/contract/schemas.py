@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from buildowl.calc import DurationStatus, WarningCode
+from buildowl.core.listing import ListView
 from buildowl.core.permissions import AMOUNT
 
 
@@ -82,7 +83,7 @@ class ContractUpdate(_Input):
         return self
 
 
-class ContractFilter(BaseModel):
+class ContractFilter(ListView):
     project_id: uuid.UUID | None = None
     party_id: uuid.UUID | None = None
     unit_id: uuid.UUID | None = None
@@ -190,7 +191,7 @@ class ClaimUpdate(_Input):
         return self
 
 
-class ClaimFilter(BaseModel):
+class ClaimFilter(ListView):
     contract_id: uuid.UUID | None = None
     project_id: uuid.UUID | None = None
     period_from: date | None = None
