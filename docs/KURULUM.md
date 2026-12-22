@@ -62,6 +62,12 @@ services: { api: *ca, backup: *ca, ops: *ca }
 TASIMA.md'yi gerçek bileşenlerle baştan sona dener: https kurulum, tek oturum açma, e-posta,
 dosya deposu, uçtan uca testler, yükseltme, bozuk sürümden geri dönüş, taşıma.
 
+## Eşzamanlı kullanıcı
+API süreç sayısı `deploy/.env` içinde `BUILDOWL_API_WORKERS` (varsayılan 2). Her süreç bir işlemci
+çekirdeği ve en çok 15 veritabanı bağlantısı kullanır; çekirdek sayısını ve 4'ü geçmeyin.
+Ölçüm: `scripts/load.py` 4 çekirdekli deneme makinesinde, 13 bin hakediş ve 200 bin fotoğraf
+kaydıyla ekran süresinin ortancası: 50 kişi 2 süreçle 0,1 sn; 100 kişi 2 süreçle 0,7 sn, 4 süreçle 0,1 sn.
+
 ## İzleme ve uyarılar
 - `ops` servisi saatte bir `buildowl ops-check --alert` çalıştırır: veritabanı, dosya deposu,
   bekleyen göç, son yedeğin yaşı, disk boşluğu ve son 24 saatin sunucu hataları (5xx) (D-129).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 import uuid
 from collections.abc import Sequence
@@ -139,6 +140,10 @@ def _import_xlsx(args: argparse.Namespace) -> int:
 def _api(args: argparse.Namespace) -> int:
     import uvicorn
 
+    from buildowl.core.config import secret_key
+
+    # Every worker must accept the others' sessions: share the local random key too.
+    os.environ["BUILDOWL_SECRET_KEY"] = secret_key()
     # Behind a proxy set FORWARDED_ALLOW_IPS (uvicorn reads it) to trust X-Forwarded-* headers.
     uvicorn.run(
         "buildowl.app:create_app",
@@ -472,7 +477,12 @@ def build_parser() -> argparse.ArgumentParser:
     api = sub.add_parser("api", help="run the FastAPI server")
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8000)
-    api.add_argument("--workers", type=int, default=1)
+    api.add_argument(
+        "--workers",
+        type=int,
+        default=int(os.environ.get("BUILDOWL_API_WORKERS") or 1),
+        help="processes; each uses one CPU core and up to 15 database connections",
+    )
     api.set_defaults(handler=_api)
 
     cu = sub.add_parser("create-user", help="create a user (password from prompt or env)")

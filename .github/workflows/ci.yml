@@ -62,6 +62,8 @@ jobs:
       # Large fictional organization: an endpoint whose queries grow with the records fails. The
       # time limit is loose on purpose, runners differ.
       - run: uv run python scripts/volume.py --max-queries 30 --max-ms 10000
+      # Fifty people at once over HTTP on two processes: no request may fail.
+      - run: uv run python scripts/load.py --users 50 --workers 2
 
   web:
     runs-on: ubuntu-latest

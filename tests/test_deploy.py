@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -46,3 +47,21 @@ def test_health_reports_image_version(monkeypatch: pytest.MonkeyPatch) -> None:
     assert config.version() == "1.2.3"
     monkeypatch.delenv("BUILDOWL_VERSION")
     assert config.version() == __version__
+
+
+def test_api_workers_share_one_session_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a configured key each process made its own and refused the others' sessions."""
+    import uvicorn
+
+    from buildowl.cli import main
+
+    seen: dict[str, object] = {}
+
+    def run(*_args: object, **kwargs: object) -> None:
+        seen.update(kwargs, key=os.environ["BUILDOWL_SECRET_KEY"])
+
+    monkeypatch.setattr(uvicorn, "run", run)
+    monkeypatch.setenv("BUILDOWL_SECRET_KEY", "")
+    monkeypatch.setenv("BUILDOWL_API_WORKERS", "3")
+    assert main(["api"]) == 0
+    assert seen["workers"] == 3 and len(str(seen["key"])) >= 32
