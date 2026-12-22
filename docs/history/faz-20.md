@@ -1,6 +1,6 @@
 # Faz 20 — devir notu arşivi
 
-### 02-excel-aktarimlari — tamam (HASH)
+### 02-excel-aktarimlari — tamam (9c47201)
 - Ne var: `core/list_export.py` (`Spec`, `list_xlsx`, `arrange`), modüllerde `list_export.py`: ödeme, çek, talep, sipariş, bütçe, gider, firma, günlük rapor, eksik iş, kullanıcı listeleri Excel'e çıkar; `cost/xlsx_import.py` (`read_budget`), `cost/BudgetImport.tsx` (önizleme, alınamayan satırlar)
 - Sonraki adımın kullanacağı: yeni liste için docs/MODULE_GUIDE.md 4d
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/cost.e2e.mjs
