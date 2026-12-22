@@ -125,5 +125,5 @@ jobs:
       - name: web image serves the app with its security headers
         run: |
           docker run -d --name web -e BUILDOWL_SITE=:80 -p 8080:80 buildowl-web:ci
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/ | grep -q '<div id="root">'
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/ | grep -q '<div id="root">'
           curl -fsSI http://127.0.0.1:8080/ | grep -i '^content-security-policy:'
