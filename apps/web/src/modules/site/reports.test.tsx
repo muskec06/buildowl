@@ -47,7 +47,7 @@ function serve({ create = 201, previous = DETAIL as unknown } = {}) {
       const text = request.method === "GET" ? "" : await request.text();
       calls.push({ method: request.method, path: url.pathname, query: url.search, body: text ? JSON.parse(text) : undefined, key: request.headers.get("Idempotency-Key") });
       if (url.pathname === "/api/v1/parties") return json([{ id: "f1", name: "Örnek Taşeron Kalıp" }]);
-      if (url.pathname === "/api/v1/site/reports" && request.method === "GET") return json([REPORT]);
+      if (url.pathname === "/api/v1/site/reports" && request.method === "GET") return json({ items: [REPORT], next_cursor: null });
       if (url.pathname === "/api/v1/site/reports" && request.method === "POST")
         return create === 201 ? json(DETAIL, 201) : json({ detail: { code: "report_exists" } }, create);
       if (url.pathname === "/api/v1/site/reports/previous") return json(previous);

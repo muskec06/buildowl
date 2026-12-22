@@ -24,7 +24,7 @@ from buildowl.core.parties import PartyCreate, PartyUpdate
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
 
-MAX_ROWS = 2000
+MAX_ROWS = 20000  # whole lists: a cut would hide records without a word
 
 
 class PartyOut(BaseModel):

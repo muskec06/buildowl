@@ -22,12 +22,18 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from buildowl.calc import ClaimRates, ContractSummary, SummaryTotals, total_summaries
+from buildowl.calc import (
+    ClaimRates,
+    ContractSummary,
+    SummaryTotals,
+    advance_rate,
+    total_summaries,
+)
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import CostCode, Party, Project
 from buildowl.core.parameters import get_decimal_parameters
 from buildowl.core.permissions import AMOUNTS_READ
-from buildowl.modules.contract import service, summary
+from buildowl.modules.contract import summary
 from buildowl.modules.contract.models import Claim, Contract
 from buildowl.modules.contract.xlsx_import import (
     CLAIMS,
@@ -274,8 +280,8 @@ async def build_report(
     for contract, claims, s in rows:
         unit = units.get(contract.unit_id, "") if contract.unit_id else ""
         party = parties.get(contract.party_id, "")
-        rates = await service.claim_rates(session, contract)
-        contract_rows.append(_ContractRow(contract, unit, party, s, rates.advance))
+        rate = advance_rate(contract.advance, contract.amount)
+        contract_rows.append(_ContractRow(contract, unit, party, s, rate))
         claim_rows += [_ClaimRow(c, contract, unit, party) for c in claims]
         by_unit[unit].append(s)
     claim_rows.sort(key=lambda r: (r.contract.number, r.claim.period_end, r.claim.claim_no or ""))

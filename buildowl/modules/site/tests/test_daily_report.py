@@ -90,13 +90,13 @@ async def test_daily_report_flow(
     approved = await api.post(f"/api/v1/documents/{doc['id']}/approve", json={})
     assert approved.json()["status"] == "approved", approved.text
 
-    listed = (await api.get(URL, params={"project_id": project})).json()
+    listed = (await api.get(URL, params={"project_id": project})).json()["items"]
     assert [(r["report_date"], r["status"], r["headcount"]) for r in listed] == [
         ("2026-12-10", "approved", 10)
     ]
     assert (
         await api.get(URL, params={"project_id": project, "date_from": "2026-12-11"})
-    ).json() == []
+    ).json() == {"items": [], "next_cursor": None}
 
     params = {"project_id": project, "before": "2026-12-11"}
     previous = (await api.get(f"{URL}/previous", params=params)).json()

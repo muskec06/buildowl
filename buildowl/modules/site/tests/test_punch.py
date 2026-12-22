@@ -95,7 +95,7 @@ async def test_punch_flow(api: AsyncClient, actors: dict[str, Any], session: Asy
     invalid = await api.post(f"{URL}/{pid}/transition", json={"to": "resolved"})
     assert invalid.json()["detail"]["code"] == "punch_transition"
 
-    listed = (await api.get(URL, params={"project_id": project})).json()
+    listed = (await api.get(URL, params={"project_id": project})).json()["items"]
     assert [i["code"] for i in listed] == ["EI-0002", "EI-0001"]  # open before closed
     for params, codes in (
         ({"status": "closed"}, ["EI-0001"]),
@@ -103,8 +103,14 @@ async def test_punch_flow(api: AsyncClient, actors: dict[str, Any], session: Asy
         ({"location_id": str(place.id)}, ["EI-0001"]),
         ({"overdue": "true"}, []),
     ):
-        got = (await api.get(URL, params={"project_id": project, **params})).json()
+        got = (await api.get(URL, params={"project_id": project, **params})).json()["items"]
         assert [i["code"] for i in got] == codes, params
+
+    first = (await api.get(URL, params={"project_id": project, "limit": 1})).json()
+    assert [i["code"] for i in first["items"]] == ["EI-0002"]
+    page = {"project_id": project, "limit": 1, "cursor": first["next_cursor"]}
+    rest = (await api.get(URL, params=page)).json()
+    assert [i["code"] for i in rest["items"]] == ["EI-0001"] and rest["next_cursor"] is None
 
 
 async def test_punch_rules(api: AsyncClient, actors: dict[str, Any], session: AsyncSession) -> None:

@@ -55,7 +55,7 @@ READ, WRITE = "supplier.read", "supplier.write"
 ORDER_DELIVERIES = "supplier.order_deliveries"  # provider: approved orders of a firm
 DOCUMENT_FILES = "supplier.document"  # attachable kind (manifest)
 EXPIRING_DAYS = 30  # a document running out within this many days is "expiring"
-MAX_ROWS = 2000
+MAX_ROWS = 20000  # whole list, like core's parties
 
 
 def validity(valid_until: date | None, today: date) -> Validity:

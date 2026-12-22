@@ -33,7 +33,6 @@ READ = "site.read"
 WRITE = "site.punch.write"
 CLOSE = "site.punch.close"
 PREFIX = "EI"
-MAX_ITEMS = 500
 
 # (from, to) -> permission
 TRANSITIONS: dict[tuple[str, str], str] = {
@@ -251,8 +250,9 @@ async def _rows(
 
 
 async def list_items(
-    session: AsyncSession, ctx: ServiceContext, filters: PunchFilter
-) -> list[PunchRow]:
+    session: AsyncSession, ctx: ServiceContext, filters: PunchFilter,
+    *, offset: int = 0, limit: int = 50,
+) -> list[PunchRow]:  # fmt: skip
     """A project's items: open first, then resolved, closed; earliest due date first."""
     require(ctx, READ, filters.project_id)
     query = select(PunchItem).where(
@@ -270,7 +270,7 @@ async def list_items(
         query = query.where(PunchItem.status != "closed", PunchItem.due_date < today)
     rank = case({"open": 0, "resolved": 1}, value=PunchItem.status, else_=2)
     query = query.order_by(rank, PunchItem.due_date.asc().nulls_last(), PunchItem.seq.desc())
-    items = list(await session.scalars(query.limit(MAX_ITEMS)))
+    items = list(await session.scalars(query.offset(offset).limit(limit)))
     return await _rows(session, ctx, items)
 
 

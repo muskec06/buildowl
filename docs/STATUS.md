@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar, Faz 13 (sağlamlaştırma) ve Faz 14 (sunucusuz prova) tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Sıradaki adım:** yok — PROJECT.md bölüm 12'deki fazlar, Faz 13 (sağlamlaştırma) Faz 14 (sunucusuz prova) ve Faz 15 (büyük veri) tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-22-faz-14-faz-sonu.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22)
+**Son rapor:** docs/reports/2026-12-22-faz-15-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22)
 
 ## Fazlar
 
@@ -28,8 +28,16 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 12 | Mobil paket | 3 | tamam |
 | 13 | Sağlamlaştırma | 2 | tamam |
 | 14 | Sunucusuz prova | 2 | tamam |
+| 15 | Büyük veri | 1 | tamam |
 
 ## Devir notları (son 3)
+
+### 01-veri-hacmi — tamam (HASH)
+- Ne var: scripts/volume.py (kurgusal büyük kuruluş, bütün GET uçlarının süre/sorgu/boyut ölçümü); CI `volume` işi; core/approvals.py `pending_for_user` sabit sayıda sorgu; `/site/reports` ve `/site/punch` sayfalı (`cursor`, `next_cursor`); liste Excel'i ayrı iş parçacığında
+- Sonraki adımın kullanacağı: yeni GET ucu kendiliğinden ölçülür; yeni yol parametresi `ID_SQL`'e eklenir
+- Çalıştır: uv run python scripts/volume.py (yaklaşık 1 dk; `--reuse` hazır veriyle)
+- Karar: D-146
+- Açık/sorun: eşzamanlı kullanıcı yükü ve tarayıcı çizim hızı ölçülmedi; 13 bin satırlık Excel yaklaşık 3 sn sürer
 
 ### 02-android-provasi — tamam (b00d400)
 - Ne var: .github/workflows/mobile-devices.yml (emulator, package), ios.yml (elle); apps/mobile/e2e/android.e2e.mjs; native.mjs `androidRelease`, `buildTools` (kendi imzalama, SHA-256, parola komut satırında değil); config.mjs `ssoHosts` (`BUILDOWL_MOBILE_SSO_HOSTS`); e2e.sh test dosyası argümanı ve `E2E_OIDC_HOST`
@@ -44,13 +52,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: Actions → rehearsal (elle) veya boş bir Docker makinesinde betik
 - Karar: D-144
 - Açık/sorun: Let's Encrypt sertifikası alan adı ister, denenmedi
-
-### 02-kalan-yarislar — tamam (92bb71f)
-- Ne var: core/documents.py `lock_entities`; contract/finance/procurement üst belge kilitleri; calc/closeout.py `retention_balance` (hiç çalışmayan teminat vetosu düzeldi); Caddyfile CSP + vite preview aynı politika; e2e/csp-guard.mjs; `POST /notifications/devices/remove`; CI'da web imajı denemesi; tests/integration/test_races.py (`World.race`); `committed_url` fikstürü
-- Sonraki adımın kullanacağı: başka belgeye bağlı kural yazan her servis önce `lock_document` / `lock_entities` çağırır (sıra: ödeme → hakediş → sözleşme)
-- Çalıştır: uv run pytest -q tests/integration/test_races.py
-- Karar: D-143
-- Açık/sorun: CSP Capacitor kabuğunda ve S3 yönlendirmesinde denenmedi (cihaz ve S3 yok)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

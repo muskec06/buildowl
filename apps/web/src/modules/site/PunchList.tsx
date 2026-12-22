@@ -1,12 +1,11 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { api, call } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
 import { Badge, Button, Checkbox, DataTable, DateText, EmptyState, Select } from "@/design";
@@ -33,11 +32,11 @@ export function PunchList() {
     location_id: params.location_id || undefined,
     overdue: params.overdue === "1" || undefined,
   };
-  const list = useQuery({
-    queryKey: ["site", "punch", "list", query],
-    queryFn: () => call(api.GET("/api/v1/site/punch", { params: { query } })),
-    enabled: Boolean(current),
-  });
+  const list = useCursorList(
+    ["site", "punch", "pages", query],
+    (cursor) => call(api.GET("/api/v1/site/punch", { params: { query: { ...query, cursor: Number(cursor ?? 0), limit: 100 } } })),
+    Boolean(current),
+  );
   const setParam = (name: string, value: string | undefined) => {
     const next = { ...params };
     if (value) next[name] = value;
@@ -81,13 +80,16 @@ export function PunchList() {
       <DataTable
         label={t("punch.list.title")}
         columns={columns}
-        data={list.data ?? []}
+        data={list.rows}
         getRowId={(r) => r.id}
         state={saved.state}
         onStateChange={saved.setState}
-        loading={list.isPending}
+        loading={list.loading}
         error={list.error ? t("list.error") : undefined}
-        onRetry={() => void list.refetch()}
+        onRetry={list.retry}
+        hasMore={list.hasMore}
+        loadingMore={list.loadingMore}
+        onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/site/punch/${r.id}`)}
         empty={{ title: t("punch.list.empty") }}
         toolbar={

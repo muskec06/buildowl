@@ -82,6 +82,15 @@ def _out(ctx: ServiceContext, row: service.PhotoRow) -> PhotoOut:
     )  # fmt: skip
 
 
+MAX_OFFSET = 1_000_000
+
+
+def _offset_page[T](rows: list[T], offset: int, limit: int) -> Page[T]:
+    """A page of a list whose order has no single key; `rows` holds one more than `limit`."""
+    more = len(rows) > limit
+    return Page(items=rows[:limit], next_cursor=str(offset + limit) if more else None)
+
+
 @router.get("/photos")
 async def list_photos(
     session: SessionDep,
@@ -197,9 +206,12 @@ async def _report_detail(
 
 @router.get("/reports")
 async def list_reports(
-    session: SessionDep, ctx: ContextDep, filters: Annotated[DailyReportFilter, Query()]
-) -> list[DailyReportOut]:
-    return [_report_out(r) for r in await service.list_reports(session, ctx, filters)]
+    session: SessionDep, ctx: ContextDep, filters: Annotated[DailyReportFilter, Query()],
+    cursor: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[DailyReportOut]:  # fmt: skip
+    rows = await service.list_reports(session, ctx, filters, offset=cursor, limit=limit + 1)
+    return _offset_page([_report_out(r) for r in rows], cursor, limit)
 
 
 @router.get("/reports/previous")
@@ -307,9 +319,12 @@ async def _punch_detail(
 
 @router.get("/punch")
 async def list_punch(
-    session: SessionDep, ctx: ContextDep, filters: Annotated[PunchFilter, Query()]
-) -> list[PunchOut]:
-    return [_punch_out(ctx, r) for r in await punch.list_items(session, ctx, filters)]
+    session: SessionDep, ctx: ContextDep, filters: Annotated[PunchFilter, Query()],
+    cursor: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
+    limit: int = Query(default=50, ge=1, le=MAX_PAGE),
+) -> Page[PunchOut]:  # fmt: skip
+    rows = await punch.list_items(session, ctx, filters, offset=cursor, limit=limit + 1)
+    return _offset_page([_punch_out(ctx, r) for r in rows], cursor, limit)
 
 
 @router.post("/punch", status_code=status.HTTP_201_CREATED)

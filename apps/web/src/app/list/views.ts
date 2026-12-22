@@ -11,9 +11,10 @@ export interface PageOf<T> {
 }
 
 /** Cursor-paged list for DataTable: `fetchPage(cursor)` returns one server page. */
-export function useCursorList<T>(key: QueryKey, fetchPage: (cursor: string | undefined) => Promise<PageOf<T>>) {
+export function useCursorList<T>(key: QueryKey, fetchPage: (cursor: string | undefined) => Promise<PageOf<T>>, enabled = true) {
   const query = useInfiniteQuery({
     queryKey: key,
+    enabled,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,

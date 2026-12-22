@@ -38,6 +38,31 @@ jobs:
       - run: uv run pytest -q -m "not slow"
       - run: uv run buildowl migrate && uv run buildowl assistant-eval  # oracle, no model (D-138)
 
+  volume:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: buildowl
+          POSTGRES_PASSWORD: buildowl
+          POSTGRES_DB: buildowl
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U buildowl" --health-interval 5s --health-retries 10
+    env:
+      BUILDOWL_DATABASE_URL: postgresql+asyncpg://buildowl:buildowl@localhost:5432/buildowl
+      BUILDOWL_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      # Large fictional organization: an endpoint whose queries grow with the records fails. The
+      # time limit is loose on purpose, runners differ.
+      - run: uv run python scripts/volume.py --max-queries 30 --max-ms 10000
+
   web:
     runs-on: ubuntu-latest
     defaults:

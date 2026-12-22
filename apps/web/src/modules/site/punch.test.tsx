@@ -48,7 +48,7 @@ function serve() {
       if (url.pathname === "/api/v1/parties") return json([{ id: "f1", name: "Örnek Taşeron Boya" }]);
       if (url.pathname === "/api/v1/projects/p1/locations") return json([{ id: "l1", parent_id: null, code: "B3", name: "B blok 3. kat" }]);
       if (url.pathname === "/api/v1/site/photos/f1") return json(PHOTO);
-      if (url.pathname === "/api/v1/site/punch" && request.method === "GET") return json([ITEM]);
+      if (url.pathname === "/api/v1/site/punch" && request.method === "GET") return json({ items: [ITEM], next_cursor: null });
       if (url.pathname === "/api/v1/site/punch" && request.method === "POST") return json(DETAIL, 201);
       if (url.pathname === "/api/v1/site/punch/k1/transition") {
         closed = true;
@@ -128,7 +128,7 @@ describe("punch list", () => {
     vi.stubGlobal("fetch", vi.fn(async (request: Request) => {
       const url = new URL(request.url);
       if (url.pathname === "/api/v1/site/photos") return json({ items: [PHOTO], next_cursor: null });
-      if (url.pathname === "/api/v1/site/punch") return json([ITEM]);
+      if (url.pathname === "/api/v1/site/punch") return json({ items: [ITEM], next_cursor: null });
       return json([]);
     }));
     renderAt("/site/photos");

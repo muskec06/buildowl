@@ -192,9 +192,13 @@ async def current_step(session: AsyncSession, doc: Document) -> ApprovalStep | N
     return next((s for s in await steps(session, doc) if s.status == PENDING), None)
 
 
+def _preparers(doc: Document) -> set[uuid.UUID]:
+    return {u for u in (doc.created_by, doc.submitted_by) if u is not None}
+
+
 async def participants(session: AsyncSession, doc: Document) -> set[uuid.UUID]:
     """Users who prepared or approved the document in its latest round."""
-    users = {u for u in (doc.created_by, doc.submitted_by) if u is not None}
+    users = _preparers(doc)
     users |= {
         s.decided_by for s in await steps(session, doc) if s.decided_by and s.status == APPROVED
     }
@@ -223,15 +227,24 @@ async def _role_ids(
     return found
 
 
+def _check_step(
+    ctx: ServiceContext, step: ApprovalStep, people: set[uuid.UUID], roles: set[uuid.UUID]
+) -> None:
+    """The rule itself: `people` took part in the document, `roles` are the caller's."""
+    if ctx.user_id is None:
+        raise SegregationOfDuties("an approval needs a named user")
+    if ctx.user_id in people:
+        raise SegregationOfDuties("preparer or earlier approver cannot decide this step")
+    if step.role_ids and not set(step.role_ids) & roles:
+        raise NotEligible(f"step {step.sequence} needs another role")
+
+
 async def _eligible(
     session: AsyncSession, ctx: ServiceContext, doc: Document, step: ApprovalStep
 ) -> None:
-    if ctx.user_id is None:
-        raise SegregationOfDuties("an approval needs a named user")
-    if ctx.user_id in await participants(session, doc):
-        raise SegregationOfDuties("preparer or earlier approver cannot decide this step")
-    if step.role_ids and not set(step.role_ids) & await _role_ids(session, ctx, doc.project_id):
-        raise NotEligible(f"step {step.sequence} needs another role")
+    people = await participants(session, doc)
+    roles = await _role_ids(session, ctx, doc.project_id) if step.role_ids else set[uuid.UUID]()
+    _check_step(ctx, step, people, roles)
 
 
 async def can_decide(session: AsyncSession, ctx: ServiceContext, doc: Document) -> bool:
@@ -296,6 +309,22 @@ async def pending_for_user(
     approve_perm = {t.code: t.approve for t in reg.document_types()}
     result: list[tuple[Document, ApprovalStep]] = []
     seen: set[uuid.UUID] = set()
+    pending_ids = {doc.id for doc, _ in rows}
+    approvers: dict[uuid.UUID, set[uuid.UUID]] = {i: set() for i in pending_ids}
+    if pending_ids:
+        for document_id, decided_by in await session.execute(
+            select(ApprovalStep.document_id, ApprovalStep.decided_by)
+            .join(Document, Document.id == ApprovalStep.document_id)
+            .where(
+                ApprovalStep.org_id == ctx.org_id,
+                Document.status == "pending",
+                ApprovalStep.round == Document.approval_round,
+                ApprovalStep.status == APPROVED,
+            )
+        ):
+            if decided_by is not None:
+                approvers.setdefault(document_id, set()).add(decided_by)
+    roles: dict[uuid.UUID | None, set[uuid.UUID]] = {}
     for doc, step in rows:
         if doc.id in seen:  # only the lowest pending step is current
             continue
@@ -303,8 +332,11 @@ async def pending_for_user(
         perm = approve_perm.get(doc.doc_type)
         if perm is None or not ctx.can(perm, doc.project_id):
             continue
+        if doc.project_id not in roles:
+            roles[doc.project_id] = await _role_ids(session, ctx, doc.project_id)
+        people = _preparers(doc) | approvers[doc.id]
         try:
-            await _eligible(session, ctx, doc, step)
+            _check_step(ctx, step, people, roles[doc.project_id])
         except PermissionDenied:
             continue
         result.append((doc, step))

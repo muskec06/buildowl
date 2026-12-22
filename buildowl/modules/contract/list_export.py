@@ -6,6 +6,7 @@ Without `core.amounts.read` money columns are left out (as on screen, D-076).
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Sequence
 from typing import cast
@@ -24,8 +25,8 @@ from buildowl.core.xlsx import (
     Row,
     apply_view,
     select_columns,
+    write_table,
 )
-from buildowl.core.xlsx import write_table as _write
 from buildowl.modules.contract import service, summary
 from buildowl.modules.contract.schemas import ClaimFilter, ContractFilter
 
@@ -63,6 +64,16 @@ def _columns(
     return select_columns(available, wanted, lambda c: amounts or c.kind != "money")
 
 
+async def _write(
+    title: str, cols: Sequence[Column], rows: Sequence[Row], text: str | None,
+    sort: Sequence[tuple[str, bool]],
+) -> bytes:  # fmt: skip
+    """In a thread: a long list takes seconds and must not hold up everybody's requests."""
+    return await asyncio.to_thread(
+        lambda: write_table(title, cols, apply_view(rows, cols, text, sort))
+    )
+
+
 def _amounts(ctx: ServiceContext, project_id: uuid.UUID | None) -> bool:
     return ctx.can(AMOUNTS_READ, project_id)
 
@@ -97,9 +108,7 @@ async def contracts_xlsx(
         for c, d, _ in found
     ]
     cols = _columns(CONTRACT_COLUMNS, columns, amounts, locale)
-    return _write(
-        translate("contract.list.title", locale), cols, apply_view(rows, cols, text, sort)
-    )
+    return await _write(translate("contract.list.title", locale), cols, rows, text, sort)
 
 
 async def claims_xlsx(
@@ -132,4 +141,4 @@ async def claims_xlsx(
         for c, d, _, k in found
     ]
     cols = _columns(CLAIM_COLUMNS, columns, amounts, locale)
-    return _write(translate("claim.list.title", locale), cols, apply_view(rows, cols, text, sort))
+    return await _write(translate("claim.list.title", locale), cols, rows, text, sort)

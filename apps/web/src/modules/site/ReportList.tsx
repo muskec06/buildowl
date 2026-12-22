@@ -1,12 +1,11 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { api, call } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
-import { useSavedViews } from "@/app/list/views";
+import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { Button, DataTable, DateText, EmptyState, Select, StatusBadge } from "@/design";
 import { useI18n } from "@/i18n";
@@ -23,11 +22,11 @@ export function ReportList() {
   const { current, can } = useProject();
   const saved = useSavedViews("site.reports");
   const status = saved.state.params?.status as Status | undefined;
-  const list = useQuery({
-    queryKey: ["site", "reports", current?.id, status],
-    queryFn: () => call(api.GET("/api/v1/site/reports", { params: { query: { project_id: current!.id, status } } })),
-    enabled: Boolean(current),
-  });
+  const list = useCursorList(
+    ["site", "reports", "pages", current?.id, status],
+    (cursor) => call(api.GET("/api/v1/site/reports", { params: { query: { project_id: current!.id, status, cursor: Number(cursor ?? 0), limit: 100 } } })),
+    Boolean(current),
+  );
 
   const columns = useMemo(() => {
     const c = createColumnHelper<Report>();
@@ -55,13 +54,16 @@ export function ReportList() {
       <DataTable
         label={t("report.list.title")}
         columns={columns}
-        data={list.data ?? []}
+        data={list.rows}
         getRowId={(r) => r.id}
         state={saved.state}
         onStateChange={saved.setState}
-        loading={list.isPending}
+        loading={list.loading}
         error={list.error ? t("list.error") : undefined}
-        onRetry={() => void list.refetch()}
+        onRetry={list.retry}
+        hasMore={list.hasMore}
+        loadingMore={list.loadingMore}
+        onLoadMore={list.onLoadMore}
         onRowOpen={(r) => navigate(`/site/reports/${r.id}`)}
         empty={{ title: t("report.list.empty") }}
         toolbar={

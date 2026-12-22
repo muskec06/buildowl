@@ -4720,6 +4720,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[DailyReportOut] */
+        Page_DailyReportOut_: {
+            /** Items */
+            items: components["schemas"]["DailyReportOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[ExpenseOut] */
         Page_ExpenseOut_: {
             /** Items */
@@ -4745,6 +4752,13 @@ export interface components {
         Page_PhotoOut_: {
             /** Items */
             items: components["schemas"]["PhotoOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[PunchOut] */
+        Page_PunchOut_: {
+            /** Items */
+            items: components["schemas"]["PunchOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -10593,6 +10607,8 @@ export interface operations {
                 party_id?: string | null;
                 location_id?: string | null;
                 overdue?: boolean;
+                cursor?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -10606,7 +10622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PunchOut"][];
+                    "application/json": components["schemas"]["Page_PunchOut_"];
                 };
             };
             /** @description Validation Error */
@@ -10796,6 +10812,8 @@ export interface operations {
                 date_from?: string | null;
                 date_to?: string | null;
                 status?: ("draft" | "pending" | "approved" | "cancelled") | null;
+                cursor?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -10809,7 +10827,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DailyReportOut"][];
+                    "application/json": components["schemas"]["Page_DailyReportOut_"];
                 };
             };
             /** @description Validation Error */

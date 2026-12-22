@@ -505,13 +505,13 @@ async def report_photos(
 
 
 MAX_DAY_PHOTOS = 200
-MAX_REPORTS = 400
 
 
 async def list_reports(
-    session: AsyncSession, ctx: ServiceContext, filters: DailyReportFilter
-) -> list[ReportRow]:
-    """A project's reports, newest day first (at most MAX_REPORTS: narrow the dates)."""
+    session: AsyncSession, ctx: ServiceContext, filters: DailyReportFilter,
+    *, offset: int = 0, limit: int = 50,
+) -> list[ReportRow]:  # fmt: skip
+    """A project's reports, newest day first."""
     require(ctx, READ, filters.project_id)
     query = (
         select(DailyReport, Document)
@@ -524,8 +524,9 @@ async def list_reports(
         query = query.where(DailyReport.report_date <= filters.date_to)
     if filters.status is not None:
         query = query.where(Document.status == filters.status)
-    query = query.order_by(DailyReport.report_date.desc(), Document.created_at.desc())
-    rows = [(r, d) for r, d in (await session.execute(query.limit(MAX_REPORTS))).all()]
+    query = query.order_by(DailyReport.report_date.desc(), Document.created_at.desc(),
+                           DailyReport.id)  # fmt: skip
+    rows = [(r, d) for r, d in (await session.execute(query.offset(offset).limit(limit))).all()]
     return await _rows(session, ctx, rows)
 
 
