@@ -35,13 +35,20 @@ MANIFEST = Manifest(
     ),
     menu=(
         MenuItem(
-            key="procurement.menu", path="/procurement", permission="procurement.read", order=25
+            key="procurement.menu",
+            path="/procurement",
+            permission="procurement.read",
+            order=25,
+            icon="shopping-cart",
+            group="menu.group.purchasing",
         ),
         MenuItem(
             key="procurement.menu.orders",
             path="/procurement/orders",
             permission="procurement.read",
             order=26,
+            icon="package",
+            group="menu.group.purchasing",
         ),
     ),
     widgets=(
@@ -55,6 +62,7 @@ MANIFEST = Manifest(
     document_types=(
         DocumentType(
             code="procurement.request",
+            describe="buildowl.modules.procurement.describe:request",
             prefix="TLP",
             label_key="procurement.doc.request",
             table="procurement_request",
@@ -62,6 +70,7 @@ MANIFEST = Manifest(
         ),
         DocumentType(
             code="procurement.order",
+            describe="buildowl.modules.procurement.describe:order",
             prefix="SPR",
             label_key="procurement.doc.order",
             table="procurement_order",

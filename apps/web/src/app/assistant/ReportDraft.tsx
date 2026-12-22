@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { useAssistantReport, useAssistantUsage, type ReportDraft as Draft } from "@/api/hooks";
-import { Badge, Button, Card, Checkbox, DateInput, EmptyState, Field, useToast } from "@/design";
+import { Badge, Button, Card, Checkbox, DateInput, EmptyState, Field, useToast, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { useProject } from "../project";
@@ -75,7 +75,7 @@ export function ReportDraft() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <h1 className="text-xl font-semibold text-fg">{t("assistant.report.page")}</h1>
+      <PageTitle>{t("assistant.report.page")}</PageTitle>
       {!current ? (
         <EmptyState title={t("assistant.report.no_project")} />
       ) : (

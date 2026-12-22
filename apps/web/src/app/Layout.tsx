@@ -1,9 +1,13 @@
-import { Activity, Camera, ClipboardList, Network, ClipboardX, TrendingUp, FileSignature, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Moon, Palette, ReceiptText, Sun, type LucideIcon } from "lucide-react";
+import {
+  Activity, Banknote, Building2, CalendarRange, Calculator, Camera, ClipboardList, ClipboardX, Coins, FileSignature,
+  FileText, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Moon, Network, Package, ReceiptText,
+  ShoppingCart, Sun, TrendingUp, Wallet, type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { useAssistantUsage, usePendingApprovals, useLogout, type Me, type Shell } from "@/api/hooks";
-import { Button, Select, cn, useDesign } from "@/design";
+import { Button, Logo, Select, cn, useDesign } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { AssistantPanel } from "./assistant/AssistantPanel";
@@ -14,14 +18,30 @@ import { useOfflineQueue } from "./offline/hooks";
 import { QueueIndicator } from "./offline/QueueIndicator";
 import { useProject } from "./project";
 
+/** Icon names a module manifest may use (MenuItem.icon). */
 const ICONS: Record<string, LucideIcon> = {
-  "contract.menu": FileSignature,
-  "contract.menu.claims": ReceiptText,
-  "site.menu": Camera,
-  "site.menu.reports": ClipboardList,
-  "site.menu.progress": TrendingUp,
-  "site.menu.punch": ClipboardX,
+  "file-signature": FileSignature,
+  receipt: ReceiptText,
+  wallet: Wallet,
+  banknote: Banknote,
+  calculator: Calculator,
+  coins: Coins,
+  "shopping-cart": ShoppingCart,
+  package: Package,
+  building: Building2,
+  camera: Camera,
+  clipboard: ClipboardList,
+  "trending-up": TrendingUp,
+  "clipboard-x": ClipboardX,
+  calendar: CalendarRange,
 };
+
+/** Menu entries under their manifest heading, in menu order; entries without one come last. */
+function grouped(menu: Shell["menu"]): [string, Shell["menu"]][] {
+  const groups = new Map<string, Shell["menu"]>();
+  for (const item of menu) groups.set(item.group ?? "", [...(groups.get(item.group ?? "") ?? []), item]);
+  return [...groups].sort(([a], [b]) => Number(!a) - Number(!b));
+}
 
 function NavItem({
   to,
@@ -42,12 +62,12 @@ function NavItem({
       end={to === "/"}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm",
+          "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm max-md:py-2.5",
           (active ?? isActive) ? "bg-brand-soft font-medium text-brand" : "text-fg-muted hover:bg-muted hover:text-fg",
         )
       }
     >
-      <Icon className="size-4" aria-hidden />
+      <Icon className="size-4 shrink-0" aria-hidden />
       <span className="flex-1">{label}</span>
       {badge ? (
         <span className="rounded-full bg-danger px-1.5 text-[11px] font-semibold text-white" aria-label={String(badge)}>
@@ -95,11 +115,15 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     ...shell.menu.map((m) => ({ id: m.path, label: tx(m.key), run: () => navigate(m.path) })),
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
-    ...(can("core.system.read") ? [{ id: "system", label: t("system.title"), run: () => navigate("/system") }] : []),
+    ...(can("core.system.read")
+      ? [
+          { id: "system", label: t("system.title"), run: () => navigate("/system") },
+          { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
+        ]
+       : []),
     ...(assistantReady ? [{ id: "assistant", label: t("assistant.chat.open"), run: () => setAssistantOpen(true) }] : []),
     ...(can("assistant.use") ? [{ id: "report", label: t("assistant.report.open"), run: () => navigate("/assistant/report") }] : []),
     { id: "prefs", label: t("prefs.title"), run: () => navigate("/settings/notifications") },
-    { id: "showcase", label: t("shell.showcase"), run: () => navigate("/vitrin") },
     { id: "theme", label: t(theme === "light" ? "theme.dark" : "theme.light"), run: () => setTheme(theme === "light" ? "dark" : "light") },
     { id: "logout", label: t("shell.logout"), run: () => logout.mutate() },
   ];
@@ -115,7 +139,9 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           menuOpen ? "flex" : "hidden",
         )}
       >
-        <p className="px-2.5 pb-3 text-base font-semibold text-brand">{t("app.name")}</p>
+        <div className="px-2 pb-3">
+          <Logo name={t("app.name")} />
+        </div>
         <div className="pb-3">
           <Select
             aria-label={t("shell.project")}
@@ -126,14 +152,18 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           />
         </div>
         <NavItem to="/" label={t("shell.home")} icon={LayoutDashboard} />
-        <NavItem to="/approvals" label={t("approvals.title")} icon={Inbox} badge={pending.data?.length} />
-        {shell.menu.map((m) => (
-          <NavItem key={m.path} to={m.path} label={tx(m.key)} icon={ICONS[m.key] ?? LayoutDashboard} active={activeMenu === m.path} />
+        <NavItem to="/approvals" label={t("approvals.menu")} icon={Inbox} badge={pending.data?.length} />
+        {grouped(shell.menu).map(([group, items]) => (
+          <div key={group} className="flex flex-col gap-0.5 pt-3">
+            {group && <p className="px-2.5 pb-1 text-xs font-medium text-fg-muted">{tx(group)}</p>}
+            {items.map((m) => (
+              <NavItem key={m.path} to={m.path} label={tx(m.key)} icon={ICONS[m.icon ?? ""] ?? FileText} active={activeMenu === m.path} />
+            ))}
+          </div>
         ))}
-        <div className="mt-auto">
+        <div className="mt-auto pt-3">
           {can("core.structure.write") && <NavItem to="/structure" label={t("structure.title")} icon={Network} />}
           {can("core.system.read") && <NavItem to="/system" label={t("system.title")} icon={Activity} />}
-          <NavItem to="/vitrin" label={t("shell.showcase")} icon={Palette} />
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">

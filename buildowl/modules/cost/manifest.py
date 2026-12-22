@@ -30,8 +30,22 @@ MANIFEST = Manifest(
         Permission("cost.expense.approve", roles=("approver", "admin")),
     ),
     menu=(
-        MenuItem(key="cost.menu", path="/cost", permission="cost.read", order=27),
-        MenuItem(key="cost.menu.expenses", path="/cost/expenses", permission="cost.read", order=28),
+        MenuItem(
+            key="cost.menu",
+            path="/cost",
+            permission="cost.read",
+            order=27,
+            icon="calculator",
+            group="menu.group.finance",
+        ),
+        MenuItem(
+            key="cost.menu.expenses",
+            path="/cost/expenses",
+            permission="cost.read",
+            order=28,
+            icon="coins",
+            group="menu.group.finance",
+        ),
     ),
     widgets=(
         DashboardWidget(
@@ -41,6 +55,7 @@ MANIFEST = Manifest(
     document_types=(
         DocumentType(
             code="cost.budget",
+            describe="buildowl.modules.cost.describe:budget",
             prefix="BTC",
             label_key="cost.doc.budget",
             table="cost_budget",
@@ -48,6 +63,7 @@ MANIFEST = Manifest(
         ),
         DocumentType(
             code="cost.expense",
+            describe="buildowl.modules.cost.describe:expense",
             prefix="GDR",
             label_key="cost.doc.expense",
             table="cost_expense",

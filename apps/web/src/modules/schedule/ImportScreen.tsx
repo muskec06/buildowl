@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ApiError, api, call, type Schemas } from "@/api/client";
 import { useProject } from "@/app/project";
-import { Badge, Button, Card, EmptyState, FileButton, Table, Td, Th, Tr, useToast, type Tone } from "@/design";
+import { Badge, Button, Card, EmptyState, FileButton, Table, Td, Th, Tr, useToast, type Tone, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { useRefreshPlan } from "./schedule";
@@ -68,7 +68,7 @@ export function ImportScreen() {
         <Link to="/schedule" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
           <ArrowLeft className="size-4" aria-hidden /> {t("schedule.title")}
         </Link>
-        <h1 className="text-xl font-semibold text-fg">{t("schedule.import.title")}</h1>
+        <PageTitle>{t("schedule.import.title")}</PageTitle>
         <p className="text-sm text-fg-muted">{t("schedule.import.intro")}</p>
       </div>
       <Card>

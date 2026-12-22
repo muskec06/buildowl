@@ -8,6 +8,7 @@ import { StatusBadge } from "./Badge";
 import { Button } from "./Button";
 import { Textarea } from "./Field";
 import { Dialog, DialogClose } from "./Overlays";
+import { usePageTitle } from "./PageTitle";
 import { DateText, MoneyText } from "./Values";
 
 export type DocumentAction = "edit" | "submit" | "approve" | "return" | "cancel" | "correct";
@@ -80,6 +81,7 @@ export function DocumentHeaderView({
   const [asking, setAsking] = useState<DocumentAction | null>(null);
   const [text, setText] = useState("");
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  usePageTitle(headingLevel === 1 ? [document.number, title].filter(Boolean).join(" · ") : null);
   const available = ORDER.filter((a) => document.actions.includes(a));
 
   function start(action: DocumentAction) {
@@ -133,6 +135,7 @@ export function DocumentHeaderView({
                   · <DateText value={s.decided_at} />
                 </span>
               )}
+              {s.note && <span className="break-words text-fg-muted">· {s.note}</span>}
             </li>
           ))}
         </ol>
@@ -144,7 +147,7 @@ export function DocumentHeaderView({
             <Button
               key={a}
               size="sm"
-              variant={a === "approve" || a === "submit" ? "primary" : a === "cancel" ? "danger" : "secondary"}
+              variant={a === "approve" || a === "submit" ? "primary" : a === "cancel" ? "ghost" : "secondary"}
               icon={ICON[a]}
               loading={busy === a}
               disabled={Boolean(busy) && busy !== a}

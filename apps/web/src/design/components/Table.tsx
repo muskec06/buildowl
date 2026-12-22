@@ -30,6 +30,10 @@ export function Td({ className, numeric, ...rest }: TdHTMLAttributes<HTMLTableCe
     <td
       className={cn(
         "h-[var(--bo-row-h)] border-b border-border px-3 text-fg",
+        // Cells with a field in them: air between the rows, and room to read the value.
+        "has-[input:not([type=checkbox])]:min-w-32 has-[input:not([type=checkbox])]:px-1.5 has-[input:not([type=checkbox])]:py-1.5",
+        "has-[[role=combobox]]:min-w-44 has-[[role=combobox]]:px-1.5 has-[[role=combobox]]:py-1.5",
+        "first:has-[input:not([type=checkbox])]:min-w-56",
         numeric && "text-right tabular-nums",
         className,
       )}

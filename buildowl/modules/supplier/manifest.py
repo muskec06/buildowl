@@ -15,7 +15,16 @@ MANIFEST = Manifest(
         # Who works with a firm on site or buys from it scores its performance.
         Permission("supplier.evaluate", roles=("editor", "approver", "purchasing", "admin")),
     ),
-    menu=(MenuItem(key="supplier.menu", path="/supplier", permission="supplier.read", order=30),),
+    menu=(
+        MenuItem(
+            key="supplier.menu",
+            path="/supplier",
+            permission="supplier.read",
+            order=30,
+            icon="building",
+            group="menu.group.purchasing",
+        ),
+    ),
     attachables=(
         Attachable(
             "supplier.document",

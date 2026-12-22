@@ -8,7 +8,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { DataTable, DateInput, DateText, MoneyText, Select, StatusBadge } from "@/design";
+import { DataTable, DateInput, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 type Claim = Schemas["ClaimOut"];
@@ -54,11 +54,11 @@ export function ClaimList() {
         cell: (v) => <DateText value={v.getValue()} />,
       }),
       c.accessor("contract_number", { header: t("contract.field.number"), meta: { label: t("contract.field.number") } }),
-      c.accessor((r) => parties.name(r.party_id) ?? "", { id: "party", header: t("contract.field.party"), meta: { label: t("contract.field.party") } }),
+      c.accessor((r) => parties.name(r.party_id) ?? "", { id: "party", header: t("contract.field.party"), meta: { label: t("contract.field.party"), card: "title" } }),
       c.accessor("claim_no", { header: t("claim.field.claim_no"), meta: { label: t("claim.field.claim_no") }, cell: (v) => v.getValue() ?? "—" }),
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       money("gross"),
@@ -73,8 +73,8 @@ export function ClaimList() {
   }, [t, parties]);
 
   return (
-    <div className="space-y-4 p-6">
-      <h1 className="text-xl font-semibold text-fg">{t("claim.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <PageTitle>{t("claim.list.title")}</PageTitle>
       <DataTable
         label={t("claim.list.title")}
         columns={columns}

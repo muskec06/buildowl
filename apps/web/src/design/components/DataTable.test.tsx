@@ -91,6 +91,27 @@ describe("DataTable", () => {
     expect(open).toHaveBeenCalledWith(ITEMS[1]);
   });
 
+  it("opens a row with one click, but not from a control in it", () => {
+    const open = vi.fn();
+    render(<Harness onRowOpen={open} />);
+    fireEvent.click(screen.getByText("Ankara"));
+    expect(open).toHaveBeenCalledExactlyOnceWith(ITEMS[1]);
+  });
+
+  it("becomes cards on a phone, sortable and with the filters folded away", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const open = vi.fn();
+    render(<Harness onRowOpen={open} initial={{ ...emptyViewState, sorting: [{ id: "amount", desc: false }] }} />);
+    expect(screen.queryByRole("table")).toBeNull();
+    const cards = within(screen.getByRole("list", { name: "Örnek" })).getAllByRole("listitem");
+    expect(cards.map((c) => within(c).getByRole("button").textContent)).toEqual(["Ankara", "Iğdır", "İzmir şantiyesi", "Bursa"]);
+    expect(cards[0]!.textContent).toContain("Tutar9.99");
+    expect(screen.getByRole("button", { name: "Filtre ve sıralama" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(within(cards[0]!).getByRole("button"));
+    expect(open).toHaveBeenCalledExactlyOnceWith(ITEMS[1]);
+    vi.unstubAllGlobals();
+  });
+
   it("loads remaining pages while sorting so the order is exact", () => {
     const more = vi.fn();
     render(<Harness hasMore onLoadMore={more} />);

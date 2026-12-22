@@ -1,7 +1,7 @@
 import { CircleCheck, RefreshCw } from "lucide-react";
 
 import { useSystemStatus } from "@/api/hooks";
-import { Badge, Button, Card, DateText, EmptyState, Skeleton, Stat, Table, Td, Th, Tr, formatDecimal } from "@/design";
+import { Badge, Button, Card, DateText, EmptyState, Skeleton, Stat, Table, Td, Th, Tr, formatDecimal, PageTitle, StatGrid } from "@/design";
 import { useI18n, type Locale } from "@/i18n";
 
 /** Bytes as a short size (e.g. "1,2 GB"). */
@@ -26,7 +26,7 @@ export function SystemStatus() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("system.title")}</h1>
+        <PageTitle>{t("system.title")}</PageTitle>
         <Button variant="secondary" size="sm" onClick={() => void status.refetch()} loading={status.isFetching}>
           <RefreshCw className="size-4" aria-hidden />
           {t("system.refresh")}
@@ -51,7 +51,7 @@ export function SystemStatus() {
               </ul>
             )}
           </Card>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatGrid>
             <Stat label={t("system.backup")} value={s.backups_watched ? <DateText value={s.backup_at} /> : t("system.backup.unwatched")} />
             <Stat label={t("system.backup.size")} value={size(s.backup_bytes, locale)} />
             <Stat
@@ -60,7 +60,7 @@ export function SystemStatus() {
               tone={s.errors_24h !== null && s.errors_24h > Number(s.thresholds.errors_max_24h) ? "warning" : undefined}
             />
             <Stat label={t("system.version")} value={s.version} />
-          </dl>
+          </StatGrid>
           <Card title={t("system.details")}>
             <Table>
               <tbody>
@@ -81,8 +81,8 @@ export function SystemStatus() {
                 </Tr>
                 {Object.entries(s.disk_free_percent).map(([name, free]) => (
                   <Tr key={name}>
-                    <Th>{t("system.disk", { name })}</Th>
-                    <Td numeric>{t("system.percent", { value: formatDecimal(free, locale, 1) })}</Td>
+                    <Th>{t("system.disk", { name: tx(`system.disk.${name}`) })}</Th>
+                    <Td>{t("system.percent", { value: formatDecimal(free, locale, 1) })}</Td>
                   </Tr>
                 ))}
                 <Tr>

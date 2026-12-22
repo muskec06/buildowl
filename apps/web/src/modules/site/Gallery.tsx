@@ -1,11 +1,11 @@
-import { Camera } from "lucide-react";
+import { Camera, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { api, call } from "@/api/client";
 import { useCursorList } from "@/app/list/views";
 import { useProject } from "@/app/project";
-import { Button, DateInput, EmptyState, Field, ImageGrid, Input, Select, Skeleton, formatDateTime } from "@/design";
+import { Button, DateInput, EmptyState, Field, ImageGrid, Input, Select, Skeleton, formatDateTime, PageTitle, cn } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { PhotoDialog } from "./PhotoDialog";
@@ -23,6 +23,7 @@ export function Gallery() {
   const workItems = useWorkItems(current?.id);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [open, setOpen] = useState<Photo | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const query = {
     project_id: current?.id ?? "",
     date_from: filters.date_from || undefined,
@@ -40,15 +41,24 @@ export function Gallery() {
   if (!current) return <EmptyState title={t("site.no_project")} />;
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("site.photos.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("site.photos.title")}</PageTitle>
         {can("site.photo.upload") && (
           <Button icon={<Camera className="size-4" aria-hidden />} onClick={() => navigate("/site/photos/upload")}>
             {t("site.photos.upload")}
           </Button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <Button
+        variant="secondary"
+        className="md:hidden"
+        aria-expanded={filtersOpen}
+        icon={<SlidersHorizontal className="size-4" aria-hidden />}
+        onClick={() => setFiltersOpen(!filtersOpen)}
+      >
+        {t("site.filters")}
+      </Button>
+      <div className={cn("grid-cols-2 gap-3 md:grid md:grid-cols-5", filtersOpen ? "grid" : "hidden")}>
         <Field label={t("site.filter.date_from")}>
           {(p) => <DateInput {...p} value={filters.date_from} onValueChange={(v, ok) => ok && set({ date_from: v })} />}
         </Field>

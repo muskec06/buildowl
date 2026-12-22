@@ -42,7 +42,8 @@ export function Select({
         {...aria}
         className={cn(
           "inline-flex h-[var(--bo-control-h)] w-full items-center justify-between gap-2",
-          "rounded-md border border-border bg-surface px-3 text-[length:var(--bo-text-size)] text-fg",
+          "rounded-md border bg-surface px-3 text-[length:var(--bo-text-size)] text-fg",
+          aria["aria-invalid"] ? "border-danger" : "border-border",
           "data-[placeholder]:text-fg-muted disabled:bg-muted disabled:text-fg-muted",
         )}
       >

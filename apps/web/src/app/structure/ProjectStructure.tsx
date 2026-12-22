@@ -7,7 +7,7 @@ import { ApiError, api, call, idempotencyKey, type Schemas } from "@/api/client"
 import { useForm } from "@/app/form/useForm";
 import { useProject } from "@/app/project";
 import { useCostCodes } from "@/app/reference";
-import { Button, Card, Dialog, EmptyState, Field, Input, Select, Skeleton, Table, Td, Th, Tr, formatDecimal, useToast } from "@/design";
+import { Button, Card, Dialog, EmptyState, Field, Input, Select, Skeleton, Table, Td, Th, Tr, formatDecimal, useToast, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 type Location = Schemas["LocationOut"];
@@ -320,7 +320,7 @@ export function ProjectStructure() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div>
-        <h1 className="text-xl font-semibold text-fg">{t("structure.title")}</h1>
+        <PageTitle>{t("structure.title")}</PageTitle>
         <p className="text-sm text-fg-muted">{t("structure.intro")}</p>
       </div>
       <Section kind="locations" projectId={current.id} editable={editable} locations={(locations.data ?? []) as Location[]} />

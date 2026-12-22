@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import type { WidgetProps } from "@/app/dashboard/types";
-import { MoneyText, Skeleton, Stat } from "@/design";
+import { MoneyText, Skeleton, Stat, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { useProjectCost } from "./Summary";
@@ -16,12 +16,12 @@ export function CostSummary({ projectId }: WidgetProps) {
   const over = totals.variance.trim().startsWith("-");
   return (
     <div className="space-y-3" data-widget="cost.summary">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatGrid>
         <Stat label={t("cost.figure.budget")} value={<MoneyText value={totals.budget} />} />
         <Stat label={t("cost.figure.actual")} value={<MoneyText value={totals.actual} />} />
         <Stat label={t("cost.figure.forecast")} value={<MoneyText value={totals.forecast} />} />
         <Stat label={t("cost.figure.variance")} value={<MoneyText value={totals.variance} />} tone={over ? "warning" : undefined} />
-      </dl>
+      </StatGrid>
       <p className="text-sm text-fg-muted">
         {!budget_id && `${t("widget.cost.summary.no_budget")} `}
         <Link to="/cost" className="text-brand hover:underline">

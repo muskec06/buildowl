@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { api, call } from "@/api/client";
 import type { WidgetProps } from "@/app/dashboard/types";
-import { Chart, DownloadLink, MoneyText, Skeleton, Stat, formatMoney, formatMonth } from "@/design";
+import { Chart, DownloadLink, MoneyText, Skeleton, Stat, formatMoney, formatMonth, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 /** Cash flow tile: payments made (paid) and scheduled cheques per month, plus open debt. */
@@ -29,12 +29,12 @@ export function CashFlow({ projectId }: WidgetProps) {
   const report = `/api/v1/finance/cash-flow.xlsx?${new URLSearchParams({ project_id: projectId })}`;
   return (
     <div className="space-y-3" data-widget="finance.cashflow">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatGrid>
         <Stat label={t("finance.cashflow.paid")} value={<MoneyText value={data.paid} />} />
         <Stat label={t("finance.cashflow.scheduled")} value={<MoneyText value={data.scheduled} />} />
         <Stat label={t("finance.cashflow.total")} value={<MoneyText value={data.total} />} />
         <Stat label={t("finance.cashflow.open_debt")} value={<MoneyText value={data.open_debt} />} />
-      </dl>
+      </StatGrid>
       {categories.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("dashboard.no_data")}</p>
       ) : (

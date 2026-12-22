@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { api, call } from "@/api/client";
 import type { WidgetProps } from "@/app/dashboard/types";
 import { useParties } from "@/app/reference";
-import { Badge, DateText, MoneyText, Skeleton, Stat, Table, Td, Th, Tr } from "@/design";
+import { Badge, DateText, MoneyText, Skeleton, Stat, Table, Td, Th, Tr, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 /** Open orders tile: approved orders still waiting for goods, overdue ones marked. */
@@ -20,11 +20,11 @@ export function OpenOrders({ projectId }: WidgetProps) {
   const data = open.data;
   return (
     <div className="space-y-3" data-widget="procurement.open_orders">
-      <dl className="grid grid-cols-3 gap-3">
+      <StatGrid>
         <Stat label={t("widget.procurement.open_orders.count")} value={String(data.count)} />
         <Stat label={t("widget.procurement.open_orders.overdue")} value={String(data.overdue)} />
         <Stat label={t("quote.total.gross")} value={<MoneyText value={data.gross} />} />
-      </dl>
+      </StatGrid>
       {data.items.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("dashboard.no_data")}</p>
       ) : (

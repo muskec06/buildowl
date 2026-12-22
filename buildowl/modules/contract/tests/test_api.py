@@ -90,6 +90,8 @@ async def test_submit_approve_comment_history(api: AsyncClient, actors: dict[str
     inbox = (await api.get("/api/v1/approvals/pending")).json()
     assert [d["id"] for d in inbox] == [doc["id"]]
     assert inbox[0]["actions"] == ["approve", "return", "comment"]
+    assert inbox[0]["summary"]["subject"] == "5" and inbox[0]["summary"]["party"]
+    assert inbox[0]["amount"] is None and inbox[0]["amount_hidden"] is True  # may not see it
     approved = await api.post(f"/api/v1/documents/{doc['id']}/approve", json={"note": "uygun"})
     assert approved.json()["status"] == "approved"
     again = await api.post(f"/api/v1/documents/{doc['id']}/approve", json={})
@@ -98,6 +100,11 @@ async def test_submit_approve_comment_history(api: AsyncClient, actors: dict[str
     assert [c["body"] for c in comments] == ["Ekler tamam"]
     history = (await api.get(f"/api/v1/documents/{doc['id']}/history")).json()
     assert {h["entity"] for h in history} >= {"core_document", "contract_contract"}
+    told = [(h["event"], h["note"]) for h in history if h["event"]]
+    assert told == [("created", None), ("submitted", None), ("approved", None)]
+    assert approved.json()["steps"][0]["note"] == "uygun"
+    assert all(h["user_name"] for h in history)
+    assert comments[0]["author_name"] == history[0]["user_name"]
 
 
 async def test_correction(api: AsyncClient, session: AsyncSession, actors: dict[str, Any]) -> None:

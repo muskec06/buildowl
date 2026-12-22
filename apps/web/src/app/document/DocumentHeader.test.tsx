@@ -17,6 +17,7 @@ const DOC: DocumentOut = {
   status_note: null,
   tags: [],
   amount: "150000.00",
+  amount_hidden: false,
   created_by: null,
   submitted_by: null,
   submitted_at: null,

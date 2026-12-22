@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call, type Schemas } from "@/api/client";
-import { ContextPanel } from "@/app/ContextPanel";
+import { DocumentPage } from "@/app/document/DocumentPage";
 import { Slot } from "@/app/slots";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useCursorList } from "@/app/list/views";
@@ -111,7 +111,7 @@ function ClaimsTable({ contractId }: { contractId: string }) {
       c.accessor("claim_no", { header: t("claim.field.claim_no"), meta: { label: t("claim.field.claim_no") }, cell: (v) => v.getValue() ?? "—" }),
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       money("gross"),
@@ -176,55 +176,52 @@ export function ContractDetail() {
   const title = [t("contract.doc.contract"), contract.number, parties.name(contract.party_id)].filter(Boolean).join(" — ");
 
   return (
-    <div className="flex min-h-full">
-      <div className="min-w-0 flex-1 space-y-4 p-6">
-        <Link to="/contract" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
-          <ArrowLeft className="size-4" aria-hidden />
-          {t("contract.list.title")}
-        </Link>
-        <DocumentHeader
-          title={title}
-          document={document}
-          onChanged={() => void refresh()}
-          onEdit={() => navigate(`/contract/${id}/edit`)}
-          onCorrectPage={() => navigate(`/contract/${id}/correct`)}
-          onSubmit={(key) =>
-            call(
-              api.POST("/api/v1/contract/contracts/{contract_id}/submit", {
-                params: { path: { contract_id: id } },
-                headers: { "Idempotency-Key": key },
-              }),
-            )
-          }
-        />
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <Figure label={t("contract.field.unit")}>{units.name(contract.unit_id) ?? "—"}</Figure>
-          <Figure label={t("contract.field.contract_date")}>
-            <DateText value={contract.contract_date} />
-          </Figure>
-          <Figure label={t("contract.field.site_handover_date")}>
-            <DateText value={contract.site_handover_date} />
-          </Figure>
-          <Figure label={t("contract.field.end_date")}>
-            <DateText value={contract.end_date} />
-          </Figure>
-        </dl>
-        <SummaryCard summary={summary} />
-        <section className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-fg">{t("claim.list.title")}</h2>
-            {contract.status !== "cancelled" && !frozen && can("contract.claim.write") && (
-              <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate(`/contract/${id}/claims/new`)}>
-                {t("claim.new")}
-              </Button>
-            )}
-          </div>
-          <ClaimsTable contractId={id} />
-        </section>
-        <CloseoutSection contractId={id} contractStatus={contract.status} />
-        <Slot name="contract.detail" entityId={id} projectId={contract.project_id} />
-      </div>
-      <ContextPanel documentId={document.id} />
-    </div>
+    <DocumentPage document={document}>
+      <Link to="/contract" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("contract.list.title")}
+      </Link>
+      <DocumentHeader
+        title={title}
+        document={document}
+        onChanged={() => void refresh()}
+        onEdit={() => navigate(`/contract/${id}/edit`)}
+        onCorrectPage={() => navigate(`/contract/${id}/correct`)}
+        onSubmit={(key) =>
+          call(
+            api.POST("/api/v1/contract/contracts/{contract_id}/submit", {
+              params: { path: { contract_id: id } },
+              headers: { "Idempotency-Key": key },
+            }),
+          )
+        }
+      />
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <Figure label={t("contract.field.unit")}>{units.name(contract.unit_id) ?? "—"}</Figure>
+        <Figure label={t("contract.field.contract_date")}>
+          <DateText value={contract.contract_date} />
+        </Figure>
+        <Figure label={t("contract.field.site_handover_date")}>
+          <DateText value={contract.site_handover_date} />
+        </Figure>
+        <Figure label={t("contract.field.end_date")}>
+          <DateText value={contract.end_date} />
+        </Figure>
+      </dl>
+      <SummaryCard summary={summary} />
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-fg">{t("claim.list.title")}</h2>
+          {contract.status !== "cancelled" && !frozen && can("contract.claim.write") && (
+            <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate(`/contract/${id}/claims/new`)}>
+              {t("claim.new")}
+            </Button>
+          )}
+        </div>
+        <ClaimsTable contractId={id} />
+      </section>
+      <CloseoutSection contractId={id} contractStatus={contract.status} />
+      <Slot name="contract.detail" entityId={id} projectId={contract.project_id} />
+    </DocumentPage>
   );
 }

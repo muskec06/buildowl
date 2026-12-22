@@ -9,7 +9,7 @@ import { useForm } from "@/app/form/useForm";
 import { offlineQueue } from "@/app/offline/queue";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Button, Card, DateInput, EmptyState, Field, Input, Select, Skeleton, Textarea, todayIso, useToast } from "@/design";
+import { Button, Card, DateInput, EmptyState, Field, Input, Select, Skeleton, Textarea, todayIso, useToast, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { NONE } from "./parts";
@@ -323,12 +323,12 @@ function FormBody({ detail }: { detail?: ReportDetail }) {
 function Page({ title, back, children }: { title: string; back: string; children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+    <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <Link to={back} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("report.list.title")}
       </Link>
-      <h1 className="text-xl font-semibold text-fg">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       {children}
     </div>
   );

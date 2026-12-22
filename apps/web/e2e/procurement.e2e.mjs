@@ -122,7 +122,7 @@ try {
   check(await page.getByRole("cell", { name: `Sipariş ${number}` }).isVisible(), "payment allocated to the order");
 
   await page.goto(`${base}/supplier`);
-  await page.getByRole("table", { name: "Firmalar" }).getByRole("cell", { name: "Örnek Taşeron E2E" }).dblclick();
+  await page.getByRole("table", { name: "Firmalar" }).getByRole("cell", { name: "Örnek Taşeron E2E" }).click();
   const orders = page.getByRole("table", { name: "Satın alma siparişleri" });
   await orders.getByRole("cell", { name: number }).waitFor();
   check(true, "company page lists the order");

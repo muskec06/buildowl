@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { ApiError, api, call } from "@/api/client";
 import { useProject } from "@/app/project";
-import { Badge, Button, Card, DateInput, DateText, Field, Select, Skeleton, Stat, Table, Td, Textarea, Th, Tr, formatDecimal, todayIso, useToast } from "@/design";
+import { Badge, Button, Card, DateInput, DateText, Field, Select, Skeleton, Stat, Table, Td, Textarea, Th, Tr, formatDecimal, todayIso, useToast, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 const SCORES = ["1", "2", "3", "4", "5"];
@@ -136,12 +136,12 @@ export function Evaluations({ partyId }: { partyId: string }) {
         <Skeleton className="h-24 w-full" />
       ) : (
         <div className="space-y-4">
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatGrid>
             <Stat label={t("supplier.eval.average")} value={<Score value={data.average} />} />
             {data.criteria.map((c) => (
               <Stat key={c} label={label(c)} value={<Score value={data.by_criterion[c] ?? null} />} />
             ))}
-          </dl>
+          </StatGrid>
           {delivery && delivery.orders > 0 && (
             <p className="text-sm text-fg">
               {t("supplier.eval.delivery")}: {tx("supplier.eval.delivery_summary", { orders: delivery.orders, late: delivery.late })}

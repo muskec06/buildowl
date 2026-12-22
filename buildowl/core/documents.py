@@ -43,7 +43,7 @@ from buildowl.core.models import (
     Org,
 )
 from buildowl.core.modules import enabled_modules
-from buildowl.core.registry import DocumentType, Registry, registry
+from buildowl.core.registry import DocumentSummary, DocumentType, Registry, registry, resolve
 
 
 class Status(StrEnum):
@@ -477,6 +477,36 @@ async def history(
         .order_by(AuditLog.id)
     )
     return list(rows)
+
+
+_STATUS_EVENTS = {"pending": "submitted", "approved": "approved", "draft": "returned",
+                  "cancelled": "cancelled"}  # fmt: skip
+
+
+def history_event(row: AuditLog) -> str | None:
+    """What a history row means to a reader; None for rows that only repeat another one."""
+    if row.entity != "core_document":
+        return "edited" if row.action == "update" else None  # the body is created with it
+    if row.action == "insert":
+        return "created"
+    change: list[object] | None = row.changes.get("status")
+    return _STATUS_EVENTS.get(str(change[1])) if change else None
+
+
+async def describe(
+    session: AsyncSession, ctx: ServiceContext, docs: Iterable[Document], reg: Registry = registry
+) -> dict[uuid.UUID, DocumentSummary]:
+    """Summaries by document id, one call per document type (DocumentType.describe)."""
+    by_type: dict[str, list[Document]] = {}
+    for doc in docs:
+        by_type.setdefault(doc.doc_type, []).append(doc)
+    out: dict[uuid.UUID, DocumentSummary] = {}
+    for code, group in by_type.items():
+        handler = _type(code, reg).describe
+        if handler:
+            found = await resolve(handler)(session, ctx, [d.entity_id for d in group])
+            out.update({d.id: found[d.entity_id] for d in group if d.entity_id in found})
+    return out
 
 
 # --- write protection: only draft bodies may change -----------------------------------

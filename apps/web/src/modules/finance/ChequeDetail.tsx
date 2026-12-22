@@ -22,6 +22,7 @@ import {
   Th,
   Tr,
   useToast,
+  PageTitle,
 } from "@/design";
 import { useI18n } from "@/i18n";
 
@@ -195,13 +196,13 @@ export function ChequeDetail() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
+    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
       <Link to="/finance/cheques" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("cheque.list.title")}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold text-fg">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         <ChequeStatusBadge status={cheque.status} overdue={cheque.overdue} />
       </div>
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

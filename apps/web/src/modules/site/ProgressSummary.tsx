@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import { useProject } from "@/app/project";
-import { Card, DateText, EmptyState, PercentText, Skeleton, Stat, Table, Td, Th, Tr, formatDecimal } from "@/design";
+import { Card, DateText, EmptyState, PercentText, Skeleton, Stat, Table, Td, Th, Tr, formatDecimal, PageTitle, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { percentRatio, useProgress } from "./progress";
@@ -11,7 +11,7 @@ export function ProgressSummary() {
   const { t, locale } = useI18n();
   const { current } = useProject();
   const progress = useProgress(current?.id);
-  const header = <h1 className="text-xl font-semibold text-fg">{t("progress.summary.title")}</h1>;
+  const header = <PageTitle>{t("progress.summary.title")}</PageTitle>;
 
   if (!current) {
     return (
@@ -43,10 +43,10 @@ export function ProgressSummary() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       {header}
-      <dl className="grid grid-cols-2 gap-3 sm:max-w-xl">
+      <StatGrid>
         <Stat label={t("progress.physical")} value={<PercentText value={percentRatio(physical_percent)} />} meter={percentRatio(physical_percent)} />
         <Stat label={t("progress.reported_at")} value={<DateText value={reported_at ?? null} />} />
-      </dl>
+      </StatGrid>
       <Card title={t("progress.items")}>
         {items.length === 0 ? (
           <p className="text-sm text-fg-muted">{t("progress.no_items")}</p>

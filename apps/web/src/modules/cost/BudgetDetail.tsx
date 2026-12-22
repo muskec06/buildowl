@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call } from "@/api/client";
-import { ContextPanel } from "@/app/ContextPanel";
+import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useCostCodes } from "@/app/reference";
 import { Card, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr } from "@/design";
@@ -42,80 +42,77 @@ export function BudgetDetail() {
   );
 
   return (
-    <div className="flex min-h-full">
-      <div className="min-w-0 flex-1 space-y-4 p-6">
-        <Link to="/cost/budgets" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
-          <ArrowLeft className="size-4" aria-hidden />
-          {t("budget.list.title")}
-        </Link>
-        <DocumentHeader
-          title={t("cost.doc.budget")}
-          document={document}
-          onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
-          onEdit={() => navigate(`/cost/budgets/${id}/edit`)}
-          onSubmit={(key) =>
-            call(
-              api.POST("/api/v1/cost/budgets/{budget_id}/submit", {
-                params: { path: { budget_id: id } },
-                headers: { "Idempotency-Key": key },
-              }),
-            )
-          }
-        />
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-fg-muted">{t("request.field.description")}</dt>
-            <dd className="font-semibold text-fg">{budget.description ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-muted">{t("budget.field.total")}</dt>
-            <dd className="font-semibold text-fg">
-              <MoneyText value={budget.total} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-muted">{t("budget.field.revision_of")}</dt>
-            <dd className="font-semibold text-fg">
-              {budget.revision_of ? (
-                <Link to={`/cost/budgets/${budget.revision_of}`} className="text-brand hover:underline">
-                  {t("budget.previous")}
-                </Link>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-        </dl>
-        <Card title={t("budget.form.lines")}>
-          <Table aria-label={t("budget.form.lines")}>
-            <thead>
-              <tr>
-                <Th>{t("request.line.cost_code")}</Th>
-                <Th numeric>{t("budget.field.amount")}</Th>
-                <Th numeric>{t("budget.field.rolled")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <Tr key={r.cost_code_id}>
-                  <Td>
-                    <span className={indent(r.depth)}>
-                      {r.code} {r.name}
-                    </span>
-                  </Td>
-                  <Td numeric>
-                    <MoneyText value={r.own} />
-                  </Td>
-                  <Td numeric>
-                    <MoneyText value={r.total} />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      </div>
-      <ContextPanel documentId={document.id} />
-    </div>
+    <DocumentPage document={document}>
+      <Link to="/cost/budgets" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("budget.list.title")}
+      </Link>
+      <DocumentHeader
+        title={t("cost.doc.budget")}
+        document={document}
+        onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
+        onEdit={() => navigate(`/cost/budgets/${id}/edit`)}
+        onSubmit={(key) =>
+          call(
+            api.POST("/api/v1/cost/budgets/{budget_id}/submit", {
+              params: { path: { budget_id: id } },
+              headers: { "Idempotency-Key": key },
+            }),
+          )
+        }
+      />
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-fg-muted">{t("request.field.description")}</dt>
+          <dd className="font-semibold text-fg">{budget.description ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-fg-muted">{t("budget.field.total")}</dt>
+          <dd className="font-semibold text-fg">
+            <MoneyText value={budget.total} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-fg-muted">{t("budget.field.revision_of")}</dt>
+          <dd className="font-semibold text-fg">
+            {budget.revision_of ? (
+              <Link to={`/cost/budgets/${budget.revision_of}`} className="text-brand hover:underline">
+                {t("budget.previous")}
+              </Link>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+      </dl>
+      <Card title={t("budget.form.lines")}>
+        <Table aria-label={t("budget.form.lines")}>
+          <thead>
+            <tr>
+              <Th>{t("request.line.cost_code")}</Th>
+              <Th numeric>{t("budget.field.amount")}</Th>
+              <Th numeric>{t("budget.field.rolled")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <Tr key={r.cost_code_id}>
+                <Td>
+                  <span className={indent(r.depth)}>
+                    {r.code} {r.name}
+                  </span>
+                </Td>
+                <Td numeric>
+                  <MoneyText value={r.own} />
+                </Td>
+                <Td numeric>
+                  <MoneyText value={r.total} />
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+    </DocumentPage>
   );
 }

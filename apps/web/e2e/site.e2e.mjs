@@ -73,6 +73,7 @@ try {
   await page.getByRole("button", { name: "Galeriye git" }).click();
   const grid = page.getByRole("list", { name: "Şantiye fotoğrafları" });
   // Other e2e files may add photos too: count only this file's (tagged) ones.
+  await page.getByRole("button", { name: "Filtreler" }).click();
   await page.getByLabel("Etiket", { exact: true }).fill("e2e-beton");
   await page.waitForResponse((r) => r.url().includes("/api/v1/site/photos?") && r.url().includes("tag=e2e"));
   await grid.getByRole("img").nth(1).waitFor();
@@ -127,6 +128,7 @@ try {
   await page.getByRole("button", { name: /kayıt bekliyor/ }).waitFor({ state: "detached" });
   check(posts.length === before + 1, "queued photo sent exactly once");
   await page.goto(`${base}/site/photos`);
+  await page.getByRole("button", { name: "Filtreler" }).click();
   await page.getByLabel("Etiket", { exact: true }).fill("e2e-beton");
   await page.waitForResponse((r) => r.url().includes("/api/v1/site/photos?") && r.url().includes("tag=e2e"));
   await grid.getByRole("img").nth(2).waitFor();
@@ -155,8 +157,8 @@ try {
   await page.getByRole("button", { name: "Yeniden aç" }).waitFor();
   check((await page.getByRole("list", { name: "Geçmiş" }).getByRole("listitem").count()) === 3, "history shows open → resolved → closed");
   await page.goto(`${base}/site/punch`);
-  await page.getByRole("table", { name: "Eksik işler" }).getByText("Örnek: e2e kalıp izi").waitFor();
-  check(await page.getByRole("table", { name: "Eksik işler" }).getByText("Kapandı").first().isVisible(), "punch list shows the closed item");
+  await page.getByRole("list", { name: "Eksik işler" }).getByText("Örnek: e2e kalıp izi").waitFor();
+  check(await page.getByRole("list", { name: "Eksik işler" }).getByText("Kapandı").first().isVisible(), "punch list shows the closed item");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/site-failure.png` }).catch(() => {});

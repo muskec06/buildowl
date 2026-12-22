@@ -2,7 +2,7 @@ import { LayoutDashboard, SlidersHorizontal } from "lucide-react";
 import { Suspense, useState } from "react";
 
 import type { Me, Shell } from "@/api/hooks";
-import { Button, Card, Checkbox, DateInput, EmptyState, Popover, Select, Skeleton, cn, todayIso } from "@/design";
+import { Button, Card, Checkbox, DateInput, EmptyState, Popover, Select, Skeleton, cn, todayIso, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 import { MODULE_WIDGETS } from "@/modules";
 
@@ -49,10 +49,10 @@ export function Dashboard({ me, widgets }: { me: Me; widgets: Widget[] }) {
   const shown = available.filter((w) => layout[w.key] ?? w.default);
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-fg">{t("dashboard.title")}</h1>
+          <PageTitle>{t("dashboard.title")}</PageTitle>
           <p className="text-sm text-fg-muted">
             {current.code} · {current.name}
           </p>

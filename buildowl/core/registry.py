@@ -6,6 +6,7 @@ Core never branches on a module name. A module package `buildowl.modules.<name>`
 
 from __future__ import annotations
 
+import datetime
 import importlib
 import importlib.util
 import pkgutil
@@ -38,8 +39,18 @@ class MenuItem:
     key: str  # i18n key of the label
     path: str  # web route, e.g. /contract
     permission: str
-    icon: str = ""
+    icon: str = ""  # icon name known to the web (Layout.tsx); a neutral one when empty
     order: int = 100
+    group: str = ""  # i18n key of the heading the entry is listed under
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentSummary:
+    """One line about a document body. No amounts: they need their own permission."""
+
+    subject: str | None = None  # e.g. contract number or description
+    party: str | None = None
+    date: datetime.date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +67,9 @@ class DocumentType:
     write_permission: str = ""
     approve_permission: str = ""
     web_path: str = ""  # web screen of one document, e.g. /contract/claims/{entity_id}
+    # "module:function" (session, ctx, entity ids) -> {entity id: DocumentSummary}: what an
+    # approver must see to know which document this is (approval inbox).
+    describe: str = ""
 
     @property
     def write(self) -> str:

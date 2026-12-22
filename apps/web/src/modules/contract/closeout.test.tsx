@@ -56,7 +56,8 @@ function serve(routes: Record<string, Handler>) {
       const text = request.method === "GET" ? "" : await request.clone().text();
       seen.push({ method: request.method, path: url.pathname, body: text ? JSON.parse(text) : null });
       const handler = routes[`${request.method} ${url.pathname}`];
-      return handler ? handler(request) : json({ items: [], next_cursor: null });
+      if (handler) return handler(request);
+      return json(url.pathname.startsWith("/api/v1/documents/") ? [] : { items: [], next_cursor: null });
     }),
   );
   return seen;

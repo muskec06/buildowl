@@ -25,6 +25,7 @@ import {
   Tr,
   todayIso,
   useToast,
+  StatGrid,
 } from "@/design";
 import { useI18n, type MessageKey } from "@/i18n";
 
@@ -85,11 +86,11 @@ export function FinalAccountFigures({ account }: { account: FinalAccount }) {
           ))}
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <StatGrid>
         {FINAL_FIGURES.map((key) => (
           <Stat key={key} label={t(`contract.final.${key}`)} value={<MoneyText value={account[key]} />} />
         ))}
-      </dl>
+      </StatGrid>
     </div>
   );
 }

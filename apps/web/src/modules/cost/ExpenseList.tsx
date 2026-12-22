@@ -8,7 +8,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useCostCodes, useParties } from "@/app/reference";
-import { Button, DataTable, DateText, MoneyText, Select, StatusBadge } from "@/design";
+import { Button, DataTable, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { DOC_STATUSES, type DocStatus } from "./parts";
@@ -40,12 +40,12 @@ export function ExpenseList() {
       }),
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       c.accessor("description", {
         header: t("request.field.description"),
-        meta: { label: t("request.field.description") },
+        meta: { label: t("request.field.description"), card: "title" },
       }),
       c.accessor("cost_code_id", {
         header: t("request.line.cost_code"),
@@ -71,9 +71,9 @@ export function ExpenseList() {
   }, [t, costCodes, parties]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("expense.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("expense.list.title")}</PageTitle>
         {current && can("cost.expense.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/cost/expenses/new")}>
             {t("expense.new")}

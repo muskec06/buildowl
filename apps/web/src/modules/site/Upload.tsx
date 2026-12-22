@@ -7,7 +7,7 @@ import { ApiError, idempotencyKey } from "@/api/client";
 import { useQueueEvents } from "@/app/offline/hooks";
 import { useProject } from "@/app/project";
 import { useCostCodes } from "@/app/reference";
-import { Button, Card, EmptyState, Field, FileButton, Input, Select, Textarea } from "@/design";
+import { Button, Card, EmptyState, Field, FileButton, Input, Select, Textarea, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { NONE, fromSelect, parseTags, uploadPhoto, useLocations, useWorkItems } from "./parts";
@@ -99,7 +99,7 @@ export function Upload() {
     <div className="mx-auto max-w-xl space-y-4 p-4 sm:p-6">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" aria-label={t("site.upload.back")} icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => navigate("/site/photos")} />
-        <h1 className="text-xl font-semibold text-fg">{t("site.upload.title")}</h1>
+        <PageTitle>{t("site.upload.title")}</PageTitle>
       </div>
       <Card>
         <div className="grid gap-3">

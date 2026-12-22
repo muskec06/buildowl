@@ -10,7 +10,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { Plus } from "lucide-react";
 
-import { Button, DataTable, DateText, MoneyText, Select, StatusBadge } from "@/design";
+import { Button, DataTable, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 type Contract = Schemas["ContractOut"];
@@ -75,7 +75,7 @@ export function ContractList() {
       c.accessor((r) => parties.name(r.party_id) ?? "", {
         id: "party",
         header: t("contract.field.party"),
-        meta: { label: t("contract.field.party") },
+        meta: { label: t("contract.field.party"), card: "title" },
       }),
       c.accessor((r) => units.name(r.unit_id) ?? "", {
         id: "unit",
@@ -104,7 +104,7 @@ export function ContractList() {
           ]),
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       c.accessor("status", {
@@ -117,9 +117,9 @@ export function ContractList() {
   }, [t, parties, units, masked]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("contract.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("contract.list.title")}</PageTitle>
         {current && can("contract.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/contract/new")}>
             {t("contract.new")}

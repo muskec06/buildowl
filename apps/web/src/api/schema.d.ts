@@ -3040,6 +3040,8 @@ export interface components {
         CommentOut: {
             /** Author Id */
             author_id: string | null;
+            /** Author Name */
+            author_name?: string | null;
             /** Body */
             body: string;
             /**
@@ -3807,6 +3809,11 @@ export interface components {
             actions: string[];
             /** Amount */
             amount: string | null;
+            /**
+             * Amount Hidden
+             * @default false
+             */
+            amount_hidden: boolean;
             /** Approved At */
             approved_at: string | null;
             /** Approved By */
@@ -3842,6 +3849,7 @@ export interface components {
             submitted_at: string | null;
             /** Submitted By */
             submitted_by: string | null;
+            summary?: components["schemas"]["SummaryOut"] | null;
             /** Tags */
             tags: string[];
             /**
@@ -4266,8 +4274,14 @@ export interface components {
             };
             /** Entity */
             entity: string;
+            /** Event */
+            event: string | null;
+            /** Note */
+            note: string | null;
             /** User Id */
             user_id: string | null;
+            /** User Name */
+            user_name: string | null;
         };
         /** ImportResult */
         ImportResult: {
@@ -4391,6 +4405,8 @@ export interface components {
         };
         /** MenuItemOut */
         MenuItemOut: {
+            /** Group */
+            group: string;
             /** Icon */
             icon: string;
             /** Key */
@@ -5848,6 +5864,15 @@ export interface components {
             sequence: number;
             /** Status */
             status: string;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Date */
+            date: string | null;
+            /** Party */
+            party: string | null;
+            /** Subject */
+            subject: string | null;
         };
         /** SupplierDetail */
         SupplierDetail: {

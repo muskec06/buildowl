@@ -70,11 +70,19 @@ const screens = (r) => [
   "/supplier", `/supplier/${r.party}`, "/supplier/new",
 ];
 
+/** Sort by the first column: its header, or the sort list on a phone. */
+async function sortFirst(page) {
+  if (page.viewportSize().width >= 768) return page.getByRole("columnheader").getByRole("button").first().click();
+  await page.getByRole("button", { name: "Filtre ve sıralama" }).click();
+  await page.getByRole("combobox", { name: "Sıralama" }).click();
+  return page.getByRole("option").nth(1).click();
+}
+
 /** Work in a long list: filter it (all pages are fetched), sort it, scroll to its end. */
 const actions = {
   "/contract/claims filter": ["/contract/claims", async (page) => page.getByRole("searchbox").first().fill("K-01")],
-  "/contract/claims sort": ["/contract/claims", async (page) => page.getByRole("columnheader").getByRole("button").first().click()],
-  "/finance sort": ["/finance", async (page) => page.getByRole("columnheader").getByRole("button").first().click()],
+  "/contract/claims sort": ["/contract/claims", sortFirst],
+  "/finance sort": ["/finance", sortFirst],
   "/site/reports filter": ["/site/reports", async (page) => page.getByRole("searchbox").first().fill("2024")],
   "/schedule scroll": ["/schedule", async (page) => {
     const chart = page.locator("figure div.overflow-auto").first();
@@ -116,12 +124,24 @@ async function run(name, device, slow) {
     const facts = await page.evaluate(() => ({
       freeze: Math.round(Math.max(0, ...window.__tasks)),
       nodes: document.getElementsByTagName("*").length,
-      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      wide: Math.max(...[document.documentElement, document.querySelector("main")].map((el) => (el ? el.scrollWidth - el.clientWidth : 0))),
+      // Text that runs out of its own box (an amount over the edge of its tile, a cut button).
+      spills: [...document.querySelectorAll("main :is(dd, dt, h1, h2, p, button, a, label)")]
+        .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible")
+        .map((el) => el.textContent.trim().slice(0, 40))
+        .slice(0, 3),
+      // The heading's column must keep most of a phone screen (a side panel once took it).
+      column: (() => {
+        const box = document.querySelector("main h1")?.closest("main > * > *, main > *")?.getBoundingClientRect();
+        return box ? box.width / document.querySelector("main").clientWidth : 1;
+      })(),
       alert: document.querySelector('main [role="alert"]')?.textContent?.slice(0, 80),
     }));
     const notes = [...new Set(errors)];
     if (facts.alert) notes.push(`alert: ${facts.alert}`);
     if (facts.wide > 1) notes.push(`page wider than the screen by ${facts.wide}px`);
+    if (facts.spills.length) notes.push(`text over its edge: ${facts.spills.join(" | ")}`);
+    if (device.isMobile && facts.column < 0.8) notes.push(`content gets ${Math.round(facts.column * 100)}% of the screen`);
     if (maxFreeze && facts.freeze > maxFreeze) notes.push(`freeze over ${maxFreeze} ms`);
     if (maxNodes && facts.nodes > maxNodes) notes.push(`more than ${maxNodes} elements`);
     if (notes.length) problems.push(`${name} ${label}: ${notes.join("; ")}`);

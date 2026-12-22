@@ -1,11 +1,11 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Construction } from "lucide-react";
+import { Construction, SearchX } from "lucide-react";
 import { Suspense } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Link, RouterProvider, useLocation } from "react-router";
 
 import { ApiError } from "@/api/client";
-import { useMe, useShell, type Me, type Shell } from "@/api/hooks";
-import { EmptyState, Skeleton } from "@/design";
+import { LOGIN, useMe, useShell, type Me, type Shell } from "@/api/hooks";
+import { EmptyState, Skeleton, usePageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 import { MODULE_SCREENS } from "@/modules";
 import { Showcase } from "@/showcase/Showcase";
@@ -27,6 +27,24 @@ function Coming() {
       icon={<Construction className="size-8" aria-hidden />}
       title={t("shell.coming")}
       body={t("shell.coming.body")}
+    />
+  );
+}
+
+function NotFound() {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  usePageTitle(t("shell.not_found"));
+  return (
+    <EmptyState
+      icon={<SearchX className="size-8" aria-hidden />}
+      title={t("shell.not_found")}
+      body={t("shell.not_found.body", { path: pathname })}
+      action={
+        <Link to="/" className="text-sm font-medium text-brand hover:underline">
+          {t("shell.not_found.home")}
+        </Link>
+      }
     />
   );
 }
@@ -59,7 +77,7 @@ function routes(me: Me, shell: Shell) {
         { path: "settings/notifications", element: <NotificationPreferences /> },
         { path: "assistant/report", element: <ReportDraft /> },
         { path: "vitrin", element: <Showcase /> },
-        { path: "*", element: <Coming /> },
+        { path: "*", element: <NotFound /> },
       ],
     },
   ]);
@@ -92,7 +110,9 @@ export function createQueryClient(options?: ConstructorParameters<typeof QueryCl
   const client: QueryClient = new QueryClient({
     ...options,
     queryCache: new QueryCache({ onError: (error, query) => query.queryKey[0] !== "me" && onError(error) }),
-    mutationCache: new MutationCache({ onError }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _result, mutation) => mutation.options.mutationKey !== LOGIN && onError(error),
+    }),
   });
   return client;
 }

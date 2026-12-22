@@ -27,6 +27,7 @@ import {
   Tr,
   compareDecimal,
   sumMoney,
+  PageTitle,
 } from "@/design";
 import { useI18n } from "@/i18n";
 
@@ -331,12 +332,12 @@ function FormBody({ payment, allocations }: { payment?: Payment; allocations?: r
 function Page({ title, back, children }: { title: string; back: string; children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <Link to={back} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("payment.list.title")}
       </Link>
-      <h1 className="text-xl font-semibold text-fg">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       {children}
     </div>
   );

@@ -19,9 +19,13 @@ export function useShell(enabled: boolean) {
   return useQuery({ queryKey: ["shell"], queryFn: () => call(api.GET("/api/v1/shell")), enabled });
 }
 
+/** A refused sign-in is also a 401 but says nothing about an expired session. */
+export const LOGIN = ["login"];
+
 export function useLogin() {
   const client = useQueryClient();
   return useMutation({
+    mutationKey: LOGIN,
     mutationFn: (body: Schemas["LoginIn"]) => call(api.POST("/api/v1/auth/login", { body })),
     onSuccess: () => client.invalidateQueries(),
   });

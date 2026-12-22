@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,3 +55,14 @@ async def create_user(
         )
     await session.flush()
     return user
+
+
+async def display_names(
+    session: AsyncSession, org_id: uuid.UUID, ids: Iterable[uuid.UUID | None]
+) -> dict[uuid.UUID | None, str]:
+    """Names of the given users of the organization."""
+    wanted = {i for i in ids if i is not None}
+    if not wanted:
+        return {}
+    query = select(User.id, User.display_name).where(User.org_id == org_id, User.id.in_(wanted))
+    return {user_id: name for user_id, name in await session.execute(query)}

@@ -13,7 +13,16 @@ MANIFEST = Manifest(
         ),
         Permission("schedule.write", roles=("editor", "admin")),
     ),
-    menu=(MenuItem(key="schedule.menu", path="/schedule", permission="schedule.read", order=36),),
+    menu=(
+        MenuItem(
+            key="schedule.menu",
+            path="/schedule",
+            permission="schedule.read",
+            order=36,
+            icon="calendar",
+            group="menu.group.site",
+        ),
+    ),
     widgets=(DashboardWidget("schedule.curve", "schedule.read", order=57, size="full"),),
     assistant_tools=(
         AssistantTool(

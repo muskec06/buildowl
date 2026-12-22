@@ -30,6 +30,11 @@ export interface FormOptions {
   serverPrefix?: string;
 }
 
+/** Take the user to the first field with an error (long forms: it may be off the screen). */
+function showFirstError() {
+  setTimeout(() => document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus(), 0);
+}
+
 /**
  * Small form state hook: values, client validation with a zod schema, server error mapping
  * (422 field list and coded domain errors) and one Idempotency-Key per logical submit,
@@ -70,6 +75,7 @@ export function useForm<S extends z.ZodObject>(schema: S, initial: z.input<S>, o
     }
     setErrors(found);
     setFormError(null);
+    if (Object.keys(found).length > 0) showFirstError();
     return Object.keys(found).length === 0 && result.success ? result.data : null;
   }
 
@@ -84,11 +90,13 @@ export function useForm<S extends z.ZodObject>(schema: S, initial: z.input<S>, o
             fields.map(([f, type]) => [f.startsWith(prefix) ? f.slice(prefix.length) : f, SERVER_TYPES[type] ?? "form.invalid"]),
           ),
         );
+        showFirstError();
         return;
       }
       const field = options.codeFields?.[error.code];
       if (field) {
         setErrors({ [field]: `error.${error.code}` });
+        showFirstError();
         return;
       }
       setFormError(`error.${error.code}`);

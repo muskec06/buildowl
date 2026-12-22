@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useNotificationPreferences, useSetNotificationPreference } from "@/api/hooks";
-import { Card, Checkbox, Skeleton, Table, Td, Th, Tr, useToast } from "@/design";
+import { Card, Checkbox, Skeleton, Table, Td, Th, Tr, useToast, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 /** Which notification kinds arrive on which channel (in-app, e-mail when configured). */
@@ -32,7 +32,7 @@ export function NotificationPreferences() {
   const channels = Object.keys(kinds[0]?.[1] ?? {});
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <h1 className="text-xl font-semibold text-fg">{t("prefs.title")}</h1>
+      <PageTitle>{t("prefs.title")}</PageTitle>
       <Card>
         {!prefs.data ? (
           <Skeleton className="h-32 w-full" />

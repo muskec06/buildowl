@@ -9,7 +9,7 @@ import { Attachments } from "@/app/files/Attachments";
 import { useForm } from "@/app/form/useForm";
 import { useProject } from "@/app/project";
 import { Slot } from "@/app/slots";
-import { Badge, Button, Card, DateInput, DateText, EmptyState, Field, Input, Select, Skeleton, Table, Td, Textarea, Th, Tr } from "@/design";
+import { Badge, Button, Card, DateInput, DateText, EmptyState, Field, Input, Select, Skeleton, Table, Td, Textarea, Th, Tr, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { Evaluations } from "./Evaluations";
@@ -387,14 +387,14 @@ export function SupplierDetail() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
+    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
       <Link to="/supplier" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("supplier.list.title")}
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold text-fg">{s.name}</h1>
+          <PageTitle>{s.name}</PageTitle>
           {s.roles.map((r) => (
             <Badge key={r}>{PARTY_ROLES.includes(r as PartyRole) ? t(`party.role.${r as PartyRole}`) : r}</Badge>
           ))}

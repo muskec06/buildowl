@@ -6,7 +6,7 @@ approval amount); approve, return, cancel, comments and history are the same for
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
@@ -20,6 +20,7 @@ from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import ApprovalStep, AuditLog, Document, DocumentComment
 from buildowl.core.permissions import AMOUNT, AMOUNTS_READ, mask_amounts
+from buildowl.core.users import display_names
 
 router = APIRouter(prefix="/api/v1", tags=["documents"])
 
@@ -31,6 +32,12 @@ class StepOut(BaseModel):
     decided_by: uuid.UUID | None
     decided_at: datetime | None
     note: str | None
+
+
+class SummaryOut(BaseModel):
+    subject: str | None
+    party: str | None
+    date: date | None
 
 
 class DocumentOut(BaseModel):
@@ -51,6 +58,8 @@ class DocumentOut(BaseModel):
     updated_at: datetime
     steps: list[StepOut] = []
     actions: list[str] = []
+    amount_hidden: bool = False  # there is an amount, the caller may not see it
+    summary: SummaryOut | None = None  # approval inbox only
 
     @classmethod
     def of(
@@ -64,7 +73,9 @@ class DocumentOut(BaseModel):
             approved_at=doc.approved_at, updated_at=doc.updated_at,
             steps=[StepOut.model_validate(s, from_attributes=True) for s in steps or []],
         )  # fmt: skip
-        return mask_amounts(out, ctx, doc.project_id)
+        masked = mask_amounts(out, ctx, doc.project_id)
+        masked.amount_hidden = doc.amount is not None and masked.amount is None
+        return masked
 
 
 async def document_out(session: SessionDep, ctx: ServiceContext, doc: Document) -> DocumentOut:
@@ -90,12 +101,16 @@ class CommentOut(BaseModel):
     author_id: uuid.UUID | None
     body: str
     created_at: datetime
+    author_name: str | None = None
 
 
 class HistoryOut(BaseModel):
     at: datetime
     user_id: uuid.UUID | None
+    user_name: str | None
     action: str
+    event: str | None  # created, edited, submitted, approved, returned, cancelled
+    note: str | None  # reason or note given with the event
     entity: str
     changes: dict[str, Any]
 
@@ -148,7 +163,12 @@ async def list_comments(
 ) -> list[CommentOut]:
     doc = await docs.get_document_by_id(session, ctx, document_id)
     rows = await docs.comments(session, ctx, doc)
-    return [CommentOut.model_validate(c, from_attributes=True) for c in rows]
+    names = await display_names(session, ctx.org_id, (c.author_id for c in rows))
+    return [
+        CommentOut(id=c.id, author_id=c.author_id, body=c.body, created_at=c.created_at,
+                   author_name=names.get(c.author_id))
+        for c in rows
+    ]  # fmt: skip
 
 
 @router.post("/documents/{document_id}/comments", status_code=status.HTTP_201_CREATED)
@@ -158,7 +178,18 @@ async def add_comment(
 ) -> CommentOut:  # fmt: skip
     doc = await docs.get_document_by_id(session, ctx, document_id)
     comment: DocumentComment = await docs.add_comment(session, ctx, doc, body.body)
-    return await idem.remember(201, CommentOut.model_validate(comment, from_attributes=True))
+    out = CommentOut.model_validate(comment, from_attributes=True)
+    names = await display_names(session, ctx.org_id, [comment.author_id])
+    out.author_name = names.get(comment.author_id)
+    return await idem.remember(201, out)
+
+
+def _note(row: AuditLog) -> str | None:
+    change: list[object] | None = (
+        row.changes.get("status_note") if row.entity == "core_document" else None
+    )
+    new = change[1] if change else None
+    return new if isinstance(new, str) and new else None
 
 
 @router.get("/documents/{document_id}/history")
@@ -166,11 +197,15 @@ async def history(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) 
     doc = await docs.get_document_by_id(session, ctx, document_id)
     rows: list[AuditLog] = await docs.history(session, ctx, doc)
     amounts = ctx.can(AMOUNTS_READ, doc.project_id)
+    names = await display_names(session, ctx.org_id, (r.user_id for r in rows))
     return [
         HistoryOut(
             at=r.at,
             user_id=r.user_id,
+            user_name=names.get(r.user_id),
             action=r.action,
+            event=docs.history_event(r),
+            note=_note(r),
             entity=r.entity,
             changes=r.changes if amounts else dict.fromkeys(r.changes, "***"),
         )
@@ -182,8 +217,12 @@ async def history(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) 
 async def pending(session: SessionDep, ctx: ContextDep) -> list[DocumentOut]:
     """Documents whose current approval step the caller may decide."""
     out: list[DocumentOut] = []
-    for doc, step in await approvals.pending_for_user(session, ctx):
+    rows = await approvals.pending_for_user(session, ctx)
+    summaries = await docs.describe(session, ctx, [doc for doc, _ in rows])
+    for doc, step in rows:
         item = DocumentOut.of(doc, ctx, [step])
         item.actions = ["approve", "return", "comment"]  # eligible by construction
+        if summary := summaries.get(doc.id):
+            item.summary = SummaryOut.model_validate(summary, from_attributes=True)
         out.append(item)
     return out

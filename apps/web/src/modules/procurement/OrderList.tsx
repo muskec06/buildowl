@@ -8,7 +8,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Badge, Button, DataTable, DateText, MoneyText, Select, StatusBadge } from "@/design";
+import { Badge, Button, DataTable, DateText, MoneyText, Select, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { DOC_STATUSES, type DocStatus } from "./parts";
@@ -39,13 +39,13 @@ export function OrderList() {
       }),
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       c.accessor((r) => parties.name(r.party_id) ?? "", {
         id: "party",
         header: t("quote.field.party"),
-        meta: { label: t("quote.field.party") },
+        meta: { label: t("quote.field.party"), card: "title" },
       }),
       c.accessor("gross", {
         header: t("quote.total.gross"),
@@ -72,9 +72,9 @@ export function OrderList() {
   }, [t, parties]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("order.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("order.list.title")}</PageTitle>
         {current && can("procurement.order.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/procurement/orders/new")}>
             {t("order.new")}

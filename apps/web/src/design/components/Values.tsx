@@ -14,7 +14,7 @@ export function MoneyText({ value, currency = "₺" }: { value: string | null; c
   }
   const negative = value.trim().startsWith("-");
   return (
-    <span className={negative ? "tabular-nums text-danger" : "tabular-nums"}>
+    <span className={negative ? "whitespace-nowrap tabular-nums text-danger" : "whitespace-nowrap tabular-nums"}>
       {formatMoney(value, locale, currency)}
     </span>
   );
@@ -30,5 +30,5 @@ export function DateText({ value }: { value: string | null }) {
   const { locale } = useI18n();
   if (!value) return <span className="text-fg-muted">—</span>;
   const text = value.length > 10 ? formatDateTime(value, locale) : formatDate(value, locale);
-  return <time dateTime={value}>{text}</time>;
+  return <time dateTime={value} className="whitespace-nowrap">{text}</time>;
 }

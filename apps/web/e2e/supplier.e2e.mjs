@@ -22,7 +22,7 @@ try {
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
   await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   const table = page.getByRole("table", { name: "Firmalar" });
-  await table.getByRole("cell", { name: "Örnek Taşeron E2E" }).dblclick();
+  await table.getByRole("cell", { name: "Örnek Taşeron E2E" }).click();
   await page.getByRole("heading", { name: "Örnek Taşeron E2E" }).waitFor();
 
   await page.getByRole("button", { name: "Kişi ekle" }).click();

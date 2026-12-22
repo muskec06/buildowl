@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { api, call, type Schemas } from "@/api/client";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Button, Card, DownloadLink, EmptyState, MoneyText, Skeleton, Stat, Table, Td, Th, Tr } from "@/design";
+import { Button, Card, DownloadLink, EmptyState, MoneyText, Skeleton, Stat, Table, Td, Th, Tr, PageTitle, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { indent, treeOrder } from "./parts";
@@ -56,8 +56,8 @@ export function Summary() {
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-xl font-semibold text-fg">{t("cost.summary.title")}</h1>
-      <div className="flex gap-2">
+      <PageTitle>{t("cost.summary.title")}</PageTitle>
+      <div className="flex flex-wrap gap-2">
         {current && (
           <DownloadLink href={summaryReport(current.id, locale)} icon={<FileSpreadsheet className="size-4" aria-hidden />}>
             {t("cost.summary.report")}
@@ -74,7 +74,7 @@ export function Summary() {
   );
   if (!current) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4 sm:p-6">
         {header}
         <EmptyState title={t("shell.project.none")} />
       </div>
@@ -82,7 +82,7 @@ export function Summary() {
   }
   if (cost.isError) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4 sm:p-6">
         {header}
         <EmptyState title={t("list.error")} />
       </div>
@@ -90,7 +90,7 @@ export function Summary() {
   }
   if (!cost.data) {
     return (
-      <div className="space-y-4 p-6" aria-busy>
+      <div className="space-y-4 p-4 sm:p-6" aria-busy>
         {header}
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-64 w-full" />
@@ -103,16 +103,16 @@ export function Summary() {
   const over = totals.variance.trim().startsWith("-");
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-4 sm:p-6">
       {header}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <StatGrid>
         <Stat label={t("cost.figure.budget")} value={<MoneyText value={totals.budget} />} />
         <Stat label={t("cost.figure.commitment")} value={<MoneyText value={totals.commitment} />} />
         <Stat label={t("cost.figure.actual")} value={<MoneyText value={totals.actual} />} />
         <Stat label={t("cost.figure.forecast")} value={<MoneyText value={totals.forecast} />} />
         <Stat label={t("cost.figure.variance")} value={<MoneyText value={totals.variance} />} tone={over ? "warning" : undefined} />
         <Stat label={t("cost.figure.paid")} value={<MoneyText value={totals.paid} />} />
-      </dl>
+      </StatGrid>
       {!data.budget_id && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm text-fg-muted">
           {t("cost.summary.no_budget")}{" "}

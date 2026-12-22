@@ -7,7 +7,7 @@ import { z } from "zod";
 import { api, call, type Schemas } from "@/api/client";
 import { changedFields } from "@/app/form/diff";
 import { useForm } from "@/app/form/useForm";
-import { Button, Card, DateInput, EmptyState, Field, Input, MoneyInput, Skeleton, Textarea } from "@/design";
+import { Button, Card, DateInput, EmptyState, Field, Input, MoneyInput, Skeleton, Textarea, PageTitle } from "@/design";
 import { useI18n, type MessageKey } from "@/i18n";
 
 import { ClaimBreakdown, Warnings } from "./claimParts";
@@ -252,12 +252,12 @@ function FormBody({ mode, contractId, claim }: { mode: Mode; contractId: string;
 
 function Page({ title, back, children }: { title: string; back: { to: string; label: string }; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <Link to={back.to} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {back.label}
       </Link>
-      <h1 className="text-xl font-semibold text-fg">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       {children}
     </div>
   );

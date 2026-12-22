@@ -118,7 +118,7 @@ try {
   check(await page.getByText("%15,00").first().isVisible(), "progress summary shows the work items");
 
   await page.goto(`${base}/site/reports`);
-  await page.getByRole("table", { name: "Günlük raporlar" }).getByText("Onaylı").waitFor();
+  await page.getByRole("list", { name: "Günlük raporlar" }).getByText("Onaylı").waitFor();
   check(true, "list shows the approved report");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {

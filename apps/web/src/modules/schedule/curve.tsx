@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, call, type Schemas } from "@/api/client";
-import { Badge, Chart, Skeleton, Stat, formatDate, formatDecimal, formatPercent, shiftDecimal, type ChartSeries } from "@/design";
+import { Badge, Chart, Skeleton, Stat, formatDate, formatDecimal, formatPercent, shiftDecimal, type ChartSeries, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 export type Curve = Schemas["CurveOut"];
@@ -38,7 +38,7 @@ export function CurveView({ curve, height }: { curve: Curve; height?: number }) 
   if (curve.points.length === 0) return <p className="text-sm text-fg-muted">{t("schedule.curve.empty")}</p>;
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-3 gap-3">
+      <StatGrid>
         <Stat label={t("schedule.curve.planned_now")} value={pct(curve.planned_now)} />
         <Stat label={t("schedule.curve.actual_now")} value={pct(curve.actual_now)} />
         <Stat
@@ -46,7 +46,7 @@ export function CurveView({ curve, height }: { curve: Curve; height?: number }) 
           value={curve.variance == null ? "—" : t("schedule.curve.points", { value: signed(curve.variance) })}
           tone={curve.behind ? "warning" : undefined}
         />
-      </dl>
+      </StatGrid>
       {curve.behind && (
         <p role="status" className="flex items-center gap-2 text-sm text-fg">
           <Badge tone="warning">{t("schedule.curve.behind")}</Badge>

@@ -8,7 +8,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { useForm } from "@/app/form/useForm";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Button, Card, DateInput, Field, Input, MoneyInput, Select, Textarea, formatDate, formatMoney } from "@/design";
+import { Button, Card, DateInput, Field, Input, MoneyInput, Select, Textarea, formatDate, formatMoney, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 const NONE = "__none__";
@@ -95,12 +95,12 @@ export function NewCheque() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <Link to="/finance/cheques" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("cheque.list.title")}
       </Link>
-      <h1 className="text-xl font-semibold text-fg">{t("cheque.form.title")}</h1>
+      <PageTitle>{t("cheque.form.title")}</PageTitle>
       <form
         noValidate
         className="space-y-4"

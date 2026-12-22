@@ -34,6 +34,7 @@ MANIFEST = Manifest(
     document_types=(
         DocumentType(
             code="site.daily_report",
+            describe="buildowl.modules.site.describe:daily_report",
             prefix="GNR",
             label_key="site.doc.daily_report",
             table="site_daily_report",
@@ -41,10 +42,38 @@ MANIFEST = Manifest(
         ),
     ),
     menu=(
-        MenuItem(key="site.menu", path="/site/photos", permission="site.read", order=32),
-        MenuItem(key="site.menu.reports", path="/site/reports", permission="site.read", order=33),
-        MenuItem(key="site.menu.progress", path="/site/progress", permission="site.read", order=34),
-        MenuItem(key="site.menu.punch", path="/site/punch", permission="site.read", order=35),
+        MenuItem(
+            key="site.menu",
+            path="/site/photos",
+            permission="site.read",
+            order=32,
+            icon="camera",
+            group="menu.group.site",
+        ),
+        MenuItem(
+            key="site.menu.reports",
+            path="/site/reports",
+            permission="site.read",
+            order=33,
+            icon="clipboard",
+            group="menu.group.site",
+        ),
+        MenuItem(
+            key="site.menu.progress",
+            path="/site/progress",
+            permission="site.read",
+            order=34,
+            icon="trending-up",
+            group="menu.group.site",
+        ),
+        MenuItem(
+            key="site.menu.punch",
+            path="/site/punch",
+            permission="site.read",
+            order=35,
+            icon="clipboard-x",
+            group="menu.group.site",
+        ),
     ),
     widgets=(DashboardWidget("site.progress", "site.read", order=58),),
     attachables=(

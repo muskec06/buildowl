@@ -28,17 +28,27 @@ MANIFEST = Manifest(
         Permission("contract.claim.approve", roles=("approver", "admin")),
     ),
     menu=(
-        MenuItem(key="contract.menu", path="/contract", permission="contract.read", order=10),
+        MenuItem(
+            key="contract.menu",
+            path="/contract",
+            permission="contract.read",
+            order=10,
+            icon="file-signature",
+            group="menu.group.contract",
+        ),
         MenuItem(
             key="contract.menu.claims",
             path="/contract/claims",
             permission="contract.read",
             order=11,
+            icon="receipt",
+            group="menu.group.contract",
         ),
     ),
     document_types=(
         DocumentType(
             code="contract.contract",
+            describe="buildowl.modules.contract.describe:contract",
             prefix="SOZ",
             label_key="contract.doc.contract",
             table="contract_contract",
@@ -48,6 +58,7 @@ MANIFEST = Manifest(
         ),
         DocumentType(
             code="contract.claim",
+            describe="buildowl.modules.contract.describe:claim",
             prefix="HKD",
             label_key="contract.doc.claim",
             table="contract_claim",
@@ -56,6 +67,7 @@ MANIFEST = Manifest(
         # closeout (D-127): one page per record, linked to its contract
         DocumentType(
             code="contract.extra_work",
+            describe="buildowl.modules.contract.describe:extra_work",
             prefix="EKI",
             label_key="contract.doc.extra_work",
             table="contract_extra_work",
@@ -65,6 +77,7 @@ MANIFEST = Manifest(
         ),
         DocumentType(
             code="contract.retention_release",
+            describe="buildowl.modules.contract.describe:retention_release",
             prefix="TIA",
             label_key="contract.doc.retention_release",
             table="contract_retention_release",
@@ -74,6 +87,7 @@ MANIFEST = Manifest(
         ),
         DocumentType(
             code="contract.final_account",
+            describe="buildowl.modules.contract.describe:final_account",
             prefix="KHS",
             label_key="contract.doc.final_account",
             table="contract_final_account",

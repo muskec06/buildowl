@@ -80,7 +80,8 @@ export function DocumentHeader({
       title={title}
       document={{
         ...document,
-        amount: amountless ? undefined : document.amount,
+        // No amount at all is not the same as one the reader may not see.
+        amount: amountless || (document.amount == null && !document.amount_hidden) ? undefined : document.amount,
         status: document.status as "draft" | "pending" | "approved" | "cancelled",
         actions: allowed,
       }}

@@ -71,7 +71,7 @@ try {
   check(/ODM-\d{4}-\d{4}/.test(number ?? ""), `payment approved by another user (${number})`);
 
   await page.goto(`${base}/contract`);
-  await page.getByRole("cell", { name: "E2E-1" }).dblclick();
+  await page.getByRole("cell", { name: "E2E-1" }).click();
   const payments = page.getByRole("table", { name: "Ödemeler" });
   await payments.getByRole("cell", { name: "Onaylı" }).waitFor();
   check(await payments.getByText("100.000,00 ₺").isVisible(), "contract detail lists the approved payment");

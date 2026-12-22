@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) =>
 const ME = { id: "u1", email: "kullanici@example.com", display_name: "Örnek Kullanıcı", totp_enabled: false };
 const SHELL = {
   modules: ["contract"],
-  menu: [{ module: "contract", key: "contract.menu", path: "/contract" }],
+  menu: [{ module: "contract", key: "contract.menu", path: "/contract", icon: "file-signature", group: "menu.group.contract" }],
   projects: [{ id: "p1", code: "P-01", name: "Örnek Proje", permissions: ["contract.read"] }],
   document_types: [],
   widgets: [],
@@ -52,6 +52,20 @@ describe("app shell", () => {
     mockApi({ "/api/v1/auth/me": () => json({ detail: { code: "not_authenticated" } }, 401) });
     renderApp();
     expect(await screen.findByRole("button", { name: "Giriş yap" })).toBeTruthy();
+  });
+
+  it("says why a sign-in was refused and keeps the form", async () => {
+    mockApi({
+      "/api/v1/auth/me": () => json({ detail: { code: "not_authenticated" } }, 401),
+      "/api/v1/auth/login": () => json({ detail: { code: "invalid_credentials" } }, 401),
+    });
+    renderApp();
+    const email = (await screen.findByLabelText("E-posta")) as HTMLInputElement;
+    fireEvent.change(email, { target: { value: "kullanici@example.com" } });
+    fireEvent.change(screen.getByLabelText("Parola"), { target: { value: "yanlış" } });
+    fireEvent.submit(email.form!);
+    expect((await screen.findByRole("alert")).textContent).toBe("E-posta veya parola hatalı");
+    expect((screen.getByLabelText("E-posta") as HTMLInputElement).value).toBe("kullanici@example.com");
   });
 
   it("offers single sign-on when configured and shows a refused sign-in", async () => {

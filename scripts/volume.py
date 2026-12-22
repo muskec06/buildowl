@@ -244,7 +244,9 @@ async def prepare(engine: AsyncEngine, factor: int, projects: int) -> uuid.UUID:
         await multiply(session, data.project_id, factor, projects)
         await session.execute(text("""
             INSERT INTO core_notification (id, org_id, user_id, kind, document_id, params)
-            SELECT gen_random_uuid(), org_id, :u, 'approval.requested', id, '{}'
+            SELECT gen_random_uuid(), org_id, :u, 'approval.pending', id,
+                   jsonb_build_object('number', number, 'doc_type', doc_type,
+                                      'entity_id', entity_id)
             FROM core_document LIMIT 5000"""), {"u": user.id})  # fmt: skip
         await session.commit()
     async with engine.connect() as conn:

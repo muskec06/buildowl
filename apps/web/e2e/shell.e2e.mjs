@@ -18,6 +18,10 @@ function check(cond, message) {
 try {
   await page.goto(base);
   await page.getByLabel("E-posta").fill(process.env.E2E_EMAIL);
+  await page.getByLabel("Parola").fill("yanlis-parola");
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
+  await page.getByRole("alert").getByText("E-posta veya parola hatalı").waitFor();
+  check((await page.getByLabel("E-posta").inputValue()) === process.env.E2E_EMAIL, "a wrong password says so and keeps the e-mail");
   await page.getByLabel("Parola").fill(process.env.E2E_PASSWORD);
   await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
 
@@ -30,6 +34,13 @@ try {
   await page.keyboard.press("Enter");
   await page.waitForURL("**/contract");
   check(true, "command palette navigates to /contract");
+
+  await page.waitForFunction(() => document.title === "Sözleşmeler · BuildOwl");
+  check(true, "the tab is named after the screen");
+  await page.goto(`${base}/olmayan-sayfa`);
+  await page.getByText("Sayfa bulunamadı").waitFor();
+  await page.getByRole("link", { name: "Ana sayfaya dön" }).click();
+  check(true, "an unknown address says so and leads home");
 
   await page.getByRole("button", { name: /^Bildirimler/ }).click();
   await page.getByRole("button", { name: "Tümünü okundu yap" }).or(page.getByText("Bildirim yok")).waitFor();

@@ -17,7 +17,9 @@ export {
 export { Card, EmptyState, Skeleton } from "./components/Feedback";
 export { Checkbox, Field, Input, Textarea } from "./components/Field";
 export { FileButton, ImageGrid, ImageView, type ImageTile } from "./components/Media";
-export { Stat } from "./components/Stat";
+export { Stat, StatGrid } from "./components/Stat";
+export { Logo } from "./components/Logo";
+export { PageTitle, usePageTitle } from "./components/PageTitle";
 export {
   Dialog,
   DialogClose,

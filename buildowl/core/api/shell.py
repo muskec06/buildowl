@@ -21,6 +21,7 @@ class MenuItemOut(BaseModel):
     key: str
     path: str
     icon: str
+    group: str
     module: str
 
 
@@ -63,7 +64,12 @@ def _granted(ctx: ServiceContext, permission: str) -> bool:
 async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
     enabled = await enabled_modules(session, ctx.org_id)
     menu = [
-        (item.order, MenuItemOut(key=item.key, path=item.path, icon=item.icon, module=m.name))
+        (
+            item.order,
+            MenuItemOut(
+                key=item.key, path=item.path, icon=item.icon, group=item.group, module=m.name
+            ),
+        )
         for m in registry.modules.values()
         if m.name in enabled
         for item in m.menu

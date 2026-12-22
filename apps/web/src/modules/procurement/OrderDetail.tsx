@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call } from "@/api/client";
-import { ContextPanel } from "@/app/ContextPanel";
+import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
 import { Badge, Card, DateText, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr, formatDate } from "@/design";
@@ -52,87 +52,84 @@ export function OrderDetail() {
   );
 
   return (
-    <div className="flex min-h-full">
-      <div className="min-w-0 flex-1 space-y-4 p-6">
-        <Link
-          to={order.request_id ? `/procurement/requests/${order.request_id}` : "/procurement/orders"}
-          className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          {order.request_id ? t("procurement.doc.request") : t("order.list.title")}
-        </Link>
-        <DocumentHeader
-          title={title}
-          document={document}
-          onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
-          onEdit={() => navigate(`/procurement/orders/${id}/edit`)}
-          onSubmit={(key) =>
-            call(
-              api.POST("/api/v1/procurement/orders/{order_id}/submit", {
-                params: { path: { order_id: id } },
-                headers: { "Idempotency-Key": key },
-              }),
-            )
-          }
-        />
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          {field(t("quote.field.party"), parties.name(order.party_id) ?? "—")}
-          {field(t("order.field.order_date"), <DateText value={order.order_date} />)}
-          {field(t("order.field.delivery_due"), order.delivery_due ? <DateText value={order.delivery_due} /> : "—")}
-          {field(t("quote.total.net"), <MoneyText value={order.net} />)}
-          {field(t("quote.total.gross"), <MoneyText value={order.gross} />)}
-          {field(t("order.field.note"), order.note ?? "—")}
-        </dl>
-        <Card title={t("request.form.lines")}>
-          <Table>
-            <thead>
-              <tr>
-                <Th numeric>#</Th>
-                <Th>{t("request.line.description")}</Th>
-                <Th numeric>{t("request.line.quantity")}</Th>
-                <Th numeric>{t("quote.field.unit_price")}</Th>
-                <Th numeric>{t("quote.field.vat_rate")}</Th>
-                <Th numeric>{t("quote.total.net")}</Th>
-                <Th numeric>{t("order.line.delivered")}</Th>
-                <Th numeric>{t("order.line.open")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l) => (
-                <Tr key={l.id}>
-                  <Td numeric>{l.position}</Td>
-                  <Td>
-                    {l.description}
-                    {l.exceeds_request && (
-                      <span className="ml-2">
-                        <Badge tone="warning">{t("order.exceeds_request")}</Badge>
-                      </span>
-                    )}
-                  </Td>
-                  <Td numeric>
-                    <QuantityText value={l.quantity} unit={l.unit} />
-                  </Td>
-                  <Td numeric>
-                    <PriceText value={l.unit_price} />
-                  </Td>
-                  <Td numeric>{vatLabel(l.vat_rate)}</Td>
-                  <Td numeric>
-                    <MoneyText value={l.net} />
-                  </Td>
-                  <Td numeric>
-                    <QuantityText value={l.delivered} />
-                  </Td>
-                  <Td numeric>
-                    <QuantityText value={l.open} />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-        <Deliveries orderId={order.id} approved={document.status === "approved"} lines={lines} />
-      </div>
-      <ContextPanel documentId={document.id} />
-    </div>
+    <DocumentPage document={document}>
+      <Link
+        to={order.request_id ? `/procurement/requests/${order.request_id}` : "/procurement/orders"}
+        className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {order.request_id ? t("procurement.doc.request") : t("order.list.title")}
+      </Link>
+      <DocumentHeader
+        title={title}
+        document={document}
+        onChanged={() => void client.invalidateQueries({ queryKey: ["document-owner"] })}
+        onEdit={() => navigate(`/procurement/orders/${id}/edit`)}
+        onSubmit={(key) =>
+          call(
+            api.POST("/api/v1/procurement/orders/{order_id}/submit", {
+              params: { path: { order_id: id } },
+              headers: { "Idempotency-Key": key },
+            }),
+          )
+        }
+      />
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        {field(t("quote.field.party"), parties.name(order.party_id) ?? "—")}
+        {field(t("order.field.order_date"), <DateText value={order.order_date} />)}
+        {field(t("order.field.delivery_due"), order.delivery_due ? <DateText value={order.delivery_due} /> : "—")}
+        {field(t("quote.total.net"), <MoneyText value={order.net} />)}
+        {field(t("quote.total.gross"), <MoneyText value={order.gross} />)}
+        {field(t("order.field.note"), order.note ?? "—")}
+      </dl>
+      <Card title={t("request.form.lines")}>
+        <Table>
+          <thead>
+            <tr>
+              <Th numeric>#</Th>
+              <Th>{t("request.line.description")}</Th>
+              <Th numeric>{t("request.line.quantity")}</Th>
+              <Th numeric>{t("quote.field.unit_price")}</Th>
+              <Th numeric>{t("quote.field.vat_rate")}</Th>
+              <Th numeric>{t("quote.total.net")}</Th>
+              <Th numeric>{t("order.line.delivered")}</Th>
+              <Th numeric>{t("order.line.open")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <Tr key={l.id}>
+                <Td numeric>{l.position}</Td>
+                <Td>
+                  {l.description}
+                  {l.exceeds_request && (
+                    <span className="ml-2">
+                      <Badge tone="warning">{t("order.exceeds_request")}</Badge>
+                    </span>
+                  )}
+                </Td>
+                <Td numeric>
+                  <QuantityText value={l.quantity} unit={l.unit} />
+                </Td>
+                <Td numeric>
+                  <PriceText value={l.unit_price} />
+                </Td>
+                <Td numeric>{vatLabel(l.vat_rate)}</Td>
+                <Td numeric>
+                  <MoneyText value={l.net} />
+                </Td>
+                <Td numeric>
+                  <QuantityText value={l.delivered} />
+                </Td>
+                <Td numeric>
+                  <QuantityText value={l.open} />
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+      <Deliveries orderId={order.id} approved={document.status === "approved"} lines={lines} />
+    </DocumentPage>
   );
 }

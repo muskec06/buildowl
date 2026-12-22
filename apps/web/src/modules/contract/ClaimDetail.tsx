@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError, api, call } from "@/api/client";
-import { ContextPanel } from "@/app/ContextPanel";
+import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
 import { DateText, EmptyState, Skeleton, formatDate } from "@/design";
@@ -48,49 +48,46 @@ export function ClaimDetail() {
   const refresh = () => client.invalidateQueries({ queryKey: ["document-owner"] });
 
   return (
-    <div className="flex min-h-full">
-      <div className="min-w-0 flex-1 space-y-4 p-6">
-        <Link to={`/contract/${claim.contract_id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
-          <ArrowLeft className="size-4" aria-hidden />
-          {c ? `${t("contract.doc.contract")} ${c.number}` : t("contract.doc.contract")}
-        </Link>
-        <DocumentHeader
-          title={title}
-          document={document}
-          onChanged={() => void refresh()}
-          onEdit={() => navigate(`/contract/claims/${claimId}/edit`)}
-          onCorrectPage={() => navigate(`/contract/claims/${claimId}/correct`)}
-          onSubmit={(key) =>
-            call(
-              api.POST("/api/v1/contract/claims/{claim_id}/submit", {
-                params: { path: { claim_id: claimId } },
-                headers: { "Idempotency-Key": key },
-              }),
-            )
-          }
-        />
-        <Warnings codes={warnings} />
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-xs text-fg-muted">{t("claim.field.period_end")}</dt>
-            <dd className="font-semibold text-fg">
-              <DateText value={claim.period_end} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-muted">{t("claim.field.claim_no")}</dt>
-            <dd className="font-semibold text-fg">{claim.claim_no ?? "—"}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="text-xs text-fg-muted">{t("claim.field.note")}</dt>
-            <dd className="text-fg">{claim.note ?? "—"}</dd>
-          </div>
-        </dl>
-        <div className="max-w-xl">
-          <ClaimBreakdown title={t("claim.calc.title")} calc={claim} />
+    <DocumentPage document={document}>
+      <Link to={`/contract/${claim.contract_id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+        <ArrowLeft className="size-4" aria-hidden />
+        {c ? `${t("contract.doc.contract")} ${c.number}` : t("contract.doc.contract")}
+      </Link>
+      <DocumentHeader
+        title={title}
+        document={document}
+        onChanged={() => void refresh()}
+        onEdit={() => navigate(`/contract/claims/${claimId}/edit`)}
+        onCorrectPage={() => navigate(`/contract/claims/${claimId}/correct`)}
+        onSubmit={(key) =>
+          call(
+            api.POST("/api/v1/contract/claims/{claim_id}/submit", {
+              params: { path: { claim_id: claimId } },
+              headers: { "Idempotency-Key": key },
+            }),
+          )
+        }
+      />
+      <Warnings codes={warnings} />
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-fg-muted">{t("claim.field.period_end")}</dt>
+          <dd className="font-semibold text-fg">
+            <DateText value={claim.period_end} />
+          </dd>
         </div>
+        <div>
+          <dt className="text-xs text-fg-muted">{t("claim.field.claim_no")}</dt>
+          <dd className="font-semibold text-fg">{claim.claim_no ?? "—"}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-xs text-fg-muted">{t("claim.field.note")}</dt>
+          <dd className="text-fg">{claim.note ?? "—"}</dd>
+        </div>
+      </dl>
+      <div className="max-w-xl">
+        <ClaimBreakdown title={t("claim.calc.title")} calc={claim} />
       </div>
-      <ContextPanel documentId={document.id} />
-    </div>
+    </DocumentPage>
   );
 }

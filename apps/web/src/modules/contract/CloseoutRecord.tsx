@@ -3,10 +3,10 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router";
 
 import { ApiError, api, call } from "@/api/client";
-import { ContextPanel } from "@/app/ContextPanel";
+import { DocumentPage } from "@/app/document/DocumentPage";
 import { DocumentHeader } from "@/app/document/DocumentHeader";
 import { useParties } from "@/app/reference";
-import { Card, DateText, EmptyState, MoneyText, Skeleton, Stat } from "@/design";
+import { Card, DateText, EmptyState, MoneyText, Skeleton, Stat, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { FinalAccountFigures, useRefreshCloseout } from "./closeout";
@@ -47,40 +47,37 @@ export function CloseoutRecord() {
   const { extra_work: extra, release, final_account: account } = record;
 
   return (
-    <div className="flex min-h-full">
-      <div className="min-w-0 flex-1 space-y-4 p-6">
-        <Link to={`/contract/${record.contract_id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
-          <ArrowLeft className="size-4" aria-hidden />
-          {t("contract.doc.contract")} {record.contract_number}
-        </Link>
-        <DocumentHeader title={title} document={document} onChanged={() => void refresh()} onSubmit={submit} />
-        {extra && (
-          <Card>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Stat label={t("contract.extra.order_date")} value={<DateText value={extra.order_date} />} />
-              <Stat label={t("contract.closeout.amount")} value={<MoneyText value={extra.amount} />} />
-            </dl>
-            <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{extra.description}</p>
-          </Card>
-        )}
-        {release && (
-          <Card>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Stat label={t("contract.release.release_date")} value={<DateText value={release.release_date} />} />
-              <Stat label={t("contract.closeout.amount")} value={<MoneyText value={release.amount} />} />
-            </dl>
-            {release.note && <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{release.note}</p>}
-          </Card>
-        )}
-        {account && (
-          <Card title={t("contract.final.account_date")} actions={<DateText value={account.account_date} />}>
-            <FinalAccountFigures account={account} />
-            {document.status === "draft" && <p className="mt-3 text-sm text-fg-muted">{t("contract.final.recomputed")}</p>}
-            {account.note && <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{account.note}</p>}
-          </Card>
-        )}
-      </div>
-      <ContextPanel documentId={document.id} />
-    </div>
+    <DocumentPage document={document}>
+      <Link to={`/contract/${record.contract_id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("contract.doc.contract")} {record.contract_number}
+      </Link>
+      <DocumentHeader title={title} document={document} onChanged={() => void refresh()} onSubmit={submit} />
+      {extra && (
+        <Card>
+          <StatGrid>
+            <Stat label={t("contract.extra.order_date")} value={<DateText value={extra.order_date} />} />
+            <Stat label={t("contract.closeout.amount")} value={<MoneyText value={extra.amount} />} />
+          </StatGrid>
+          <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{extra.description}</p>
+        </Card>
+      )}
+      {release && (
+        <Card>
+          <StatGrid>
+            <Stat label={t("contract.release.release_date")} value={<DateText value={release.release_date} />} />
+            <Stat label={t("contract.closeout.amount")} value={<MoneyText value={release.amount} />} />
+          </StatGrid>
+          {release.note && <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{release.note}</p>}
+        </Card>
+      )}
+      {account && (
+        <Card title={t("contract.final.account_date")} actions={<DateText value={account.account_date} />}>
+          <FinalAccountFigures account={account} />
+          {document.status === "draft" && <p className="mt-3 text-sm text-fg-muted">{t("contract.final.recomputed")}</p>}
+          {account.note && <p className="mt-3 text-sm whitespace-pre-wrap text-fg">{account.note}</p>}
+        </Card>
+      )}
+    </DocumentPage>
   );
 }

@@ -24,17 +24,27 @@ MANIFEST = Manifest(
         Permission("finance.cheque.write", roles=("finance", "admin")),
     ),
     menu=(
-        MenuItem(key="finance.menu", path="/finance", permission="finance.read", order=20),
+        MenuItem(
+            key="finance.menu",
+            path="/finance",
+            permission="finance.read",
+            order=20,
+            icon="wallet",
+            group="menu.group.finance",
+        ),
         MenuItem(
             key="finance.menu.cheques",
             path="/finance/cheques",
             permission="finance.read",
             order=21,
+            icon="banknote",
+            group="menu.group.finance",
         ),
     ),
     document_types=(
         DocumentType(
             code="finance.payment",
+            describe="buildowl.modules.finance.describe:payment",
             prefix="ODM",
             label_key="finance.doc.payment",
             table="finance_payment",

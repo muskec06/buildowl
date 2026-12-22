@@ -8,7 +8,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Button, Checkbox, DataTable, DateInput, DateText, MoneyText, Select } from "@/design";
+import { Button, Checkbox, DataTable, DateInput, DateText, MoneyText, Select, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { CHEQUE_STATUSES, ChequeStatusBadge, type ChequeStatus } from "./parts";
@@ -61,7 +61,7 @@ export function ChequeList() {
       c.accessor((r) => parties.name(r.party_id) ?? "", {
         id: "party",
         header: t("cheque.field.party"),
-        meta: { label: t("cheque.field.party") },
+        meta: { label: t("cheque.field.party"), card: "title" },
       }),
       c.accessor("amount", {
         header: t("cheque.field.amount"),
@@ -77,9 +77,9 @@ export function ChequeList() {
   }, [t, parties]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("cheque.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("cheque.list.title")}</PageTitle>
         {current && can("finance.cheque.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/finance/cheques/new")}>
             {t("cheque.new")}

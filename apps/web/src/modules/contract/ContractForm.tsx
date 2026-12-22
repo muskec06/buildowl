@@ -22,6 +22,7 @@ import {
   Textarea,
   compareDecimal,
   shiftDecimal,
+  PageTitle,
 } from "@/design";
 import { useI18n, type MessageKey } from "@/i18n";
 
@@ -304,15 +305,15 @@ export function ContractForm({ mode }: { mode: Mode }) {
   else if (!detail.data) body = <Skeleton className="h-64 w-full" />;
   else body = <FormBody key={detail.data.contract.id} mode={mode} contract={detail.data.contract} />;
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <Link to={mode === "create" ? "/contract" : `/contract/${id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t(mode === "create" ? "contract.list.title" : "contract.doc.contract")}
       </Link>
-      <h1 className="text-xl font-semibold text-fg">
+      <PageTitle>
         {title}
         {detail.data && mode !== "create" ? ` — ${detail.data.contract.number}` : ""}
-      </h1>
+      </PageTitle>
       {body}
     </div>
   );

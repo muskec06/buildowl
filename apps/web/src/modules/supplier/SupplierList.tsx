@@ -8,7 +8,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
-import { Badge, Button, Checkbox, DataTable, Select } from "@/design";
+import { Badge, Button, Checkbox, DataTable, Select, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { PARTY_ROLES, useRoleLabel } from "./parts";
@@ -47,7 +47,7 @@ export function SupplierList() {
   const columns = useMemo(() => {
     const c = createColumnHelper<Row>();
     return [
-      c.accessor("name", { header: t("supplier.field.name"), meta: { label: t("supplier.field.name") } }),
+      c.accessor("name", { header: t("supplier.field.name"), meta: { label: t("supplier.field.name"), card: "title" } }),
       c.accessor((r) => roleLabel(r.roles), { id: "roles", header: t("supplier.field.roles"), meta: { label: t("supplier.field.roles") } }),
       c.accessor((r) => r.categories.join(", "), {
         id: "categories",
@@ -62,6 +62,7 @@ export function SupplierList() {
         meta: { label: t("supplier.field.documents") },
         cell: (v) => {
           const r = v.row.original;
+          if (r.expired_documents + r.expiring_documents === 0) return "—";
           return (
             <span className="inline-flex flex-wrap gap-1">
               {r.expired_documents > 0 && <Badge tone="danger">{t("supplier.docs.expired", { count: r.expired_documents })}</Badge>}
@@ -74,9 +75,9 @@ export function SupplierList() {
   }, [t, roleLabel]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("supplier.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("supplier.list.title")}</PageTitle>
         {can("core.parties.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/supplier/new")}>
             {t("supplier.new")}

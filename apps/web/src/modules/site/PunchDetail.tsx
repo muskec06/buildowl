@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, idempotencyKey } from "@/api/client";
 import { offlineQueue } from "@/app/offline/queue";
 import { useParties } from "@/app/reference";
-import { Badge, Button, Card, DateText, EmptyState, Field, FileButton, ImageGrid, Skeleton, Textarea, formatDateTime, useToast } from "@/design";
+import { Badge, Button, Card, DateText, EmptyState, Field, FileButton, ImageGrid, Skeleton, Textarea, formatDateTime, useToast, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { PhotoDialog } from "./PhotoDialog";
@@ -107,16 +107,16 @@ export function PunchDetail() {
   const allPhotos = photos.map((p) => ({ ...p.photo, stage: p.stage }));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
+    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
       <Link to="/site/punch" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t("punch.list.title")}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-fg">
+          <PageTitle>
             {item.code} · {item.title}
-          </h1>
+          </PageTitle>
           <div className="flex flex-wrap gap-2">
             <Badge tone={PUNCH_TONE[item.status]}>{t(`punch.status.${item.status as PunchStatus}`)}</Badge>
             {item.overdue && <Badge tone="danger">{t("punch.overdue")}</Badge>}
@@ -176,7 +176,7 @@ export function PunchDetail() {
             </div>
             <div className="flex flex-wrap gap-2">
               {item.transitions.map((to) => (
-                <Button key={to} variant={to === "open" ? "secondary" : "primary"} icon={ICON[to]} loading={busy === to} disabled={busy !== null} onClick={() => void move(to)}>
+                <Button key={to} variant={to === "open" || (to === "closed" && item.transitions.includes("resolved")) ? "secondary" : "primary"} icon={ICON[to]} loading={busy === to} disabled={busy !== null} onClick={() => void move(to)}>
                   {moveLabel(to)}
                 </Button>
               ))}

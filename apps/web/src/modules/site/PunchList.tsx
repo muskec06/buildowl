@@ -8,7 +8,7 @@ import { SavedViewPicker } from "@/app/list/SavedViewPicker";
 import { useCursorList, useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
 import { useParties } from "@/app/reference";
-import { Badge, Button, Checkbox, DataTable, DateText, EmptyState, Select } from "@/design";
+import { Badge, Button, Checkbox, DataTable, DateText, EmptyState, Select, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { useLocations } from "./parts";
@@ -48,7 +48,7 @@ export function PunchList() {
     const c = createColumnHelper<Punch>();
     return [
       c.accessor("code", { header: t("punch.field.code"), meta: { label: t("punch.field.code") } }),
-      c.accessor("title", { header: t("punch.field.title"), meta: { label: t("punch.field.title") } }),
+      c.accessor("title", { header: t("punch.field.title"), meta: { label: t("punch.field.title"), card: "title" } }),
       c.accessor("location_id", { header: t("site.field.location"), meta: { label: t("site.field.location") }, cell: (v) => locations.name(v.getValue()) ?? "—" }),
       c.accessor("party_name", { header: t("punch.field.party"), meta: { label: t("punch.field.party") }, cell: (v) => v.getValue() ?? "—" }),
       c.accessor("due_date", {
@@ -69,8 +69,8 @@ export function PunchList() {
   if (!current) return <EmptyState title={t("site.no_project")} />;
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("punch.list.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("punch.list.title")}</PageTitle>
         {can("site.punch.write") && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/site/punch/new")}>
             {t("punch.new")}

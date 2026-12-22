@@ -7,7 +7,7 @@ import { useNavigate } from "react-router";
 import { api, call, type Schemas } from "@/api/client";
 import { useSavedViews } from "@/app/list/views";
 import { useProject } from "@/app/project";
-import { Button, DataTable, MoneyText, StatusBadge } from "@/design";
+import { Button, DataTable, MoneyText, StatusBadge, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import type { DocStatus } from "./parts";
@@ -31,12 +31,12 @@ export function BudgetList() {
     return [
       c.accessor("number_series", {
         header: t("contract.field.document_no"),
-        meta: { label: t("contract.field.document_no") },
+        meta: { label: t("contract.field.document_no"), nowrap: true },
         cell: (v) => v.getValue() ?? "—",
       }),
       c.accessor("description", {
         header: t("request.field.description"),
-        meta: { label: t("request.field.description") },
+        meta: { label: t("request.field.description"), card: "title" },
         cell: (v) => v.getValue() ?? "—",
       }),
       c.accessor("revision_of", {
@@ -58,9 +58,9 @@ export function BudgetList() {
   }, [t]);
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-fg">{t("budget.list.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("budget.list.title")}</PageTitle>
         {current && can("cost.budget.write") && !open && (
           <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => navigate("/cost/budgets/new")}>
             {t("budget.new")}

@@ -7,18 +7,16 @@ import { ApiError, api, call, idempotencyKey, type Schemas } from "@/api/client"
 import { usePendingApprovals, useShell } from "@/api/hooks";
 import {
   Button,
-  DateText,
   Dialog,
   DialogClose,
   EmptyState,
   MoneyText,
   Skeleton,
-  Table,
-  Td,
   Textarea,
-  Th,
-  Tr,
+  formatDate,
+  formatDateTime,
   useToast,
+  PageTitle,
 } from "@/design";
 import { useI18n } from "@/i18n";
 
@@ -26,7 +24,7 @@ type Doc = Schemas["DocumentOut"];
 type Decision = "approve" | "return";
 
 /** Approve (note optional) or return (reason required) one document from the inbox. */
-function DecisionDialog({ doc, decision, onClose }: { doc: Doc; decision: Decision; onClose: () => void }) {
+function DecisionDialog({ doc, name, decision, onClose }: { doc: Doc; name: string; decision: Decision; onClose: () => void }) {
   const { t, tx } = useI18n();
   const toast = useToast();
   const client = useQueryClient();
@@ -65,6 +63,15 @@ function DecisionDialog({ doc, decision, onClose }: { doc: Doc; decision: Decisi
         </>
       }
     >
+      <p className="mb-3 text-sm font-medium text-fg">
+        {name}
+        {doc.amount != null && (
+          <>
+            {" · "}
+            <MoneyText value={doc.amount} />
+          </>
+        )}
+      </p>
       <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
         {decision === "return" ? t("doc.reason") : t("doc.note")}
         <Textarea value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
@@ -80,15 +87,24 @@ function DecisionDialog({ doc, decision, onClose }: { doc: Doc; decision: Decisi
 
 /** "Onayımı bekleyenler": every document whose current step the user may decide. */
 export function ApprovalsInbox() {
-  const { t, tx } = useI18n();
+  const { t, tx, locale } = useI18n();
   const pending = usePendingApprovals();
   const shell = useShell(true);
   const [deciding, setDeciding] = useState<{ doc: Doc; decision: Decision } | null>(null);
   const types = new Map((shell.data?.document_types ?? []).map((d) => [d.code, d]));
+  const projects = shell.data?.projects ?? [];
+  /** What is being approved: "Hakediş — Örnek Firma — 30.11.2026". */
+  const heading = (doc: Doc) => {
+    const type = types.get(doc.doc_type);
+    const about = doc.summary;
+    return [type ? tx(type.label_key) : doc.doc_type, about?.party ?? about?.subject, about?.date && formatDate(about.date, locale)]
+      .filter(Boolean)
+      .join(" — ");
+  };
 
   return (
-    <div className="space-y-4 p-6">
-      <h1 className="text-xl font-semibold text-fg">{t("approvals.title")}</h1>
+    <div className="space-y-4 p-4 sm:p-6">
+      <PageTitle>{t("approvals.title")}</PageTitle>
       {pending.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : pending.error ? (
@@ -96,63 +112,59 @@ export function ApprovalsInbox() {
       ) : pending.data.length === 0 ? (
         <EmptyState icon={<Inbox className="size-8" aria-hidden />} title={t("approvals.empty")} body={t("approvals.empty.body")} />
       ) : (
-        <Table aria-label={t("approvals.title")}>
-          <thead>
-            <tr>
-              <Th>{t("approvals.type")}</Th>
-              <Th>{t("approvals.submitted_at")}</Th>
-              <Th numeric>{t("doc.amount")}</Th>
-              <Th>{t("doc.steps")}</Th>
-              <Th>
-                <span className="sr-only">{t("doc.actions")}</span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {pending.data.map((doc) => {
-              const type = types.get(doc.doc_type);
-              const href = type?.web_path ? type.web_path.replace("{entity_id}", doc.entity_id) : null;
-              const step = doc.steps[0];
-              return (
-                <Tr key={doc.id}>
-                  <Td>
-                    {href ? (
-                      <Link to={href} className="font-medium text-brand hover:underline">
-                        {type ? tx(type.label_key) : doc.doc_type}
+        <ul aria-label={t("approvals.title")} className="divide-y divide-border rounded-lg border border-border bg-surface">
+          {pending.data.map((doc) => {
+            const path = types.get(doc.doc_type)?.web_path;
+            const name = heading(doc);
+            const step = doc.steps[0];
+            return (
+              <li key={doc.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
+                <div className="min-w-0 flex-1 basis-72 space-y-1">
+                  <p className="font-medium">
+                    {path ? (
+                      <Link to={path.replace("{entity_id}", doc.entity_id)} className="text-brand hover:underline">
+                        {name}
                       </Link>
                     ) : (
-                      (type && tx(type.label_key)) ?? doc.doc_type
+                      name
                     )}
-                  </Td>
-                  <Td>
-                    <DateText value={doc.submitted_at} />
-                  </Td>
-                  <Td numeric>
+                  </p>
+                  {doc.summary?.subject && doc.summary.party && <p className="text-sm break-words text-fg">{doc.summary.subject}</p>}
+                  <p className="text-xs text-fg-muted">
+                    {[
+                      doc.number,
+                      projects.find((p) => p.id === doc.project_id)?.name,
+                      doc.submitted_at && t("approvals.waiting", { time: formatDateTime(doc.submitted_at, locale) }),
+                      step && t("doc.step", { n: step.sequence }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                {(doc.amount != null || doc.amount_hidden) && (
+                  <p className="font-semibold text-fg">
                     <MoneyText value={doc.amount ?? null} />
-                  </Td>
-                  <Td>{step ? t("doc.step", { n: step.sequence }) : "—"}</Td>
-                  <Td className="text-right whitespace-nowrap">
-                    <div className="inline-flex gap-2">
-                      <Button size="sm" icon={<Check className="size-4" aria-hidden />} onClick={() => setDeciding({ doc, decision: "approve" })}>
-                        {t("doc.action.approve")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        icon={<Undo2 className="size-4" aria-hidden />}
-                        onClick={() => setDeciding({ doc, decision: "return" })}
-                      >
-                        {t("doc.action.return")}
-                      </Button>
-                    </div>
-                  </Td>
-                </Tr>
-              );
-            })}
-          </tbody>
-        </Table>
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <Button size="sm" icon={<Check className="size-4" aria-hidden />} onClick={() => setDeciding({ doc, decision: "approve" })}>
+                    {t("doc.action.approve")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Undo2 className="size-4" aria-hidden />}
+                    onClick={() => setDeciding({ doc, decision: "return" })}
+                  >
+                    {t("doc.action.return")}
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      {deciding && <DecisionDialog doc={deciding.doc} decision={deciding.decision} onClose={() => setDeciding(null)} />}
+      {deciding && <DecisionDialog doc={deciding.doc} name={heading(deciding.doc)} decision={deciding.decision} onClose={() => setDeciding(null)} />}
     </div>
   );
 }

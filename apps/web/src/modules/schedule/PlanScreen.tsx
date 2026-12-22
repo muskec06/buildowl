@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 
 import { ApiError, api, call, idempotencyKey } from "@/api/client";
 import { useProject } from "@/app/project";
-import { Badge, Button, Card, DateText, Dialog, EmptyState, Gantt, Skeleton, Table, Td, Th, Tr, formatDate, formatDateTime, todayIso, useToast, type GanttScale } from "@/design";
+import { Badge, Button, Card, DateText, Dialog, EmptyState, Gantt, Skeleton, Table, Td, Th, Tr, formatDate, formatDateTime, todayIso, useToast, type GanttScale, PageTitle } from "@/design";
 import { useI18n } from "@/i18n";
 
 import { ActivityDialog } from "./ActivityDialog";
@@ -207,7 +207,7 @@ export function PlanScreen() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div>
-        <h1 className="text-xl font-semibold text-fg">{t("schedule.title")}</h1>
+        <PageTitle>{t("schedule.title")}</PageTitle>
         <p className="text-sm text-fg-muted">{t("schedule.intro")}</p>
       </div>
       {plan.isPending ? (

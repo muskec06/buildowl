@@ -58,7 +58,7 @@ try {
   check(true, "draft edit saved (PATCH)");
 
   await page.getByRole("toolbar").getByRole("button", { name: "Onaya gönder" }).click();
-  await page.getByText("Onaya gönderildi", { exact: true }).waitFor();
+  await page.getByText("Onaya gönderildi", { exact: true }).first().waitFor();
   await page.getByRole("heading", { level: 1 }).getByText("Onayda").waitFor();
   check(!(await page.getByRole("toolbar").getByRole("button", { name: "Onayla" }).count()), "preparer cannot approve");
   const url = page.url();
@@ -95,8 +95,8 @@ try {
   await page.context().close();
 
   page = await login(process.env.E2E_EMAIL);
-  await page.getByRole("link", { name: /Onayımı bekleyenler/ }).click();
-  await page.getByRole("table", { name: "Onayımı bekleyenler" }).getByRole("link", { name: "Hakediş" }).click();
+  await page.getByRole("link", { name: /^Onaylar/ }).click();
+  await page.getByRole("list", { name: "Onayımı bekleyenler" }).getByRole("link", { name: /^Hakediş — / }).click();
   await page.waitForURL(claimUrl);
   check(true, "inbox lists the claim and opens it");
 
