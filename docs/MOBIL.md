@@ -101,9 +101,13 @@ Xcode'da ekip (Apple Developer hesabı) seçilir, Product → Archive → App St
   Business, APK) sorun yoktur. 03'te bu mod korundu (D-141): reddedilirse önce Apple Business
   Manager özel uygulaması; o da olmazsa web kodunu pakete gömme ayrı adım olarak yazılır.
 
-## Güvenlik politikası (CSP)
+## Güvenlik politikası (CSP) ve WebView sürümü
+Sunucu, sayfayla birlikte Content-Security-Policy gönderir (`deploy/Caddyfile`). Android 14
+emülatöründe (WebView 113) Capacitor köprüsü bu politikayla çalışır. Çok eski WebView sürümlerinde
+köprü satır içi betik ekler ve politika engeller; çözüm cihazda "Android System WebView"
+güncellemesidir, politika gevşetilmez.
 
-Sunucu, sayfayla birlikte Content-Security-Policy gönderir (`deploy/Caddyfile`). İlk cihaz
-denemesinde kamera ve bildirim eklentilerinin çalıştığı görülmeli: çok eski Android WebView
-sürümlerinde Capacitor köprüsü sayfaya satır içi betik ekler ve politika bunu engelleyebilir;
-çözüm cihazda "Android System WebView" güncellemesidir, politika gevşetilmez.
+## Cihaz denemesi (hesap ve sunucu gerekmez)
+`mobile-devices` iş akışı: emülatörde sunucusuz açılış, giriş, fotoğraf, yeniden başlatma,
+çevrimdışı açılış, tek oturum açma; geçici anahtarla imzalı APK ve AAB. `ios` iş akışı (elle): iOS paketi simülatörde.
+Kamera, gerçek bildirim ve gerçek telefon yayın kontrol listesinde elle denenir.

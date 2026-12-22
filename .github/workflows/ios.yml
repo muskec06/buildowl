@@ -1,0 +1,45 @@
+name: ios
+
+# The iOS package built for the simulator and started there; no Apple account needed. By hand
+# only: macOS machines are scarce and cost ten times the minutes in a private repository.
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      BUILDOWL_MOBILE_SERVER_URL: https://santiye.example.com
+      BUILDOWL_MOBILE_BUILD: "7"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/mobile/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm add:ios && pnpm sync
+      - name: build for the simulator (no Apple account needed)
+        run: >-
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug
+          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios"
+          CODE_SIGNING_ALLOWED=NO build
+      - name: version, start in the simulator, still running
+        run: |
+          app="$(find "$RUNNER_TEMP/ios/Build/Products" -maxdepth 2 -name App.app)"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' ../../pyproject.toml | head -n 1)"
+          [ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$version" ]
+          plutil -extract CFBundleVersion raw "$app/Info.plist" | grep '07$'
+          phone="$(xcrun simctl list devices available | grep -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | head -n 1 | grep -oE '[0-9A-F-]{36}')"
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" "$app"
+          xcrun simctl launch "$phone" app.buildowl.mobile
+          sleep 15
+          xcrun simctl spawn "$phone" launchctl list | grep app.buildowl.mobile
