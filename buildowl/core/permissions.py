@@ -39,6 +39,7 @@ PARTIES_READ = "core.parties.read"
 PARTIES_WRITE = "core.parties.write"
 STRUCTURE_WRITE = "core.structure.write"
 SYSTEM_READ = "core.system.read"
+AUDIT_READ = "core.audit.read"
 CORE_PERMISSIONS: tuple[Permission, ...] = (
     # Monetary fields (contract price, payments ...) are hidden without it (site role).
     Permission(
@@ -49,6 +50,8 @@ CORE_PERMISSIONS: tuple[Permission, ...] = (
     Permission(PROJECTS_MANAGE, roles=("admin",)),
     # Server health: backups, disk, errors (ops, D-129).
     Permission(SYSTEM_READ, roles=("admin",)),
+    # Who changed what in the whole organization (core/audit_log.py).
+    Permission(AUDIT_READ, roles=("admin",)),
     # Project-level attachments (no document); document attachments follow the document.
     Permission(
         FILES_READ,

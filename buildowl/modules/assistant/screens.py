@@ -26,6 +26,8 @@ CORE_SCREENS: tuple[tuple[str, str, str], ...] = (
     ("/admin/settings", "assistant.screen.settings", "core.settings.manage"),
     ("/admin/cost-codes", "assistant.screen.cost_codes", "core.settings.manage"),
     ("/admin/approval-rules", "assistant.screen.approval_rules", "core.approvals.manage"),
+    ("/admin/audit", "assistant.screen.audit", "core.audit.read"),
+    ("/projects", "assistant.screen.overview", ""),
     ("/admin/modules", "assistant.screen.modules", "core.settings.manage"),
 )
 

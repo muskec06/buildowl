@@ -207,14 +207,31 @@ class WorkItem(OrgScoped, Base):
     )
 
 
+class RecoveryCode(OrgScoped, Base):
+    """Signs its user in once when the phone is lost (core/auth/second_factor.py)."""
+
+    __tablename__ = "core_recovery_code"
+    __table_args__ = (UniqueConstraint("user_id", "digest"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("core_user.id", ondelete="CASCADE"))
+    digest: Mapped[str] = mapped_column(String(64), info={"secret": True})
+    used_at: Mapped[datetime | None]
+
+
 class AuditLog(Base):
     """Append-only (UPDATE/DELETE blocked by a database trigger)."""
 
     __tablename__ = "core_audit_log"
-    __table_args__ = (Index("ix_core_audit_log_entity", "entity", "entity_id"),)
+    __table_args__ = (
+        Index("ix_core_audit_log_entity", "entity", "entity_id"),
+        # The log screen: newest first, of one person or one record type.
+        Index("ix_core_audit_log_at", "org_id", "at", "id"),
+        Index("ix_core_audit_log_user", "org_id", "user_id", "at", "id"),
+        Index("ix_core_audit_log_type", "org_id", "entity", "at", "id"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    org_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+    org_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     project_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     action: Mapped[str] = mapped_column(String(16))

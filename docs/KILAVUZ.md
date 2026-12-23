@@ -9,14 +9,16 @@ bir proje yükler (docs/KURULUM.md).
 - **Ana sayfa:** projenin özeti. **Pano düzeni** ile kutuları gizleyebilir, sıralayabilirsiniz.
 - **Ara veya komut çalıştır** (Ctrl+K): ekrana adıyla gidin; sözleşme, belge veya çek numarasını ya da
   firma adını yazarak kaydı açın. Büyük-küçük harf ve Türkçe harf farkı aranmaz.
-- **Projeler:** birden çok projeniz varsa menüde çıkar; sözleşme, hakediş, borç, bütçe, ilerleme ve
+- **Bütün projeler:** birden çok projeniz varsa menüde çıkar; sözleşme, hakediş, borç, bütçe, ilerleme ve
   uyarı sayıları yan yanadır. Satıra basınca o proje seçilir.
 - **Listeler:** sütun başlığına basınca sıralanır; **Sütunlar** ile sütun seçilir, **Görünümü kaydet**
   ile süzgeçler saklanır, **Excel** ekrandaki süzgeç ve sırayla dosya indirir.
 - **Belgenin yolu:** taslak → **Onaya gönder** → onay. Onaylı belge değişmez; hata varsa **Düzelt**
   belgeyi iptal eder ve aynı içerikle yeni taslak açar.
 - **Ekler**, **Yorumlar** ve **Geçmiş** her belgenin yanındadır; kimin ne zaman ne yaptığı görülür.
-- **Hesabım:** parola, dil, **İki adımlı doğrulama**. Telefon kaybolursa **Bütün oturumları kapat**.
+- **Hesabım:** parola, dil, **İki adımlı doğrulama**. Açarken verilen **Kurtarma kodları** bir kez görünür;
+  saklayın. Telefon kaybolursa girişte **Telefonum yanımda değil** deyip birini yazın, sonra
+  **Bütün oturumları kapat**.
 - **Bildirim tercihleri:** hangi olayın uygulamada, hangisinin e-postayla geleceği.
   Çek vadesi, sözleşme bitişi, firma belgesi ve sipariş teslimi yaklaşınca ve geçince birer kez haber gelir.
 
@@ -70,6 +72,9 @@ bir proje yükler (docs/KURULUM.md).
 2. Aynı ekranda projeler, gider türleri, oranlar, onay kuralları ve modüller yönetilir. Kullanılmış
    gider türü silinmez.
 3. **Sistem durumu:** yedek, disk ve hata sayısı. Kırmızı satır varsa sunucudan sorumlu kişiye iletin.
+4. **Denetim kaydı:** kim, ne zaman, neyi değiştirdi. Kişi, kayıt türü ve tarihle daraltın; **Excel**
+   ile indirin. Kayıt silinemez; parolalar görünmez.
+5. Kullanıcının hem telefonu hem kurtarma kodu yoksa kullanıcı kaydından iki adımlı doğrulamayı sıfırlayın.
 
 ## Sık sorulanlar
 - **"Onaya gönder" görünmüyor:** belge taslak değildir veya yazma yetkiniz yoktur.

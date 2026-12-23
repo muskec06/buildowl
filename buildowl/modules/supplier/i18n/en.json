@@ -15,5 +15,9 @@
   "supplier.field.tax_no": "Tax no",
   "supplier.list.title": "Companies",
   "reminder.supplier.document.soon": "Firm document is about to expire: {items}",
-  "reminder.supplier.document.late": "Firm document has expired: {items}"
+  "reminder.supplier.document.late": "Firm document has expired: {items}",
+  "audit.entity.supplier_contact": "Contact",
+  "audit.entity.supplier_document": "Firm document",
+  "audit.entity.supplier_evaluation": "Firm evaluation",
+  "audit.entity.supplier_profile": "Firm profile"
 }

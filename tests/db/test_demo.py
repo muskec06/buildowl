@@ -73,7 +73,8 @@ async def test_every_screen_has_records(session: AsyncSession, api: AsyncClient)
                              password="uzun-ve-guclu-parola", org_roles=("admin",))  # fmt: skip
     await login(api, user.email)
     paths = (
-        f"shell/projects/{project.id}/overview", "approvals/pending", "parties", "cost-codes",
+        f"shell/projects/{project.id}/overview", "approvals/pending", "admin/audit",
+        "parties", "cost-codes",
         "contract/contracts", "contract/claims", "contract/summary", "contract/summary/monthly",
         "contract/warnings", "cost/budgets", "cost/budget", "cost/expenses", "cost/summary",
         "finance/payments", "finance/cheques", "finance/cash-flow", "procurement/requests",

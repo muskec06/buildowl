@@ -6,7 +6,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { useMe, type Me } from "@/api/hooks";
 import { FormError, codeOf } from "@/app/AuthFrame";
 import { KEEP_SESSION, NewPasswordForm, useChangePassword } from "@/app/PasswordScreens";
-import { Badge, Button, Card, Field, Input, PageTitle, QrCode, Select, useToast } from "@/design";
+import { Badge, Button, Card, Dialog, Field, Input, PageTitle, QrCode, Select, useToast } from "@/design";
 import { useI18n } from "@/i18n";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -22,28 +22,80 @@ function CodeField({ label, hint }: { label: string; hint?: string }) {
   return <Field label={label} hint={hint}>{(p) => <Input {...p} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required />}</Field>;
 }
 
-/** Two-step verification: enrol an authenticator app, or turn it off. */
+/** The only time the codes can be read: closed by saying they are kept. */
+function RecoveryCodes({ codes, onClose }: { codes: string[]; onClose: () => void }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  return (
+    <Dialog
+      open
+      dismissible={false}
+      title={t("account.recovery")}
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            onClick={() => void navigator.clipboard.writeText(codes.join("\n")).then(() => toast({ tone: "success", title: t("account.recovery.copied") }))}
+          >
+            {t("account.recovery.copy")}
+          </Button>
+          <Button onClick={onClose}>{t("account.recovery.saved")}</Button>
+        </>
+      }
+    >
+      <p className="text-sm text-fg-muted">{t("account.recovery.body")}</p>
+      <ul aria-label={t("account.recovery")} className="mt-3 grid gap-x-6 gap-y-1 font-mono text-sm text-fg select-all sm:grid-cols-2">
+        {codes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
+
+const FEW = 3;
+
+/** Two-step verification: enrol an authenticator app, get recovery codes, or turn it off. */
 function TwoStep({ me }: { me: Me }) {
   const { t } = useI18n();
   const client = useQueryClient();
   const toast = useToast();
-  const [disabling, setDisabling] = useState(false);
+  const [asking, setAsking] = useState<"disable" | "codes" | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
   const done = async (title: string) => {
     await client.invalidateQueries({ queryKey: ["me"] });
     setup.reset();
-    setDisabling(false);
+    setAsking(null);
     toast({ tone: "success", title });
   };
   const setup = useMutation({ mutationFn: () => call(api.POST("/api/v1/auth/totp/setup")) });
   const confirm = useMutation({
     mutationFn: (code: string) => call(api.POST("/api/v1/auth/totp/confirm", { body: { code } })),
-    onSuccess: () => done(t("account.totp.enabled")),
+    onSuccess: (made) => {
+      setCodes(made.codes);
+      return done(t("account.totp.enabled"));
+    },
   });
   const disable = useMutation({
     mutationKey: KEEP_SESSION,
-    mutationFn: (body: Schemas["TotpDisableIn"]) => call(api.POST("/api/v1/auth/totp/disable", { body })),
+    mutationFn: (body: Schemas["SecondFactorIn"]) => call(api.POST("/api/v1/auth/totp/disable", { body })),
     onSuccess: () => done(t("account.totp.disabled")),
   });
+  const renew = useMutation({
+    mutationKey: KEEP_SESSION,
+    mutationFn: (body: Schemas["SecondFactorIn"]) => call(api.POST("/api/v1/auth/totp/recovery-codes", { body })),
+    onSuccess: async (made) => {
+      setCodes(made.codes);
+      setAsking(null);
+      await client.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+  const secured = asking === "codes" ? renew : disable;
+  const ask = (what: typeof asking) => {
+    disable.reset();
+    renew.reset();
+    setAsking(what);
+  };
   const read = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -51,27 +103,42 @@ function TwoStep({ me }: { me: Me }) {
   };
   return (
     <Card title={t("account.totp")} actions={<Badge tone={me.totp_enabled ? "success" : "neutral"}>{t(me.totp_enabled ? "admin.users.totp.on" : "admin.users.totp.off")}</Badge>}>
+      {codes && <RecoveryCodes codes={codes} onClose={() => setCodes(null)} />}
       <div className="space-y-4">
         <p className="text-sm text-fg-muted">{t("account.totp.body")}</p>
         {me.totp_enabled ? (
-          disabling ? (
-            <form className="space-y-4" onSubmit={(e) => disable.mutate(read(e))}>
+          asking ? (
+            <form className="space-y-4" onSubmit={(e) => secured.mutate(read(e))}>
+              {asking === "codes" && <p className="text-sm text-fg">{t("account.recovery.new.body")}</p>}
               <Field label={t("password.current")}>{(p) => <Input {...p} name="password" type="password" autoComplete="current-password" required />}</Field>
-              <CodeField label={t("login.otp")} hint={t("login.otp.hint")} />
-              <FormError code={codeOf(disable.error)} />
+              <Field label={t("account.code_or_recovery")}>
+                {(p) => <Input {...p} name="code" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={40} required />}
+              </Field>
+              <FormError code={codeOf(secured.error)} />
               <div className="flex gap-2">
-                <Button type="submit" variant="danger" loading={disable.isPending}>
-                  {t("account.totp.disable")}
+                <Button type="submit" variant={asking === "codes" ? "primary" : "danger"} loading={secured.isPending}>
+                  {t(asking === "codes" ? "account.recovery.new" : "account.totp.disable")}
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => setDisabling(false)}>
+                <Button type="button" variant="ghost" onClick={() => ask(null)}>
                   {t("common.cancel")}
                 </Button>
               </div>
             </form>
           ) : (
-            <Button variant="secondary" onClick={() => setDisabling(true)}>
-              {t("account.totp.disable")}
-            </Button>
+            <>
+              <p className={me.recovery_codes_left < FEW ? "text-sm text-warning" : "text-sm text-fg"}>
+                {t("account.recovery.left", { count: me.recovery_codes_left })}
+                {me.recovery_codes_left < FEW && ` — ${t("account.recovery.few")}`}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => ask("codes")}>
+                  {t("account.recovery.new")}
+                </Button>
+                <Button variant="secondary" onClick={() => ask("disable")}>
+                  {t("account.totp.disable")}
+                </Button>
+              </div>
+            </>
           )
         ) : setup.data ? (
           <form className="space-y-4" onSubmit={(e) => confirm.mutate(read(e).code)}>

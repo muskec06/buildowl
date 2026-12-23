@@ -88,6 +88,9 @@ try {
   await page.getByLabel("Uygulamadaki kod").fill(totp(secret));
   await page.getByRole("button", { name: "Doğrula ve aç" }).click();
   await page.getByText("İki adımlı doğrulama açıldı").first().waitFor();
+  const codes = await page.getByRole("dialog").getByRole("listitem").allTextContents();
+  check(codes.length === 10, "recovery codes are shown once");
+  await page.getByRole("button", { name: "Kaydettim" }).click();
   check(true, "two-step verification enrolled");
 
   await page.getByRole("combobox", { name: "Dil" }).click();
@@ -105,6 +108,22 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Örnek Hesap" }).waitFor();
   check(true, "signing in asks for the code");
+
+  const lostPhone = async () => {
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Email").fill(USER);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "I do not have my phone" }).click();
+    await page.getByLabel("Recovery code").fill(codes[0]);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  };
+  await lostPhone();
+  await page.getByRole("link", { name: "Örnek Hesap" }).waitFor();
+  check(true, "a recovery code signs in without the phone");
+  await lostPhone();
+  await page.getByRole("alert").waitFor();
+  check(await page.getByLabel("Recovery code").isVisible(), "the same recovery code does not work twice");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/account-failure.png` });

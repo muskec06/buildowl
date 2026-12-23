@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) =>
 
 const ME = {
   id: "u1", org_id: "o1", email: "kullanici@example.com", display_name: "Örnek Kullanıcı", locale: null, totp_enabled: false,
-  has_password: true, must_change_password: false, permissions: [], project_permissions: {},
+  has_password: true, must_change_password: false, permissions: [], project_permissions: {}, recovery_codes_left: 0,
 };
 const SHELL = { modules: [], menu: [], projects: [], document_types: [], widgets: [], permissions: [] };
 type Call = { route: string; body: unknown };
@@ -93,7 +93,7 @@ describe("own account", () => {
       "POST /auth/totp/setup": () => json({ secret: "ABCDEFGHABCDEFGH", uri: "otpauth://totp/BuildOwl:x?secret=ABCDEFGHABCDEFGH" }),
       "POST /auth/totp/confirm": () => {
         on = true;
-        return json({ ...ME, totp_enabled: true });
+        return json({ codes: ["abcd-efgh-jkmn-pqrs", "0000-1111-2222-3333"] });
       },
     });
     await screen.findByRole("heading", { name: "Hesabım" });
@@ -102,8 +102,45 @@ describe("own account", () => {
     expect(screen.getByText("ABCD EFGH ABCD EFGH")).toBeTruthy();
     type("Uygulamadaki kod", "123456");
     press("Doğrula ve aç");
-    expect(await screen.findByRole("button", { name: "Kapat" })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "Kurtarma kodları" });
+    expect(dialog.textContent).toContain("abcd-efgh-jkmn-pqrs");
+    fireEvent.keyDown(dialog, { key: "Escape" }); // shown once: closing takes a decision
+    expect(screen.getByText("0000-1111-2222-3333")).toBeTruthy();
+    press("Kaydettim");
+    expect(await screen.findByRole("button", { name: "Yeni kurtarma kodları" })).toBeTruthy();
+    expect(screen.queryByText("0000-1111-2222-3333")).toBeNull();
     expect(calls.find((c) => c.route === "POST /auth/totp/confirm")?.body).toEqual({ code: "123456" });
+  });
+
+  it("gives new recovery codes for the password and a code", async () => {
+    const calls = start("/account", {
+      "GET /auth/me": () => json({ ...ME, totp_enabled: true, recovery_codes_left: 2 }),
+      "POST /auth/totp/recovery-codes": () => json({ codes: ["aaaa-bbbb-cccc-dddd"] }),
+    });
+    expect(await screen.findByText(/Kalan kurtarma kodu: 2 — Kurtarma kodlarınız azaldı/)).toBeTruthy();
+    press("Yeni kurtarma kodları");
+    fireEvent.change(document.querySelector('form input[name="code"]')!.closest("form")!.querySelector('input[name="password"]')!, { target: { value: "parolam" } });
+    type("Doğrulama kodu veya kurtarma kodu", "eski-kod");
+    press("Yeni kurtarma kodları");
+    expect(await screen.findByText("aaaa-bbbb-cccc-dddd")).toBeTruthy();
+    expect(calls.find((c) => c.route === "POST /auth/totp/recovery-codes")?.body).toEqual({ password: "parolam", code: "eski-kod" });
+  });
+
+  it("signs in with a recovery code when the phone is lost", async () => {
+    let answers = 0;
+    const calls = start("/", {
+      "GET /auth/me": signedOut,
+      "POST /auth/login": () => json({ detail: { code: answers++ ? "invalid_totp" : "totp_required" } }, 401),
+    });
+    await screen.findByLabelText("E-posta");
+    type("E-posta", "kullanici@example.com");
+    type("Parola", "parolam");
+    press("Giriş yap");
+    fireEvent.click(await screen.findByRole("button", { name: "Telefonum yanımda değil" }));
+    type("Kurtarma kodu", "abcd-efgh-jkmn-pqrs");
+    press("Giriş yap");
+    await waitFor(() => expect(calls.filter((c) => c.route === "POST /auth/login")).toHaveLength(2));
+    expect(calls.findLast((c) => c.route === "POST /auth/login")?.body).toMatchObject({ otp: "abcd-efgh-jkmn-pqrs" });
   });
 
   it("speaks the stored language, also before the next sign-in", async () => {

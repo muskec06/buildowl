@@ -28,5 +28,8 @@
   "assistant.report.delays.project": "Planlanan bitiş {finish}; temel plana göre kayma {days} gün.",
   "assistant.report.delays.none": "Geciken iş yok.",
   "assistant.report.delays.count": "Geciken iş sayısı: {count}.",
-  "assistant.report.delays.item": "{code} {name}: {days} gün kayma."
+  "assistant.report.delays.item": "{code} {name}: {days} gün kayma.",
+  "audit.entity.assistant_usage": "Asistan kullanımı",
+  "assistant.screen.audit": "Denetim kaydı",
+  "assistant.screen.overview": "Bütün projeler"
 }

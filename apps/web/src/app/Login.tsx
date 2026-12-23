@@ -14,6 +14,7 @@ export function Login() {
   const login = useLogin();
   usePageTitle(t("login.title"));
   const [needsOtp, setNeedsOtp] = useState(false);
+  const [noPhone, setNoPhone] = useState(false);
   const sso = useQuery({ queryKey: ["auth", "oidc"], queryFn: () => call(api.GET("/api/v1/auth/oidc/config")) });
   const config = useQuery({ queryKey: ["auth", "config"], queryFn: () => call(api.GET("/api/v1/auth/config")) });
   const [forgot, setForgot] = useState(false);
@@ -58,11 +59,20 @@ export function Login() {
           {(p) => <Input {...p} name="password" type="password" autoComplete="current-password" required />}
         </Field>
         {needsOtp && (
-          <Field label={t("login.otp")} hint={t("login.otp.hint")}>
-            {(p) => (
-              <Input {...p} name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required />
+          <div className="space-y-1">
+            {noPhone ? (
+              <Field label={t("login.recovery")} hint={t("login.recovery.hint")}>
+                {(p) => <Input {...p} key="recovery" name="otp" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={40} required autoFocus />}
+              </Field>
+            ) : (
+              <Field label={t("login.otp")} hint={t("login.otp.hint")}>
+                {(p) => <Input {...p} key="app" name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required />}
+              </Field>
             )}
-          </Field>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setNoPhone(!noPhone)}>
+              {t(noPhone ? "login.otp.app" : "login.otp.lost")}
+            </Button>
+          </div>
         )}
         <FormError code={code === "totp_required" ? null : code} />
         <Button type="submit" className="w-full" loading={login.isPending}>

@@ -1,5 +1,22 @@
 # Faz 21 — devir notu arşivi
 
+## Faz 21 — Pilot öncesi eksikler (kullanıcı isteği 2026-12-23)
+
+| Adım | Durum |
+| --- | --- |
+| 01-hatirlatmalar | tamam |
+| 02-butce-uyarisi | tamam |
+| 03-onay-vekaleti | tamam |
+| 04-arama-ve-projeler | tamam |
+| 05-denetim-ve-kurtarma | tamam |
+
+### 05-denetim-ve-kurtarma — tamam (HASH)
+- Ne var: `core/audit_log.py` (`entries`, `audit_xlsx`), `/admin/audit`, `/audit/types`, `/audit.xlsx`, web `/admin/audit`; `core/auth/second_factor.py` (`verify`, `new_codes`, `turn_off`), göç 0034 (`core_recovery_code`, denetim dizinleri); `scripts/audit_packages.py` + `accepted_vulnerabilities.toml`, `packages` iş akışı
+- Sonraki adımın kullanacağı: yeni tablo eklenince `audit.entity.<tablo>` metni sunucu ve web kataloglarına (test denetler); bir kez gösterilen pencere için `Dialog dismissible={false}`
+- Çalıştır: uv run python scripts/audit_packages.py
+- Karar: D-174, D-175, D-176
+- Açık/sorun: pillow istisnası 2027-03-31'de yeniden bakılacak; Excel en yeni 20.000 kaydı alır
+
 ### 04-arama-ve-projeler — tamam (4a73c7e)
 - Ne var: `core/search.py` (`search`, `Hit`, `fold`, `matches`, `readable`), `core/overview.py` (`Metric`, `money`), `/shell/search`, `/shell/projects/{id}/overview`; sağlayıcılar contract, finance, supplier, cost, schedule; web `CommandPalette` + `app/projects/ProjectsOverview.tsx`
 - Sonraki adımın kullanacağı: yok

@@ -3,8 +3,10 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from buildowl.core import audit_log
 from buildowl.core.events import Event, EventBus
 from buildowl.core.i18n import LOCALES, catalog, translate
+from buildowl.core.modules import load_modules
 from buildowl.core.notifications import KINDS
 
 
@@ -32,3 +34,9 @@ async def test_wildcard_subscription() -> None:
     for name in ("contract.claim.submitted", "contract.claim.approved", "submitted"):
         await bus.publish(Event(name, uuid.uuid4()), None)  # pyright: ignore[reportArgumentType]
     assert seen == ["contract.claim.submitted"]
+
+
+def test_every_logged_record_type_has_a_name() -> None:
+    load_modules()
+    missing = [e for e in audit_log.entities() if f"audit.entity.{e}" not in catalog("tr")]
+    assert not missing

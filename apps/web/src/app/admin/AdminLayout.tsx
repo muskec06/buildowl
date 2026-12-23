@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS: { path: string; label: MessageKey; permission: stri
   { path: "/admin/cost-codes", label: "admin.cost_codes", permission: "core.settings.manage" },
   { path: "/admin/approval-rules", label: "admin.approval_rules", permission: "core.approvals.manage" },
   { path: "/admin/modules", label: "admin.modules", permission: "core.settings.manage" },
+  { path: "/admin/audit", label: "audit.title", permission: "core.audit.read" },
 ];
 
 export function useAdminSections() {

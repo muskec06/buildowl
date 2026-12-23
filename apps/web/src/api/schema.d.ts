@@ -25,6 +25,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Audit */
+        get: operations["list_audit_api_v1_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Audit */
+        get: operations["export_audit_api_v1_admin_audit_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Types
+         * @description Record types the log can be narrowed to.
+         */
+        get: operations["audit_types_api_v1_admin_audit_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/modules": {
         parameters: {
             query?: never;
@@ -580,7 +634,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Totp Confirm */
+        /**
+         * Totp Confirm
+         * @description Turns two-step verification on; the answer holds the recovery codes.
+         */
         post: operations["totp_confirm_api_v1_auth_totp_confirm_post"];
         delete?: never;
         options?: never;
@@ -599,6 +656,26 @@ export interface paths {
         put?: never;
         /** Totp Disable */
         post: operations["totp_disable_api_v1_auth_totp_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/totp/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Recovery Codes
+         * @description New codes in place of the old ones, used or lost.
+         */
+        post: operations["new_recovery_codes_api_v1_auth_totp_recovery_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3111,6 +3188,37 @@ export interface components {
             /** Width */
             width: number | null;
         };
+        /** AuditOut */
+        AuditOut: {
+            /** Action */
+            action: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Entity */
+            entity: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Id */
+            id: number;
+            /** Path */
+            path: string | null;
+            /** Project */
+            project: string | null;
+            /** Subject */
+            subject: string | null;
+            /** User */
+            user: string | null;
+        };
+        /** AuditTypesOut */
+        AuditTypesOut: {
+            /** Entities */
+            entities: string[];
+        };
         /** AuthConfigOut */
         AuthConfigOut: {
             /** Password Reset */
@@ -3338,6 +3446,15 @@ export interface components {
             source: components["schemas"]["PaymentKind"];
             /** Total */
             total: string | null;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /** Field */
+            field: string;
+            /** New */
+            new: string | null;
+            /** Old */
+            old: string | null;
         };
         /** ChatIn */
         ChatIn: {
@@ -5247,6 +5364,8 @@ export interface components {
             project_permissions: {
                 [key: string]: string[];
             };
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
             /** Totp Enabled */
             totp_enabled: boolean;
         };
@@ -5624,6 +5743,13 @@ export interface components {
             next_cursor: string | null;
             /** Unread */
             unread: number;
+        };
+        /** Page[AuditOut] */
+        Page_AuditOut_: {
+            /** Items */
+            items: components["schemas"]["AuditOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** Page[ChequeOut] */
         Page_ChequeOut_: {
@@ -6606,6 +6732,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RecoveryCodesOut */
+        RecoveryCodesOut: {
+            /** Codes */
+            codes: string[];
+        };
         /** ReportIn */
         ReportIn: {
             /**
@@ -6849,6 +6980,13 @@ export interface components {
             own: string;
             /** Total */
             total: string;
+        };
+        /** SecondFactorIn */
+        SecondFactorIn: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
         };
         /**
          * SettingIn
@@ -7140,13 +7278,6 @@ export interface components {
             total_retention: string | null;
             /** Total Stamp */
             total_stamp: string | null;
-        };
-        /** TotpDisableIn */
-        TotpDisableIn: {
-            /** Code */
-            code: string;
-            /** Password */
-            password: string;
         };
         /** TotpSetupOut */
         TotpSetupOut: {
@@ -7440,6 +7571,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_api_v1_admin_audit_get: {
+        parameters: {
+            query?: {
+                user_id?: string | null;
+                entity?: string | null;
+                entity_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                lang?: "tr" | "en";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuditOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_audit_api_v1_admin_audit_xlsx_get: {
+        parameters: {
+            query?: {
+                user_id?: string | null;
+                entity?: string | null;
+                entity_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                lang?: "tr" | "en";
+                /** @description visible column ids, in order */
+                columns?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_types_api_v1_admin_audit_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTypesOut"];
                 };
             };
         };
@@ -8462,7 +8689,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
                 };
             };
             /** @description Validation Error */
@@ -8485,7 +8712,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TotpDisableIn"];
+                "application/json": components["schemas"]["SecondFactorIn"];
             };
         };
         responses: {
@@ -8496,6 +8723,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_recovery_codes_api_v1_auth_totp_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
                 };
             };
             /** @description Validation Error */

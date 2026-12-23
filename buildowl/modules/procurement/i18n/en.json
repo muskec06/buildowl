@@ -14,5 +14,13 @@
   "request.field.request_date": "Request date",
   "request.list.title": "Purchase requests",
   "reminder.procurement.delivery.soon": "Order delivery is due soon: {items}",
-  "reminder.procurement.delivery.late": "Order delivery is late: {items}"
+  "reminder.procurement.delivery.late": "Order delivery is late: {items}",
+  "audit.entity.procurement_delivery": "Delivery",
+  "audit.entity.procurement_delivery_line": "Delivery line",
+  "audit.entity.procurement_order": "Order",
+  "audit.entity.procurement_order_line": "Order line",
+  "audit.entity.procurement_quote": "Quote",
+  "audit.entity.procurement_quote_line": "Quote line",
+  "audit.entity.procurement_request": "Request",
+  "audit.entity.procurement_request_line": "Request line"
 }

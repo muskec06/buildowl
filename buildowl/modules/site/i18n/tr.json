@@ -24,5 +24,13 @@
   "report.weather.snowy": "Karlı",
   "report.weather.sunny": "Güneşli",
   "report.weather.windy": "Rüzgârlı",
-  "site.field.location": "Konum"
+  "site.field.location": "Konum",
+  "audit.entity.site_daily_crew": "Günlük rapor: ekip",
+  "audit.entity.site_daily_equipment": "Günlük rapor: makine",
+  "audit.entity.site_daily_report": "Günlük rapor",
+  "audit.entity.site_photo": "Fotoğraf",
+  "audit.entity.site_progress_entry": "İlerleme girişi",
+  "audit.entity.site_punch_event": "Eksik hareketi",
+  "audit.entity.site_punch_item": "Eksik",
+  "audit.entity.site_punch_photo": "Eksik fotoğrafı"
 }

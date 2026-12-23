@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.core.audit import acting_as, record_event
-from buildowl.core.auth import passwords, totp
+from buildowl.core.auth import passwords, second_factor
 from buildowl.core.db import utcnow
 from buildowl.core.models import User
 
@@ -68,7 +68,7 @@ class LocalAuthProvider:
                 if not credentials.otp:
                     # Correct password: ask for the code without counting a failure.
                     raise AuthError(AuthFailure.TOTP_REQUIRED)
-                if not totp.verify_stored(user.totp_secret, credentials.otp):
+                if not await second_factor.verify(session, user, credentials.otp):
                     self._fail(session, user, AuthFailure.INVALID_TOTP)
 
             assert user.password_hash is not None

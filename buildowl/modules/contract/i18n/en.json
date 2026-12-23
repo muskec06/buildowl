@@ -22,5 +22,10 @@
   "contract.menu": "Contracts",
   "contract.menu.claims": "Progress claims",
   "reminder.contract.end.soon": "Contract is about to end: {items}",
-  "reminder.contract.end.late": "Contract time has run out: {items}"
+  "reminder.contract.end.late": "Contract time has run out: {items}",
+  "audit.entity.contract_claim": "Claim",
+  "audit.entity.contract_contract": "Contract",
+  "audit.entity.contract_extra_work": "Extra work",
+  "audit.entity.contract_final_account": "Final account",
+  "audit.entity.contract_retention_release": "Retention release"
 }

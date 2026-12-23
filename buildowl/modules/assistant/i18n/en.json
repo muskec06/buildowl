@@ -28,5 +28,8 @@
   "assistant.report.delays.project": "Planned finish {finish}; slip against the baseline {days} days.",
   "assistant.report.delays.none": "No delayed activities.",
   "assistant.report.delays.count": "Delayed activities: {count}.",
-  "assistant.report.delays.item": "{code} {name}: {days} days slip."
+  "assistant.report.delays.item": "{code} {name}: {days} days slip.",
+  "audit.entity.assistant_usage": "Assistant usage",
+  "assistant.screen.audit": "Audit log",
+  "assistant.screen.overview": "All projects"
 }

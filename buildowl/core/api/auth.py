@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from buildowl.core.api.common import ApiError
 from buildowl.core.api.deps import SessionDep, UserDep, unauthorized
 from buildowl.core.audit import acting_as, record_event
-from buildowl.core.auth import oidc, passwords, recovery, tokens, totp
+from buildowl.core.auth import oidc, passwords, recovery, second_factor, tokens, totp
 from buildowl.core.auth.provider import AuthError, AuthFailure, Credentials, provider
 from buildowl.core.config import cookie_secure, public_url
 from buildowl.core.models import User
@@ -34,16 +34,16 @@ class _In(BaseModel):
 class LoginIn(_In):
     email: str = Field(max_length=320)
     password: str = Field(max_length=512)
-    otp: str | None = Field(default=None, max_length=10)
+    otp: str | None = Field(default=None, max_length=40)  # app code or recovery code
 
 
 class CodeIn(_In):
     code: str = Field(max_length=10)
 
 
-class TotpDisableIn(_In):
+class SecondFactorIn(_In):
     password: str = Field(max_length=512)
-    code: str = Field(max_length=10)
+    code: str = Field(max_length=40)  # app code or recovery code
 
 
 class PasswordIn(_In):
@@ -82,8 +82,13 @@ class UserOut(BaseModel):
 
 
 class MeOut(UserOut):
+    recovery_codes_left: int
     permissions: list[str]
     project_permissions: dict[uuid.UUID, list[str]]
+
+
+class RecoveryCodesOut(BaseModel):
+    codes: list[str]  # shown once
 
 
 class TotpSetupOut(BaseModel):
@@ -149,6 +154,7 @@ async def me(user: UserDep, session: SessionDep) -> MeOut:
     ctx = await load_context(session, user)
     return MeOut(
         **_user_out(user).model_dump(),
+        recovery_codes_left=await second_factor.left(session, user) if user.totp_enabled else 0,
         permissions=sorted(ctx.org_permissions),
         project_permissions={k: sorted(v) for k, v in ctx.project_permissions.items()},
     )
@@ -160,6 +166,15 @@ async def update_me(data: OwnSettingsIn, user: UserDep, session: SessionDep) -> 
         user.locale = data.locale
         await session.flush()
     return _user_out(user)
+
+
+async def _confirm_identity(data: SecondFactorIn, user: User, session: SessionDep) -> None:
+    if not user.totp_enabled:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_not_enabled"})
+    if not passwords.verify_password(
+        user.password_hash, data.password
+    ) or not await second_factor.verify(session, user, data.code):
+        raise unauthorized("invalid_credentials")
 
 
 @router.post("/totp/setup")
@@ -174,30 +189,33 @@ async def totp_setup(user: UserDep, session: SessionDep) -> TotpSetupOut:
 
 
 @router.post("/totp/confirm")
-async def totp_confirm(data: CodeIn, user: UserDep, session: SessionDep) -> UserOut:
+async def totp_confirm(data: CodeIn, user: UserDep, session: SessionDep) -> RecoveryCodesOut:
+    """Turns two-step verification on; the answer holds the recovery codes."""
     if user.totp_enabled or not user.totp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_not_pending"})
     if not totp.verify_stored(user.totp_secret, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail={"code": "invalid_totp"})
     with acting_as(user.id):
         user.totp_enabled = True
-        await session.flush()
-    return _user_out(user)
+        return RecoveryCodesOut(codes=await second_factor.new_codes(session, user))
 
 
 @router.post("/totp/disable")
-async def totp_disable(data: TotpDisableIn, user: UserDep, session: SessionDep) -> UserOut:
-    if not user.totp_enabled:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "totp_not_enabled"})
-    if not passwords.verify_password(user.password_hash, data.password) or not totp.verify_stored(
-        user.totp_secret, data.code
-    ):
-        raise unauthorized("invalid_credentials")
+async def totp_disable(data: SecondFactorIn, user: UserDep, session: SessionDep) -> UserOut:
     with acting_as(user.id):
-        user.totp_enabled = False
-        user.totp_secret = None
-        await session.flush()
+        await _confirm_identity(data, user, session)
+        await second_factor.turn_off(session, user)
     return _user_out(user)
+
+
+@router.post("/totp/recovery-codes")
+async def new_recovery_codes(
+    data: SecondFactorIn, user: UserDep, session: SessionDep
+) -> RecoveryCodesOut:
+    """New codes in place of the old ones, used or lost."""
+    with acting_as(user.id):
+        await _confirm_identity(data, user, session)
+        return RecoveryCodesOut(codes=await second_factor.new_codes(session, user))
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)

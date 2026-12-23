@@ -15,7 +15,16 @@ from buildowl.core.api.deps import get_session
 from buildowl.core.auth import totp
 from buildowl.core.auth.provider import MAX_FAILED_LOGINS
 from buildowl.core.context import NotFound, PermissionDenied
-from buildowl.core.models import AuditLog, Org, Party, Project, Role, RolePermission, User
+from buildowl.core.models import (
+    AuditLog,
+    Org,
+    Party,
+    Project,
+    RecoveryCode,
+    Role,
+    RolePermission,
+    User,
+)
 from buildowl.core.modules import load_modules, set_module_enabled
 from buildowl.core.permissions import load_context
 from buildowl.core.seed import seed
@@ -115,7 +124,8 @@ async def test_totp_enrolment_and_login(
     assert bad.status_code == 400
     code = totp.current_code(setup["secret"])
     ok = await client.post("/api/v1/auth/totp/confirm", json={"code": code})
-    assert ok.json()["totp_enabled"] is True
+    assert len(set(ok.json()["codes"])) == 10
+    assert (await client.get("/api/v1/auth/me")).json()["totp_enabled"] is True
     stored = await session.scalar(select(User.totp_secret).where(User.id == user.id))
     assert stored and setup["secret"] not in stored and totp.unseal(stored) == setup["secret"]
     await client.post("/api/v1/auth/logout")
@@ -123,6 +133,53 @@ async def test_totp_enrolment_and_login(
     assert (await _login(client, user.email)).json()["detail"]["code"] == "totp_required"
     assert (await _login(client, user.email, otp="123")).json()["detail"]["code"] == "invalid_totp"
     assert (await _login(client, user.email, otp=code)).status_code == 200
+
+
+async def test_recovery_codes(
+    session: AsyncSession, org: tuple[Org, Project], client: AsyncClient
+) -> None:
+    user = await _user(session, org[0])
+    await _login(client, user.email)
+    setup = (await client.post("/api/v1/auth/totp/setup")).json()
+    app = totp.current_code(setup["secret"])
+    codes = (await client.post("/api/v1/auth/totp/confirm", json={"code": app})).json()["codes"]
+
+    async def me() -> dict[str, Any]:
+        return (await client.get("/api/v1/auth/me")).json()
+
+    # Only digests are stored, and the audit log has not even those.
+    stored = (await session.scalars(select(RecoveryCode.digest))).all()
+    logged = await session.scalars(
+        select(AuditLog.changes).where(AuditLog.entity == "core_recovery_code")
+    )
+    text = f"{stored} {[str(c) for c in logged]}"
+    assert len(stored) == 10
+    assert not any(c in text or c.replace("-", "") in text for c in codes)
+    assert stored[0] not in text.split("] ", 1)[1]
+
+    assert (await me())["recovery_codes_left"] == 10
+    client.cookies.clear()
+    typed = codes[0].upper().replace("-", " ")
+    assert (await _login(client, user.email, otp=typed)).status_code == 200
+    assert (await me())["recovery_codes_left"] == 9
+    client.cookies.clear()
+    again = await _login(client, user.email, otp=codes[0])  # once only
+    assert again.json()["detail"]["code"] == "invalid_totp"
+
+    assert (await _login(client, user.email, otp=codes[1])).status_code == 200
+    url = "/api/v1/auth/totp/recovery-codes"
+    wrong = await client.post(url, json={"password": "yanlis", "code": codes[2]})
+    assert wrong.status_code == 401 and (await me())["recovery_codes_left"] == 8
+    fresh = await client.post(url, json={"password": PASSWORD, "code": codes[2]})
+    assert fresh.status_code == 200 and not set(fresh.json()["codes"]) & set(codes)
+    assert (await me())["recovery_codes_left"] == 10
+
+    # Lost phone: the last way in also turns two-step verification off, and the codes go.
+    body = {"password": PASSWORD, "code": codes[3]}
+    assert (await client.post("/api/v1/auth/totp/disable", json=body)).status_code == 401
+    body["code"] = fresh.json()["codes"][0]
+    assert (await client.post("/api/v1/auth/totp/disable", json=body)).status_code == 200
+    assert (await session.scalars(select(RecoveryCode))).all() == []
 
 
 async def test_logout_all_and_password_change_revoke_sessions(

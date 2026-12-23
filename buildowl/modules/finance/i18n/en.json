@@ -45,5 +45,9 @@
   "reminder.finance.cheque_issued.soon": "Cheque to pay is due soon: {items}",
   "reminder.finance.cheque_issued.late": "Unpaid cheque is past due: {items}",
   "reminder.finance.cheque_received.soon": "Cheque to collect is due soon: {items}",
-  "reminder.finance.cheque_received.late": "Uncollected cheque is past due: {items}"
+  "reminder.finance.cheque_received.late": "Uncollected cheque is past due: {items}",
+  "audit.entity.finance_allocation": "Payment allocation",
+  "audit.entity.finance_cheque": "Cheque",
+  "audit.entity.finance_cheque_event": "Cheque event",
+  "audit.entity.finance_payment": "Payment"
 }

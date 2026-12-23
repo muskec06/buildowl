@@ -4,10 +4,10 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-21/05-denetim-ve-kurtarma. Faz 0–20 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Sıradaki adım:** pilot kurulum (kullanıcı bilgisi bekliyor). Faz 0–21 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** docs/reports/2026-12-23-faz-21-ara.md
-**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22), Faz 20 (2026-12-22)
+**Son rapor:** docs/reports/2026-12-23-faz-21-faz-sonu.md
+**Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22), Faz 20 (2026-12-22), Faz 21 (2026-12-23)
 
 ## Fazlar
 
@@ -34,19 +34,16 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 18 | Telefon ve uzun liste | 2 | tamam |
 | 19 | Yönetim ekranları | 5 | tamam |
 | 20 | Günlük kullanım ve ürünleşme | 4 | tamam |
-| 21 | Pilot öncesi eksikler | 5 | bekliyor |
-
-## Faz 21 — Pilot öncesi eksikler (kullanıcı isteği 2026-12-23)
-
-| Adım | Durum |
-| --- | --- |
-| 01-hatirlatmalar | tamam |
-| 02-butce-uyarisi | tamam |
-| 03-onay-vekaleti | tamam |
-| 04-arama-ve-projeler | tamam |
-| 05-denetim-ve-kurtarma | bekliyor |
+| 21 | Pilot öncesi eksikler | 5 | tamam |
 
 ## Devir notları (son 3)
+
+### 05-denetim-ve-kurtarma — tamam (HASH)
+- Ne var: `core/audit_log.py` (`entries`, `audit_xlsx`), `/admin/audit`, `/audit/types`, `/audit.xlsx`, web `/admin/audit`; `core/auth/second_factor.py` (`verify`, `new_codes`, `turn_off`), göç 0034 (`core_recovery_code`, denetim dizinleri); `scripts/audit_packages.py` + `accepted_vulnerabilities.toml`, `packages` iş akışı
+- Sonraki adımın kullanacağı: yeni tablo eklenince `audit.entity.<tablo>` metni sunucu ve web kataloglarına (test denetler); bir kez gösterilen pencere için `Dialog dismissible={false}`
+- Çalıştır: uv run python scripts/audit_packages.py
+- Karar: D-174, D-175, D-176
+- Açık/sorun: pillow istisnası 2027-03-31'de yeniden bakılacak; Excel en yeni 20.000 kaydı alır
 
 ### 04-arama-ve-projeler — tamam (4a73c7e)
 - Ne var: `core/search.py` (`search`, `Hit`, `fold`, `matches`, `readable`), `core/overview.py` (`Metric`, `money`), `/shell/search`, `/shell/projects/{id}/overview`; sağlayıcılar contract, finance, supplier, cost, schedule; web `CommandPalette` + `app/projects/ProjectsOverview.tsx`
@@ -61,13 +58,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/deputies.e2e.mjs
 - Karar: D-172
 - Açık/sorun: `/approvals/people` açık hesapların adını kuruluştaki herkese gösterir (vekil seçmek için)
-
-### 02-butce-uyarisi — tamam (466324d)
-- Ne var: `calc/cost.mismatches` (saf, tutar değiştirmez), `ProjectCostOut.mismatches`, `GET /cost/budgets/{id}/mismatches` (taslak bütçe onaylanmış gibi), web `cost/Mismatches.tsx` (maliyet ekranı ve bütçe belgesi)
-- Sonraki adımın kullanacağı: —
-- Çalıştır: uv run pytest -q tests/calc/test_cost.py tests/integration/test_cost_summary.py
-- Karar: D-171
-- Açık/sorun: Excel maliyet raporunda uyarı yok; kendi bütçesi olan gider türünde uyarı çıkmaz (gerçek aşım sayılır)
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

@@ -11,19 +11,22 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from buildowl.core import accounts, accounts_export, config, ops, projects, settings
+from buildowl.core import accounts, accounts_export, audit_log, config, ops, projects, settings
 from buildowl.core.accounts import Account, Password, ProjectRole, UserIn, UserUpdate
 from buildowl.core.api.common import (
     XLSX_ROUTE,
     IdempotencyDep,
+    Page,
     XlsxColumns,
     xlsx_response,
 )
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.approvals import RuleSpec
+from buildowl.core.audit_log import AuditFilter
 from buildowl.core.context import require
 from buildowl.core.listing import ListView
 from buildowl.core.models import Project
+from buildowl.core.permissions import AUDIT_READ
 from buildowl.core.projects import ProjectIn, ProjectUpdate
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
@@ -318,3 +321,60 @@ async def set_approval_rules(data: ApprovalRulesIn, session: SessionDep, ctx: Co
     """Replaces the rules of the document type; an empty list removes them."""
     specs = [RuleSpec(r.sequence, r.role, r.min_amount, r.max_amount) for r in data.rules]
     await settings.set_approval_rules(session, ctx, data.doc_type, specs)
+
+
+# --- audit log --------------------------------------------------------------------------
+
+
+class ChangeOut(BaseModel):
+    field: str
+    old: str | None
+    new: str | None
+
+
+class AuditOut(BaseModel):
+    id: int
+    at: datetime
+    user: str | None  # null: the system, or nobody signed in
+    project: str | None
+    action: str
+    entity: str  # shown as i18n key audit.entity.<entity>
+    entity_id: str
+    subject: str | None
+    path: str | None
+    changes: list[ChangeOut]
+
+
+class AuditTypesOut(BaseModel):
+    entities: list[str]
+
+
+@router.get("/audit")
+async def list_audit(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[AuditFilter, Query()],
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> Page[AuditOut]:  # fmt: skip
+    found = await audit_log.entries(session, ctx, filters, after=cursor, limit=limit + 1)
+    page = found[:limit]
+    more = len(found) > limit
+    return Page(
+        items=[AuditOut.model_validate(e, from_attributes=True) for e in page],
+        next_cursor=audit_log.encode_cursor(page[-1].at, page[-1].id) if more else None,
+    )
+
+
+@router.get("/audit/types")
+async def audit_types(ctx: ContextDep) -> AuditTypesOut:
+    """Record types the log can be narrowed to."""
+    require(ctx, AUDIT_READ)
+    return AuditTypesOut(entities=audit_log.entities())
+
+
+@router.get("/audit.xlsx", **XLSX_ROUTE)
+async def export_audit(
+    session: SessionDep, ctx: ContextDep, filters: Annotated[AuditFilter, Query()],
+    columns: XlsxColumns = None,
+) -> Response:  # fmt: skip
+    data = await audit_log.audit_xlsx(session, ctx, filters, columns=columns)
+    return xlsx_response("denetim-kaydi.xlsx", data)

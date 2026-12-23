@@ -90,9 +90,12 @@ export function Dialog({
   description,
   children,
   footer,
+  dismissible = true,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** false: only the footer closes it (something shown once, a decision that has to be made). */
+  dismissible?: boolean;
   trigger?: ReactNode;
   title: string;
   description?: string;
@@ -101,7 +104,7 @@ export function Dialog({
 }) {
   const { t } = useI18n();
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={dismissible ? onOpenChange : undefined}>
       {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
@@ -117,12 +120,14 @@ export function Dialog({
                 </DialogPrimitive.Description>
               )}
             </div>
-            <DialogPrimitive.Close
-              aria-label={t("common.close")}
-              className="rounded-sm p-1 text-fg-muted hover:bg-muted"
-            >
-              <X className="size-4" aria-hidden />
-            </DialogPrimitive.Close>
+            {dismissible && (
+              <DialogPrimitive.Close
+                aria-label={t("common.close")}
+                className="rounded-sm p-1 text-fg-muted hover:bg-muted"
+              >
+                <X className="size-4" aria-hidden />
+              </DialogPrimitive.Close>
+            )}
           </div>
           {children}
           {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}

@@ -1,0 +1,8 @@
+# Known vulnerabilities we ship with on purpose, each with a reason and a date to look again.
+# Checked by scripts/audit_packages.py in CI.
+
+[[accepted]]
+id = "CVE-2026-137940"
+package = "pillow"
+reason = "In ImageMath, which BuildOwl never calls; no fixed version exists yet."
+review = 2027-03-31

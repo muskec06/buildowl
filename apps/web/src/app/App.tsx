@@ -13,6 +13,7 @@ import { Showcase } from "@/showcase/Showcase";
 import { AdminIndex, AdminLayout } from "./admin/AdminLayout";
 import { AdminApprovalRules } from "./admin/ApprovalRules";
 import { AdminCostCodes } from "./admin/CostCodes";
+import { AdminAudit } from "./admin/Audit";
 import { AdminModules } from "./admin/Modules";
 import { AdminProjects } from "./admin/Projects";
 import { AdminSettings } from "./admin/Settings";
@@ -97,6 +98,7 @@ function routes(me: Me, shell: Shell) {
             { path: "settings", element: <AdminSettings /> },
             { path: "cost-codes", element: <AdminCostCodes /> },
             { path: "approval-rules", element: <AdminApprovalRules /> },
+            { path: "audit", element: <AdminAudit /> },
             { path: "modules", element: <AdminModules /> },
             { path: "*", element: <NotFound /> },
           ],

@@ -22,5 +22,8 @@
   "budget.list.title": "Budgets",
   "expense.field.expense_date": "Expense date",
   "expense.field.gross": "Amount incl. VAT",
-  "expense.list.title": "Expenses without contract"
+  "expense.list.title": "Expenses without contract",
+  "audit.entity.cost_budget": "Budget",
+  "audit.entity.cost_budget_line": "Budget line",
+  "audit.entity.cost_expense": "Expense"
 }

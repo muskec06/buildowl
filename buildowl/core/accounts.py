@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from buildowl.core.audit import record_event
-from buildowl.core.auth import passwords
+from buildowl.core.auth import passwords, second_factor
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.db import utcnow
 from buildowl.core.models import (
@@ -306,8 +306,7 @@ async def reset_totp(session: AsyncSession, ctx: ServiceContext, user_id: uuid.U
     if user.id == ctx.user_id:
         raise OwnAccess(str(user_id))
     with ctx.acting():
-        user.totp_enabled = False
-        user.totp_secret = None
+        await second_factor.turn_off(session, user)
         user.token_version += 1
         await session.flush()
     return (await _accounts(session, [user]))[0]

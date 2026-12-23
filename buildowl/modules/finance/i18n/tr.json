@@ -45,5 +45,9 @@
   "reminder.finance.cheque_issued.soon": "Ödenecek çekin vadesi yaklaşıyor: {items}",
   "reminder.finance.cheque_issued.late": "Ödenmemiş çekin vadesi geçti: {items}",
   "reminder.finance.cheque_received.soon": "Tahsil edilecek çekin vadesi yaklaşıyor: {items}",
-  "reminder.finance.cheque_received.late": "Tahsil edilmemiş çekin vadesi geçti: {items}"
+  "reminder.finance.cheque_received.late": "Tahsil edilmemiş çekin vadesi geçti: {items}",
+  "audit.entity.finance_allocation": "Ödeme dağılımı",
+  "audit.entity.finance_cheque": "Çek",
+  "audit.entity.finance_cheque_event": "Çek hareketi",
+  "audit.entity.finance_payment": "Ödeme"
 }

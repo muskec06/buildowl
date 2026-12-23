@@ -31,7 +31,7 @@ try {
   await admin.getByRole("navigation", { name: "Menü" }).getByRole("link", { name: "Yönetim" }).click();
   await admin.getByRole("heading", { name: "Kullanıcılar" }).waitFor();
 
-  await admin.getByRole("link", { name: "Projeler" }).click();
+  await admin.getByRole("link", { name: "Projeler", exact: true }).click();
   await admin.getByRole("button", { name: "Proje ekle" }).click();
   await admin.getByLabel("Kod").fill("ZZ-E2E");
   await admin.getByLabel("Ad", { exact: true }).fill("Örnek şantiye projesi");
@@ -126,7 +126,7 @@ try {
 
   // Leave the later tests with the project they expect.
   await dialog.getByRole("button", { name: "Vazgeç" }).click();
-  await admin.getByRole("link", { name: "Projeler" }).click();
+  await admin.getByRole("link", { name: "Projeler", exact: true }).click();
   await admin.getByRole("button", { name: "Düzenle — ZZ-E2E" }).click();
   await admin.getByLabel("Proje açık").uncheck();
   await admin.getByRole("button", { name: "Kaydet" }).click();

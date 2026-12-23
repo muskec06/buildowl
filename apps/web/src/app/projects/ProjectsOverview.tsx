@@ -80,7 +80,7 @@ export function ProjectsOverview() {
   }, [rows, t, tx]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 sm:p-6">
       <PageTitle>{t("projects.title")}</PageTitle>
       <DataTable
         label={t("projects.title")}

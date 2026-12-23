@@ -15,5 +15,9 @@
   "supplier.field.tax_no": "Vergi no",
   "supplier.list.title": "Firmalar",
   "reminder.supplier.document.soon": "Firma belgesinin süresi bitiyor: {items}",
-  "reminder.supplier.document.late": "Firma belgesinin süresi doldu: {items}"
+  "reminder.supplier.document.late": "Firma belgesinin süresi doldu: {items}",
+  "audit.entity.supplier_contact": "İlgili kişi",
+  "audit.entity.supplier_document": "Firma belgesi",
+  "audit.entity.supplier_evaluation": "Firma değerlendirmesi",
+  "audit.entity.supplier_profile": "Firma kartı"
 }

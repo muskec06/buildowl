@@ -22,5 +22,10 @@
   "contract.menu": "Sözleşmeler",
   "contract.menu.claims": "Hakedişler",
   "reminder.contract.end.soon": "Sözleşme süresi bitiyor: {items}",
-  "reminder.contract.end.late": "Sözleşme süresi doldu: {items}"
+  "reminder.contract.end.late": "Sözleşme süresi doldu: {items}",
+  "audit.entity.contract_claim": "Hakediş",
+  "audit.entity.contract_contract": "Sözleşme",
+  "audit.entity.contract_extra_work": "Ek iş",
+  "audit.entity.contract_final_account": "Kesin hesap",
+  "audit.entity.contract_retention_release": "Teminat iadesi"
 }

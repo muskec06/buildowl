@@ -22,5 +22,8 @@
   "budget.list.title": "Bütçeler",
   "expense.field.expense_date": "Gider tarihi",
   "expense.field.gross": "KDV dahil tutar",
-  "expense.list.title": "Sözleşmesiz giderler"
+  "expense.list.title": "Sözleşmesiz giderler",
+  "audit.entity.cost_budget": "Bütçe",
+  "audit.entity.cost_budget_line": "Bütçe satırı",
+  "audit.entity.cost_expense": "Gider"
 }

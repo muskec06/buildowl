@@ -20,7 +20,7 @@ const ME = {
   locale: null,
   org_id: "o1",
   permissions: [],
-  project_permissions: {},
+  project_permissions: {}, recovery_codes_left: 0,
 };
 const W = (key: string, size: string, isDefault = true) => ({
   key,

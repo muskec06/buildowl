@@ -1,4 +1,7 @@
 {
   "schedule.tool.delays": "Schedule delays: activities slipped against the baseline or past their planned start/finish, project finish slip.",
-  "schedule.menu": "Schedule"
+  "schedule.menu": "Schedule",
+  "audit.entity.schedule_activity": "Activity",
+  "audit.entity.schedule_dependency": "Activity dependency",
+  "audit.entity.schedule_plan": "Schedule"
 }
