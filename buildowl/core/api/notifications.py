@@ -32,7 +32,7 @@ class NotificationOut(BaseModel):
     @classmethod
     def of(cls, n: Notification) -> NotificationOut:
         return cls(
-            id=n.id, kind=n.kind, message_key=f"notification.{n.kind}", params=n.params,
+            id=n.id, kind=n.kind, message_key=notifications.message_key(n), params=n.params,
             document_id=n.document_id, project_id=n.project_id, read=n.read_at is not None,
             created_at=n.created_at, updated_at=n.updated_at,
         )  # fmt: skip

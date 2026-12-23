@@ -48,6 +48,8 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    tür), satırlar `core/list_export.list_xlsx`; uç `@router.get("/export/<liste>.xlsx",
    **XLSX_ROUTE)`; web'de `DataTable`'a `exportHref`. Süzgeci tarayıcıda çalışan kısa liste
    `view=filters` verir. Başlık metinleri modülün `i18n/` kataloğundadır (D-165).
+4e. **Tarih hatırlatması**: `Provider("core.due", ...)`; `core/reminders.Due` listesi döner (yaklaşan ve
+   geciken kayıtlar), metinler `reminder.<kod>.soon|late` iki katalogda da bulunur (D-170).
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

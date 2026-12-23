@@ -12,5 +12,7 @@
   "request.field.line_count": "Lines",
   "request.field.needed_by": "Needed by",
   "request.field.request_date": "Request date",
-  "request.list.title": "Purchase requests"
+  "request.list.title": "Purchase requests",
+  "reminder.procurement.delivery.soon": "Order delivery is due soon: {items}",
+  "reminder.procurement.delivery.late": "Order delivery is late: {items}"
 }

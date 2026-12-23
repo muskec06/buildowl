@@ -13,5 +13,7 @@
   "supplier.field.phone": "Phone",
   "supplier.field.roles": "Role",
   "supplier.field.tax_no": "Tax no",
-  "supplier.list.title": "Companies"
+  "supplier.list.title": "Companies",
+  "reminder.supplier.document.soon": "Firm document is about to expire: {items}",
+  "reminder.supplier.document.late": "Firm document has expired: {items}"
 }

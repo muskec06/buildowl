@@ -147,7 +147,10 @@ def compose(device: PushDevice, user: User, note: Notification) -> PushMessage:
     return PushMessage(
         token=device.token, platform=device.platform, title="BuildOwl",
         body=translate(f"push.{note.kind}", user.locale, **params),
-        data={"path": PATHS.get(note.kind, "/"), "notification_id": str(note.id or "")},
+        data={
+            "path": str(note.params.get("path") or PATHS.get(note.kind, "/")),
+            "notification_id": str(note.id or ""),
+        },
     )  # fmt: skip
 
 

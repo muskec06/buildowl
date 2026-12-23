@@ -20,5 +20,7 @@
   "contract.tool.claims": "Projenin hakedişleri (en son değişen önce): hakediş kimliği, belge no, durum, sözleşme no, firma, dönem sonu, brüt, ödenecek.",
   "contract.tool.claim_explain": "Bir hakedişin brütten ödenecek tutara adım adım hesabı: her kesinti, KDV ve tevkifat, uygulanan oran ve elle girilen değerler. Satırlar işaretleriyle toplanınca ödenecek tutarı verir.",
   "contract.menu": "Sözleşmeler",
-  "contract.menu.claims": "Hakedişler"
+  "contract.menu.claims": "Hakedişler",
+  "reminder.contract.end.soon": "Sözleşme süresi bitiyor: {items}",
+  "reminder.contract.end.late": "Sözleşme süresi doldu: {items}"
 }

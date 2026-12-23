@@ -7,7 +7,7 @@ stored as a dated finance_cheque_event and written to the audit log.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,11 +28,13 @@ from buildowl.core.listing import ListColumn, Start, list_page
 from buildowl.core.models import Party, Project
 from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import AMOUNTS_READ
+from buildowl.core.reminders import Due, lead_days
 from buildowl.modules.finance.models import Cheque, ChequeEvent, Payment
 from buildowl.modules.finance.schemas import ChequeCreate, ChequeFilter, ChequeMove
 from buildowl.modules.finance.service import LIVE, PAYMENT_DOC
 
 READ, WRITE = "finance.read", "finance.cheque.write"
+REMINDER_DAYS = "finance.reminder_days"
 
 
 class InvalidChequeLink(Conflict):
@@ -171,6 +173,21 @@ async def get_cheque(
 
 def next_statuses(cheque: Cheque) -> list[ChequeStatus]:
     return sorted(TRANSITIONS[ChequeStatus(cheque.status)])
+
+
+async def due(session: AsyncSession, ctx: ServiceContext, *, today: date) -> list[Due]:
+    """Provider `core.due`: cheques we must pay or collect (an endorsed one is out of our hands)."""
+    until = today + timedelta(days=await lead_days(session, ctx.org_id, REMINDER_DAYS, 7))
+    ours = (ChequeStatus.PORTFOLIO.value, ChequeStatus.ISSUED.value)
+    rows = await session.scalars(select(Cheque).where(
+        Cheque.org_id == ctx.org_id, Cheque.status.in_(ours), Cheque.due_date <= until
+    ))  # fmt: skip
+    return [
+        Due(code=f"finance.cheque_{c.direction}", entity_id=c.id, label=f"{c.bank} {c.cheque_no}",
+            on=c.due_date, permission=WRITE, path=f"/finance/cheques/{c.id}",
+            list_path="/finance/cheques", project_id=c.project_id)
+        for c in rows
+    ]  # fmt: skip
 
 
 def overdue(cheque: Cheque, today: date) -> bool:

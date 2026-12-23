@@ -72,7 +72,7 @@ def message(settings: SmtpSettings, user: User, subject: str, lines: list[str]) 
 def compose(settings: SmtpSettings, user: User, note: Notification) -> EmailMessage:
     """Subject is the in-app text; the body adds the app address and the opt-out hint."""
     locale = user.locale
-    text = translate(f"notification.{note.kind}", locale, **note.params)
+    text = translate(notifications.message_key(note), locale, **note.params)
     lines = [text, ""]
     url = config.public_url()
     if url:

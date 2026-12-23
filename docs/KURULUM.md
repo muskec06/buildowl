@@ -91,6 +91,9 @@ kaydıyla ekran süresinin ortancası: 50 kişi 2 süreçle 0,1 sn; 100 kişi 2 
   aynı bulgular 24 saat içinde tekrar gönderilmez. Elle:
   `docker compose exec api buildowl ops-check` (çıkış 0 sorun yok,
   1 uyarı, 2 kritik). Yöneticiler durumu `GET /api/v1/admin/status` ile de görür.
+- Aynı servis `buildowl remind` çalıştırır: çek vadesi, sözleşme bitişi, firma belgesi ve sipariş
+  teslimi için sabah 08.00'den sonra bildirim gönderir, aynı kayıt için tekrar etmez (D-170).
+  Kaç gün önce haber verileceği **Ayarlar** ekranındadır.
 - Eşikler kurum parametresidir: `ops.backup_max_age_hours` (26), `ops.disk_min_free_percent`
   (10), `ops.errors_max_24h` (20).
 - Sağlık ucu `/api/v1/health` veritabanına ulaşamazsa 503 döner; her yanıtta `X-Request-ID`

@@ -8,6 +8,7 @@ from buildowl.core.registry import (
     MenuItem,
     Permission,
     Provider,
+    Setting,
     Subscription,
 )
 
@@ -66,7 +67,9 @@ MANIFEST = Manifest(
     provides=(
         Provider("contract.payments", f"{_SERVICE}:contract_payments"),
         Provider("cost.paid", f"{_SERVICE}:cost_paid"),
+        Provider("core.due", "buildowl.modules.finance.cheques:due"),
     ),
+    settings=(Setting("finance.reminder_days", "int", "7", maximum="365"),),
     assistant_tools=(
         AssistantTool(
             name="finance.cash_flow",

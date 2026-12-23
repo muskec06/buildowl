@@ -13,6 +13,7 @@ export function NotificationBell() {
   const list = useNotifications(open);
   const types = useShell(true).data?.document_types ?? [];
   const target = (n: { params: Record<string, unknown> }) => {
+    if (typeof n.params.path === "string") return n.params.path;
     const path = types.find((d) => d.code === n.params.doc_type)?.web_path;
     return path && n.params.entity_id ? path.replace("{entity_id}", String(n.params.entity_id)) : null;
   };

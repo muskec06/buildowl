@@ -166,10 +166,14 @@ MANIFEST = Manifest(
         Provider("finance.open_targets", "buildowl.modules.contract.service:open_targets"),
         Provider("finance.project_targets", "buildowl.modules.contract.service:project_targets"),
         Provider("cost.sources", "buildowl.modules.contract.service:cost_sources"),
+        Provider("core.due", "buildowl.modules.contract.reminders:due"),
     ),
-    settings=tuple(
-        Setting(f"rate.{name}", "rate", str(getattr(_RATES, name)), project=True)
-        for name in ("retention", "overhead", "stamp", "vat", "withholding")
+    settings=(
+        Setting("contract.reminder_days", "int", "30", maximum="365"),
+        *(
+            Setting(f"rate.{name}", "rate", str(getattr(_RATES, name)), project=True)
+            for name in ("retention", "overhead", "stamp", "vat", "withholding")
+        ),
     ),
     router="buildowl.modules.contract.api:router",
 )

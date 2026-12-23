@@ -43,6 +43,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - cd apps/web && pnpm install && pnpm typecheck && pnpm lint && pnpm test   (web; çıktı dosyaya)
 - cd apps/web && pnpm dev   (vitrin/uygulama; /api → 127.0.0.1:8000)
 - bash scripts/e2e.sh   (uçtan uca, Playwright) ; ADMIN_EMAIL=<e> bash deploy/install.sh   (sunucu kurulumu, docs/KURULUM.md)
+- uv run buildowl remind --any-hour   (vade ve süre hatırlatmaları; sunucuda saatte bir çalışır)
 - uv run buildowl approval-rules <toml> --dry-run   (onay kuralları dosyadan)
 - uv run python scripts/volume.py   (büyük kurgusal veride bütün GET uçlarının süresi ve sorgu sayısı)
 - uv run python scripts/load.py --users 50 --workers 2   (volume.py verisinde eşzamanlı kullanıcı)
@@ -120,4 +121,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de); STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Plandaki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi), Faz 18 (telefon ve uzun liste), Faz 19 (yönetim ekranları) ve Faz 20 (günlük kullanım ve ürünleşme, 2026-12-22) tamam. Sıradaki: pilot kurulum (kullanıcı bilgisi bekliyor). Denemeler yerelde veya GitHub Actions'ta yapılır (`rehearsal`, `mobile-devices` iş akışları); sunucu ve hesaplar en son istenir. Kullanıcı bilgisi bekleyenler: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO Keycloak, e-posta deneme SMTP sunucusuyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.
+Plandaki fazlar, Faz 13 (sağlamlaştırma), Faz 14 (sunucusuz prova), Faz 15 (büyük veri), Faz 16 (erişim ve yük), Faz 17 (arayüz kalitesi), Faz 18 (telefon ve uzun liste), Faz 19 (yönetim ekranları) ve Faz 20 (günlük kullanım ve ürünleşme, 2026-12-22) tamam. Sıradaki: Faz 21 (pilot öncesi eksikler, docs/steps/faz-21), sonra pilot kurulum (kullanıcı bilgisi bekliyor). Denemeler yerelde veya GitHub Actions'ta yapılır (`rehearsal`, `mobile-devices` iş akışları); sunucu ve hesaplar en son istenir. Kullanıcı bilgisi bekleyenler: pilot sunucu, alan adı, SMTP, onay limitleri, uzak yedek hedefi, kimlik sağlayıcı (SSO Keycloak, e-posta deneme SMTP sunucusuyla doğrulandı); mağaza hesapları veya firma içi dağıtım, Firebase/APNs, Android imza anahtarı; Claude API anahtarı ve aylık harcama sınırı (`assistant-eval --provider claude`); bileşen vitrini onayı (D-085). Yeni iş istenirse önce adım dosyası (docs/steps/) yazılıp STATUS tablosuna eklenir.

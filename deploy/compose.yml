@@ -118,7 +118,8 @@ services:
   ops:
     logging: *logging
     # Hourly server checks (database, store, backup age, disk, 5xx); findings notify the
-    # users who may read the system status, once a day per set of findings.
+    # users who may read the system status, once a day per set of findings. Then the reminders
+    # of due dates (D-170).
     image: buildowl-api:${BUILDOWL_VERSION:-dev}
     restart: unless-stopped
     depends_on:
@@ -152,6 +153,7 @@ services:
       - |
         while true; do
           buildowl ops-check --alert || true
+          buildowl remind || true
           sleep 3600
         done
 

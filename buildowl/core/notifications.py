@@ -35,6 +35,7 @@ __all__ = [
     "Page",
     "list_for_user",
     "mark_read",
+    "message_key",
     "notify",
     "preferences",
     "register_channel",
@@ -47,8 +48,17 @@ APPROVAL_PENDING = "approval.pending"
 DOCUMENT_APPROVED = "document.approved"
 DOCUMENT_RETURNED = "document.returned"
 OPS_ALERT = "ops.alert"  # server checks failed (core.ops)
-KINDS = (APPROVAL_PENDING, DOCUMENT_APPROVED, DOCUMENT_RETURNED, OPS_ALERT)
+REMINDER = "reminder"  # due dates (core.reminders); the text is chosen by params["reminder"]
+KINDS = (APPROVAL_PENDING, DOCUMENT_APPROVED, DOCUMENT_RETURNED, REMINDER, OPS_ALERT)
 MAX_PAGE = 100
+
+
+def message_key(note: Notification) -> str:
+    """i18n key of the text."""
+    if note.kind == REMINDER:
+        what = note.params.get("reminder")
+        return f"reminder.{what}" if what else "notification.reminder"
+    return f"notification.{note.kind}"
 
 
 class NotificationChannel(Protocol):

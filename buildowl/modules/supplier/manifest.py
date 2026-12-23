@@ -1,6 +1,6 @@
 """supplier module manifest: everything core needs to know about this module."""
 
-from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission, Setting
+from buildowl.core.registry import Attachable, Manifest, MenuItem, Permission, Provider, Setting
 
 MANIFEST = Manifest(
     name="supplier",
@@ -33,6 +33,10 @@ MANIFEST = Manifest(
             owner="buildowl.modules.supplier.service:document_owner",
         ),
     ),
-    settings=(Setting("supplier.criteria", "codes", "quality,time,price,communication"),),
+    provides=(Provider("core.due", "buildowl.modules.supplier.reminders:due"),),
+    settings=(
+        Setting("supplier.criteria", "codes", "quality,time,price,communication"),
+        Setting("supplier.reminder_days", "int", "30", maximum="365"),
+    ),
     router="buildowl.modules.supplier.api:router",
 )

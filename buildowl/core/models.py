@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -431,6 +431,18 @@ class NotificationPreference(OrgScoped, Base):
     kind: Mapped[str] = mapped_column(String(64))
     channel: Mapped[str] = mapped_column(String(32))
     enabled: Mapped[bool] = mapped_column(Boolean)
+
+
+class ReminderSent(OrgScoped, Base):
+    """A due date already announced (core/reminders.py); a changed date is announced again."""
+
+    __tablename__ = "core_reminder"
+    __table_args__ = (UniqueConstraint("org_id", "entity_id", "code", "stage", "due"),)
+
+    code: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    stage: Mapped[str] = mapped_column(String(8))  # soon | late
+    due: Mapped[date]
 
 
 class PushDevice(OrgScoped, Base):

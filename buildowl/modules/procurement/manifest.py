@@ -11,6 +11,7 @@ from buildowl.core.registry import (
     MenuItem,
     Permission,
     Provider,
+    Setting,
     Subscription,
 )
 from buildowl.modules.procurement import events
@@ -88,7 +89,9 @@ MANIFEST = Manifest(
         Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
         Provider("supplier.order_deliveries", f"{_SERVICE}:order_deliveries"),
         Provider("cost.sources", f"{_SERVICE}:cost_sources"),
+        Provider("core.due", f"{_SERVICE}:due"),
     ),
+    settings=(Setting("procurement.reminder_days", "int", "3", maximum="365"),),
     assistant_tools=(
         AssistantTool(
             name="procurement.open_orders",

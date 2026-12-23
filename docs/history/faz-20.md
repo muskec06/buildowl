@@ -1,5 +1,14 @@
 # Faz 20 — devir notu arşivi
 
+## Faz 20 — Günlük kullanım ve ürünleşme (sunucusuz yapılabilecekler, kullanıcı isteği 2026-12-22)
+
+| Adım | Durum |
+| --- | --- |
+| 01-odeme-ve-teklif | tamam |
+| 02-excel-aktarimlari | tamam |
+| 03-guvenlik-erisilebilirlik | tamam |
+| 04-kilavuz-ve-demo | tamam |
+
 ### 04-kilavuz-ve-demo — tamam (cea19f0)
 - Ne var: docs/KILAVUZ.md (ekran adları `tests/core/test_guide.py` ile denetlenir); `buildowl/demo.py` (`load`, `NotEmpty`), `buildowl demo [--org]`; ekran taramasında axe bulgusu ekran durulunca yeniden denetlenir
 - Sonraki adımın kullanacağı: yeni ekran eklenince `demo.py`'ye kayıt, `tests/db/test_demo.py` yol listesine uç

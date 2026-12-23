@@ -39,5 +39,7 @@
   "role.finance": "Finans",
   "role.purchasing": "Satınalma",
   "role.site": "Şantiye",
-  "role.admin": "Yönetici"
+  "role.admin": "Yönetici",
+  "push.reminder": "{count} kayıt için tarih hatırlatması",
+  "notification.reminder": "Yaklaşan veya geçen tarih var"
 }

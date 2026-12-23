@@ -12,5 +12,7 @@
   "request.field.line_count": "Kalem",
   "request.field.needed_by": "İhtiyaç tarihi",
   "request.field.request_date": "Talep tarihi",
-  "request.list.title": "Satın alma talepleri"
+  "request.list.title": "Satın alma talepleri",
+  "reminder.procurement.delivery.soon": "Teslim tarihi yaklaşan sipariş: {items}",
+  "reminder.procurement.delivery.late": "Teslimi geciken sipariş: {items}"
 }

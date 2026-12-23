@@ -376,6 +376,30 @@ def _ops_check(args: argparse.Namespace) -> int:
     return asyncio.run(run())
 
 
+def _remind(args: argparse.Namespace) -> int:
+    from buildowl.core import audit, mail, push, reminders  # noqa: F401  (audit: flush listener)
+    from buildowl.core.db import make_engine, make_sessionmaker
+    from buildowl.core.modules import load_modules
+
+    load_modules()
+    mail.install()
+    push.install()
+
+    async def run() -> int:
+        engine = make_engine()
+        try:
+            async with make_sessionmaker(engine)() as session:
+                count = await reminders.run(session, any_hour=args.any_hour)
+        finally:
+            await engine.dispose()
+        mail.wait()
+        push.wait()
+        print(f"reminders sent: {count}")
+        return 0
+
+    return asyncio.run(run())
+
+
 def _restore(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -576,6 +600,10 @@ def build_parser() -> argparse.ArgumentParser:
     oc = sub.add_parser("ops-check", help="server checks: database, store, backup, disk, errors")
     oc.add_argument("--alert", action="store_true", help="notify system watchers (once a day)")
     oc.set_defaults(handler=_ops_check)
+
+    rm = sub.add_parser("remind", help="notify about due dates (cheques, contracts ...)")
+    rm.add_argument("--any-hour", action="store_true", help="also before the morning")
+    rm.set_defaults(handler=_remind)
 
     vr = sub.add_parser(
         "verify-restore", help="consistency report: migration, tables, files, money totals"

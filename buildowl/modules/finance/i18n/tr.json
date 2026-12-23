@@ -41,5 +41,9 @@
   "payment.field.payment_date": "Ödeme tarihi",
   "payment.field.reference": "Dekont no",
   "payment.field.unallocated": "Dağıtılmamış",
-  "payment.list.title": "Ödemeler"
+  "payment.list.title": "Ödemeler",
+  "reminder.finance.cheque_issued.soon": "Ödenecek çekin vadesi yaklaşıyor: {items}",
+  "reminder.finance.cheque_issued.late": "Ödenmemiş çekin vadesi geçti: {items}",
+  "reminder.finance.cheque_received.soon": "Tahsil edilecek çekin vadesi yaklaşıyor: {items}",
+  "reminder.finance.cheque_received.late": "Tahsil edilmemiş çekin vadesi geçti: {items}"
 }

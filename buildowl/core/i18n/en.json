@@ -39,5 +39,7 @@
   "role.finance": "Finance",
   "role.purchasing": "Purchasing",
   "role.site": "Site",
-  "role.admin": "Administrator"
+  "role.admin": "Administrator",
+  "push.reminder": "Due date reminder for {count} record(s)",
+  "notification.reminder": "Dates are due or have passed"
 }

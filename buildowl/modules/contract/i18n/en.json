@@ -20,5 +20,7 @@
   "contract.tool.claims": "Progress claims of a project (latest change first): claim id, document number, status, contract number, company, period end, gross, payable.",
   "contract.tool.claim_explain": "Step-by-step calculation of one progress claim from gross to payable: each deduction, VAT and withholding, the rate applied or whether it was entered by hand. The signed lines add up to the payable amount.",
   "contract.menu": "Contracts",
-  "contract.menu.claims": "Progress claims"
+  "contract.menu.claims": "Progress claims",
+  "reminder.contract.end.soon": "Contract is about to end: {items}",
+  "reminder.contract.end.late": "Contract time has run out: {items}"
 }

@@ -15,6 +15,7 @@ bir proje yükler (docs/KURULUM.md).
 - **Ekler**, **Yorumlar** ve **Geçmiş** her belgenin yanındadır; kimin ne zaman ne yaptığı görülür.
 - **Hesabım:** parola, dil, **İki adımlı doğrulama**. Telefon kaybolursa **Bütün oturumları kapat**.
 - **Bildirim tercihleri:** hangi olayın uygulamada, hangisinin e-postayla geleceği.
+  Çek vadesi, sözleşme bitişi, firma belgesi ve sipariş teslimi yaklaşınca ve geçince birer kez haber gelir.
 
 ## Düzenleyici (teknik ofis)
 1. **Proje yapısı:** önce **Konumlar** (blok, kat) ve **İş kalemleri** girilir.

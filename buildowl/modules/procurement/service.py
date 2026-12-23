@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import ColumnElement, func, select
@@ -38,6 +38,7 @@ from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import CostCode, Document, Party, Project, WorkItem
 from buildowl.core.modules import enabled_modules
 from buildowl.core.permissions import AMOUNTS_READ
+from buildowl.core.reminders import Due, lead_days
 from buildowl.modules.procurement import events
 from buildowl.modules.procurement.models import (
     Delivery,
@@ -70,6 +71,7 @@ REQUEST_WRITE = "procurement.request.write"
 QUOTE_WRITE = "procurement.quote.write"
 ORDER_DOC = "procurement.order"
 ORDER_WRITE = "procurement.order.write"
+REMINDER_DAYS = "procurement.reminder_days"
 DELIVERY_WRITE = "procurement.delivery.write"
 
 
@@ -935,6 +937,30 @@ async def open_orders(
         states,
         key=lambda st: (st.order.delivery_due or date.max, st.order.order_date, st.order.id),
     )
+
+
+async def due(session: AsyncSession, ctx: ServiceContext, *, today: date) -> list[Due]:
+    """Provider `core.due`: approved orders whose goods have not all arrived."""
+    until = today + timedelta(days=await lead_days(session, ctx.org_id, REMINDER_DAYS, 3))
+    rows = (
+        await session.execute(
+            select(Order, Document)
+            .join(Document, (Document.entity_id == Order.id) & (Document.doc_type == ORDER_DOC))
+            .where(
+                Order.org_id == ctx.org_id,
+                Document.status == documents.Status.APPROVED,
+                Order.delivery_due <= until,
+            )
+        )
+    ).all()
+    return [
+        Due(code="procurement.delivery", entity_id=st.order.id, label=st.document.number or "",
+            on=st.order.delivery_due, permission=ORDER_WRITE,
+            path=f"/procurement/orders/{st.order.id}", list_path="/procurement/orders",
+            project_id=st.order.project_id)
+        for st in await _states(session, rows)
+        if st.order.delivery_due is not None and not st.fully_delivered
+    ]  # fmt: skip
 
 
 async def order_deliveries(
