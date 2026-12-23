@@ -167,6 +167,8 @@ MANIFEST = Manifest(
         Provider("finance.project_targets", "buildowl.modules.contract.service:project_targets"),
         Provider("cost.sources", "buildowl.modules.contract.service:cost_sources"),
         Provider("core.due", "buildowl.modules.contract.reminders:due"),
+        Provider("core.search", "buildowl.modules.contract.overview:search"),
+        Provider("core.project_overview", "buildowl.modules.contract.overview:overview"),
     ),
     settings=(
         Setting("contract.reminder_days", "int", "30", maximum="365"),

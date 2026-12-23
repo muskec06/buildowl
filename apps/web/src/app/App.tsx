@@ -18,6 +18,7 @@ import { AdminProjects } from "./admin/Projects";
 import { AdminSettings } from "./admin/Settings";
 import { AdminUsers } from "./admin/Users";
 import { Dashboard } from "./dashboard/Dashboard";
+import { ProjectsOverview } from "./projects/ProjectsOverview";
 import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
 import { Deputies } from "./approvals/Deputies";
@@ -83,6 +84,7 @@ function routes(me: Me, shell: Shell) {
         }),
         { path: "approvals", element: <ApprovalsInbox /> },
         { path: "approvals/deputies", element: <Deputies /> },
+        { path: "projects", element: <ProjectsOverview /> },
         { path: "structure", element: <ProjectStructure /> },
         { path: "system", element: <SystemStatus /> },
         {

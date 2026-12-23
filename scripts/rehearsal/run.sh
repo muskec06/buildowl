@@ -11,7 +11,7 @@ export STORAGE="${1:-local}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export REHEARSAL_DIR="${REHEARSAL_DIR:-$(mktemp -d)}"
 export CERTS="$REHEARSAL_DIR/certs"
-export E2E_EMAIL=e2e@example.com E2E_APPROVER=e2e-onay@example.com
+export E2E_EMAIL=e2e@example.com E2E_APPROVER=e2e-onay@example.com E2E_DEPUTY=vekil@example.com
 export E2E_PASSWORD="e2e-uzun-ve-guclu-parola" E2E_URL=https://buildowl.internal E2E_INSECURE_TLS=1
 export E2E_MAILPIT=http://127.0.0.1:8025
 OLD="$REHEARSAL_DIR/old" NEW="$REHEARSAL_DIR/new"
@@ -100,6 +100,8 @@ ADMIN_EMAIL="$E2E_EMAIL" ADMIN_NAME="E2E Kullanıcı" BUILDOWL_NEW_PASSWORD="$E2
   bash "$OLD/deploy/install.sh"
 BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" server run --rm -e BUILDOWL_NEW_PASSWORD api \
   buildowl create-user --email "$E2E_APPROVER" --name "E2E Onaycı" --role admin
+BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" server run --rm -e BUILDOWL_NEW_PASSWORD api \
+  buildowl create-user --email "$E2E_DEPUTY" --name "E2E Vekil" --role viewer
 
 wait_site() { # HTTPS with a valid certificate of Caddy's own authority
   server up -d --wait

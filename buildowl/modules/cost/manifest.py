@@ -73,6 +73,7 @@ MANIFEST = Manifest(
     provides=(
         Provider("finance.payment_targets", f"{_SERVICE}:payment_targets"),
         Provider("finance.open_targets", f"{_SERVICE}:open_targets"),
+        Provider("core.project_overview", f"{_SERVICE}:overview"),
     ),
     assistant_tools=(
         AssistantTool(

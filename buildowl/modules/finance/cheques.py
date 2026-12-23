@@ -29,6 +29,7 @@ from buildowl.core.models import Party, Project
 from buildowl.core.orgtime import local_today
 from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.reminders import Due, lead_days
+from buildowl.core.search import LIMIT, Hit, matches, readable
 from buildowl.modules.finance.models import Cheque, ChequeEvent, Payment
 from buildowl.modules.finance.schemas import ChequeCreate, ChequeFilter, ChequeMove
 from buildowl.modules.finance.service import LIVE, PAYMENT_DOC
@@ -173,6 +174,25 @@ async def get_cheque(
 
 def next_statuses(cheque: Cheque) -> list[ChequeStatus]:
     return sorted(TRANSITIONS[ChequeStatus(cheque.status)])
+
+
+async def search(session: AsyncSession, ctx: ServiceContext, *, needle: str) -> list[Hit]:
+    """Provider `core.search`: cheques by number."""
+    rows = await session.execute(
+        select(Cheque, Party.name)
+        .join(Party, Party.id == Cheque.party_id)
+        .where(
+            Cheque.org_id == ctx.org_id, readable(ctx, READ, Cheque.project_id),
+            matches(Cheque.cheque_no, needle),
+        )
+        .order_by(func.length(Cheque.cheque_no), Cheque.due_date.desc(), Cheque.id)
+        .limit(LIMIT)
+    )  # fmt: skip
+    return [
+        Hit("finance.search.cheque", c.cheque_no, f"{c.bank} · {firm}", f"/finance/cheques/{c.id}",
+            c.project_id)
+        for c, firm in rows.all()
+    ]  # fmt: skip
 
 
 async def due(session: AsyncSession, ctx: ServiceContext, *, today: date) -> list[Due]:

@@ -33,7 +33,10 @@ MANIFEST = Manifest(
             owner="buildowl.modules.supplier.service:document_owner",
         ),
     ),
-    provides=(Provider("core.due", "buildowl.modules.supplier.reminders:due"),),
+    provides=(
+        Provider("core.due", "buildowl.modules.supplier.reminders:due"),
+        Provider("core.search", "buildowl.modules.supplier.search:search"),
+    ),
     settings=(
         Setting("supplier.criteria", "codes", "quality,time,price,communication"),
         Setting("supplier.reminder_days", "int", "30", maximum="365"),

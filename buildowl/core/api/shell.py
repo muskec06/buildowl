@@ -1,13 +1,17 @@
-"""/api/v1/shell: what the web shell needs after login — menu, projects, document types."""
+"""/api/v1/shell: what the web shell needs after login — menu, projects, document types — and
+what belongs to no single module: the record search and the projects side by side."""
 
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from buildowl.core import overview, search
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
 from buildowl.core.models import Project, ProjectMember, Role, UserRole
@@ -131,3 +135,38 @@ async def shell(session: SessionDep, ctx: ContextDep) -> ShellOut:
         ],
         permissions=sorted(org),
     )
+
+
+class HitOut(BaseModel):
+    kind: str  # i18n key
+    title: str
+    detail: str
+    path: str
+    project_id: uuid.UUID | None
+
+
+@router.get("/search")
+async def search_records(
+    session: SessionDep, ctx: ContextDep, q: Annotated[str, Query(max_length=100)]
+) -> list[HitOut]:
+    """Records whose number or name contains `q` (at least two characters)."""
+    return [
+        HitOut.model_validate(h, from_attributes=True) for h in await search.search(session, ctx, q)
+    ]
+
+
+class MetricOut(BaseModel):
+    key: str  # i18n key
+    kind: Literal["money", "count", "percent"]
+    value: Decimal | int | None
+    alert: bool
+
+
+@router.get("/projects/{project_id}/overview")
+async def project_overview(
+    project_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> list[MetricOut]:
+    return [
+        MetricOut.model_validate(m, from_attributes=True)
+        for m in await overview.overview(session, ctx, project_id)
+    ]

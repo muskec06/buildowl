@@ -6,6 +6,7 @@ from buildowl.core.registry import (
     Manifest,
     MenuItem,
     Permission,
+    Provider,
     Setting,
 )
 
@@ -42,6 +43,7 @@ MANIFEST = Manifest(
             web_path="/schedule",
         ),
     ),
+    provides=(Provider("core.project_overview", "buildowl.modules.schedule.curve:overview"),),
     settings=(Setting("schedule.delay_threshold", "decimal", "5", maximum="100", project=True),),
     router="buildowl.modules.schedule.api:router",
 )

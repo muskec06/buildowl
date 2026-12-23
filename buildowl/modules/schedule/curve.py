@@ -18,10 +18,11 @@ from buildowl.calc.progress import percent
 from buildowl.calc.schedule import Calendar
 from buildowl.core.context import Conflict, ServiceContext
 from buildowl.core.orgtime import local_today
+from buildowl.core.overview import Metric
 from buildowl.core.parameters import get_parameters
 from buildowl.core.providers import gather
 from buildowl.modules.schedule.schemas import Basis, CurveOut, CurvePoint
-from buildowl.modules.schedule.service import get_plan
+from buildowl.modules.schedule.service import READ, get_plan
 
 ACTUAL = "schedule.actual_progress"
 THRESHOLD = "schedule.delay_threshold"
@@ -91,3 +92,18 @@ async def project_curve(
         variance=variance, behind=variance is not None and -variance > threshold,
         threshold=threshold,
     )  # fmt: skip
+
+
+async def overview(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> list[Metric]:
+    """Provider `core.project_overview`: planned and actual progress today."""
+    if not ctx.can(READ, project_id):
+        return []
+    now = await project_curve(session, ctx, project_id, "month")
+    if now.planned_now is None:
+        return []
+    return [
+        Metric("schedule.overview.planned", "percent", now.planned_now),
+        Metric("schedule.overview.actual", "percent", now.actual_now, now.behind),
+    ]

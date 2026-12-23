@@ -1416,5 +1416,20 @@
   "error.delegation_overlap": "Bu günlerde başka bir vekil var; önce onu bitirin",
   "error.delegation_person": "Onaylayıcı ve vekil, hesabı açık iki ayrı kişi olmalı",
   "error.nothing_to_delegate": "Bu kişinin devredecek onay yetkisi yok",
-  "prefs.kind.approval.delegated": "Onay vekili seçildim"
+  "prefs.kind.approval.delegated": "Onay vekili seçildim",
+  "projects.title": "Projeler",
+  "projects.code": "Kod",
+  "projects.name": "Proje",
+  "projects.empty": "Açık proje yok",
+  "projects.attention": "Dikkat:",
+  "shell.search.busy": "Aranıyor…",
+  "finance.search.cheque": "Çek",
+  "supplier.search.firm": "Firma",
+  "contract.overview.amount": "Sözleşme tutarı",
+  "contract.overview.claimed": "Hakediş toplamı",
+  "contract.overview.debt": "Kalan borç",
+  "contract.overview.warnings": "Uyarılı sözleşme",
+  "schedule.overview.planned": "Planlanan ilerleme",
+  "schedule.overview.actual": "Gerçekleşen ilerleme",
+  "projects.failed": "Yüklenemedi"
 }

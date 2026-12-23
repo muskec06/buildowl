@@ -7,7 +7,10 @@ bir proje yükler (docs/KURULUM.md).
 ## Herkes için
 - **Proje seçimi:** sol üstteki kutudan çalıştığınız projeyi seçin; bütün ekranlar o projeyi gösterir.
 - **Ana sayfa:** projenin özeti. **Pano düzeni** ile kutuları gizleyebilir, sıralayabilirsiniz.
-- **Ara veya komut çalıştır** (Ctrl+K): ekrana adıyla gidin.
+- **Ara veya komut çalıştır** (Ctrl+K): ekrana adıyla gidin; sözleşme, belge veya çek numarasını ya da
+  firma adını yazarak kaydı açın. Büyük-küçük harf ve Türkçe harf farkı aranmaz.
+- **Projeler:** birden çok projeniz varsa menüde çıkar; sözleşme, hakediş, borç, bütçe, ilerleme ve
+  uyarı sayıları yan yanadır. Satıra basınca o proje seçilir.
 - **Listeler:** sütun başlığına basınca sıralanır; **Sütunlar** ile sütun seçilir, **Görünümü kaydet**
   ile süzgeçler saklanır, **Excel** ekrandaki süzgeç ve sırayla dosya indirir.
 - **Belgenin yolu:** taslak → **Onaya gönder** → onay. Onaylı belge değişmez; hata varsa **Düzelt**

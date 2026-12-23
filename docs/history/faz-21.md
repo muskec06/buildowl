@@ -1,5 +1,12 @@
 # Faz 21 — devir notu arşivi
 
+### 04-arama-ve-projeler — tamam (HASH)
+- Ne var: `core/search.py` (`search`, `Hit`, `fold`, `matches`, `readable`), `core/overview.py` (`Metric`, `money`), `/shell/search`, `/shell/projects/{id}/overview`; sağlayıcılar contract, finance, supplier, cost, schedule; web `CommandPalette` + `app/projects/ProjectsOverview.tsx`
+- Sonraki adımın kullanacağı: yok
+- Çalıştır: uv run pytest -q tests/db/test_search.py tests/integration/test_projects_overview.py
+- Karar: D-173
+- Açık/sorun: yok
+
 ### 03-onay-vekaleti — tamam (e743e5f)
 - Ne var: `core/delegations.py` (`create`, `end`, `delegators`, `deputies`), göç 0033 (`core_approval_delegation`, `core_approval_step.on_behalf_of`), `approvals.principals/decider`, `/approvals/delegations`, `/approvals/people`; web `/approvals/deputies`; bildirim `approval.delegated`
 - Sonraki adımın kullanacağı: `approvals.pending_for_user` artık üçlü döner (belge, adım, kimin adına)

@@ -43,6 +43,7 @@ from buildowl.core import documents
 from buildowl.core.context import Conflict, NotFound, ServiceContext, check_org, require
 from buildowl.core.listing import ListColumn, Start, list_page, status_column
 from buildowl.core.models import CostCode, Document, Party, Project
+from buildowl.core.overview import Metric, money
 from buildowl.core.permissions import AMOUNTS_READ
 from buildowl.core.providers import gather
 from buildowl.modules.cost.models import Budget, BudgetLine, Expense
@@ -581,3 +582,20 @@ async def project_cost(
     total = sum(own.values(), unassigned or CostFigures())
     return ProjectCost(project_id, budget_id, own, rolled, unassigned, total, totals,
                        mismatches(own, parents))  # fmt: skip
+
+
+async def overview(
+    session: AsyncSession, ctx: ServiceContext, *, project_id: uuid.UUID
+) -> list[Metric]:
+    """Provider `core.project_overview`; nothing without an approved budget to compare with."""
+    if not ctx.can(READ, project_id):
+        return []
+    cost = await project_cost(session, ctx, project_id)
+    if cost.budget_id is None:
+        return []
+    total = cost.totals
+    return [
+        money(ctx, project_id, "cost.figure.budget", total.budget),
+        money(ctx, project_id, "cost.figure.forecast", total.forecast),
+        money(ctx, project_id, "cost.figure.variance", total.variance, alert=total.variance < 0),
+    ]

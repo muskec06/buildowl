@@ -50,6 +50,9 @@ Kurallar: PROJECT.md bölüm 4. Modül yalnız `buildowl.core` ve `buildowl.calc
    `view=filters` verir. Başlık metinleri modülün `i18n/` kataloğundadır (D-165).
 4e. **Tarih hatırlatması**: `Provider("core.due", ...)`; `core/reminders.Due` listesi döner (yaklaşan ve
    geciken kayıtlar), metinler `reminder.<kod>.soon|late` iki katalogda da bulunur (D-170).
+4f. **Arama ve proje karşılaştırması**: `Provider("core.search", ...)` (`core/search.Hit`; `matches` ve
+   `readable` ile, tutarsız) ve `Provider("core.project_overview", ...)` (`core/overview.Metric`;
+   modülün kendi ekranındaki fonksiyonla, D-173).
 5. **Yasaklar**: çekirdekte modül adıyla `if`; modülde özel stil; koda gömülü arayüz metni;
    onaylı belgeyi değiştirmek (iptal + yeni belge).
 6. **Kontrol**: `uv run buildowl check-boundaries` boş; `uv run pytest -q`; `uv run ruff check --quiet`;

@@ -145,6 +145,12 @@ try {
   const [listFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Excel" }).click()]);
   const bytes = (await import("node:fs")).readFileSync(await listFile.path());
   check(bytes.subarray(0, 2).toString() === "PK" && listFile.suggestedFilename() === "sozlesmeler.xlsx", "contract list exports to Excel");
+
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox").fill("e2e-1");
+  await page.getByRole("option", { name: /^E2E-1.*Sözleşme/ }).click();
+  await page.waitForURL(/\/contract\/[0-9a-f-]{36}$/);
+  check(true, "the search box opens a contract by its number");
   check(errors.length === 0, `no page errors (${errors.join("; ")})`);
 } catch (error) {
   await page?.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/buildowl-e2e/contract-failure.png` });

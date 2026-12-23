@@ -116,6 +116,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
     { id: "approvals", label: t("approvals.title"), run: () => navigate("/approvals") },
     ...shell.menu.map((m) => ({ id: m.path, label: tx(m.key), run: () => navigate(m.path) })),
     ...projects.map((p) => ({ id: `project-${p.id}`, label: `${t("shell.project")}: ${p.code} — ${p.name}`, run: () => select(p.id) })),
+    { id: "projects", label: t("projects.title"), run: () => navigate("/projects") },
     { id: "structure", label: t("structure.title"), run: () => navigate("/structure") },
     ...adminSections.map((s) => ({ id: s.path, label: `${t("admin.title")}: ${t(s.label)}`, run: () => navigate(s.path) })),
     ...(canOrg("core.system.read")
@@ -157,6 +158,7 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
         </div>
         <NavItem to="/" label={t("shell.home")} icon={LayoutDashboard} />
         <NavItem to="/approvals" label={t("approvals.menu")} icon={Inbox} badge={pending.data?.length} />
+        {projects.length > 1 && <NavItem to="/projects" label={t("projects.title")} icon={Building2} />}
         {grouped(shell.menu).map(([group, items]) => (
           <div key={group} className="flex flex-col gap-0.5 pt-3">
             {group && <p className="px-2.5 pb-1 text-xs font-medium text-fg-muted">{tx(group)}</p>}
@@ -185,7 +187,13 @@ export function Layout({ me, shell }: { me: Me; shell: Shell }) {
           >
             <Menu className="size-5" aria-hidden />
           </button>
-          <CommandPalette commands={commands} />
+          <CommandPalette
+            commands={commands}
+            onRecord={(hit) => {
+              if (hit.project_id) select(hit.project_id); // the menu and lists follow the record
+              navigate(hit.path);
+            }}
+          />
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"

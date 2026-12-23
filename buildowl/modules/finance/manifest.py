@@ -67,6 +67,7 @@ MANIFEST = Manifest(
     provides=(
         Provider("contract.payments", f"{_SERVICE}:contract_payments"),
         Provider("cost.paid", f"{_SERVICE}:cost_paid"),
+        Provider("core.search", "buildowl.modules.finance.cheques:search"),
         Provider("core.due", "buildowl.modules.finance.cheques:due"),
     ),
     settings=(Setting("finance.reminder_days", "int", "7", maximum="365"),),

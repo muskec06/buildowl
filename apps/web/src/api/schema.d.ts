@@ -2327,6 +2327,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shell/projects/{project_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Overview */
+        get: operations["project_overview_api_v1_shell_projects__project_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shell/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Records
+         * @description Records whose number or name contains `q` (at least two characters).
+         */
+        get: operations["search_records_api_v1_shell_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/export/punch.xlsx": {
         parameters: {
             query?: never;
@@ -5076,6 +5113,19 @@ export interface components {
             /** User Name */
             user_name: string | null;
         };
+        /** HitOut */
+        HitOut: {
+            /** Detail */
+            detail: string;
+            /** Kind */
+            kind: string;
+            /** Path */
+            path: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Title */
+            title: string;
+        };
         /** ImportResult */
         ImportResult: {
             /** Counts */
@@ -5212,6 +5262,20 @@ export interface components {
             module: string;
             /** Path */
             path: string;
+        };
+        /** MetricOut */
+        MetricOut: {
+            /** Alert */
+            alert: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "money" | "count" | "percent";
+            /** Value */
+            value: string | number | null;
         };
         /**
          * MismatchOut
@@ -12654,6 +12718,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShellOut"];
+                };
+            };
+        };
+    };
+    project_overview_api_v1_shell_projects__project_id__overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_records_api_v1_shell_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

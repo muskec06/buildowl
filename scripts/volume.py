@@ -276,11 +276,14 @@ SKIP = {  # no record to show, a redirect, or a stored file
     "/api/v1/contract/closeout-records/{entity_id}", "/api/v1/procurement/quotes/{quote_id}",
     "/api/v1/files/{attachment_id}/content", "/api/v1/files/{attachment_id}/thumbnail",
 }  # fmt: skip
+# Answers put together from the screens of several modules: a constant number of queries each,
+# whatever the number of records or projects.
+COMBINED = {"/shell/projects/{project_id}/overview": 40}
 
 
 async def measure(engine: AsyncEngine, project: uuid.UUID) -> list[tuple[float, int, int, str]]:
     values: dict[str, Any] = {"project_id": project, "before": "2024-01-01",
-                              "list_key": "contract.contracts"}  # fmt: skip
+                              "list_key": "contract.contracts", "q": "örnek"}  # fmt: skip
     async with engine.connect() as conn:
         for name, sql in ID_SQL.items():
             values[name] = (await conn.execute(text(sql), {"p": project})).scalar_one()
@@ -363,7 +366,7 @@ async def main_async(args: argparse.Namespace, url: str) -> int:
     print(f"{'ms':>8} {'queries':>8} {'KB':>7}  endpoint")
     for ms, queries, size, label in rows:
         over = bool(args.max_ms and ms > args.max_ms) or bool(
-            args.max_queries and queries > args.max_queries
+            args.max_queries and queries > COMBINED.get(label, args.max_queries)
         )
         failed += over
         print(f"{ms:8.0f} {queries:8} {size // 1024:7}  {label}{'  <-- over limit' * over}")

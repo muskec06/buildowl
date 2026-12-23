@@ -307,6 +307,10 @@ REFERENCES: tuple[tuple[str, str, dict[str, Any]], ...] = (
 )  # fmt: skip
 
 
+# Required query parameters that are not ids; "rnek" is in the name of nearly every record.
+FIXED = {"before": "2027-01-01", "list_key": "contract.contracts", "q": "rnek"}
+
+
 def path_id(path: str, param: str) -> str:
     hits = [p for (p, name) in PATH_IDS if name == param and path.startswith(p)]
     return PATH_IDS[max(hits, key=len), param]
@@ -483,11 +487,11 @@ async def test_foreign_ids_in_queries_show_nothing(owner: World, stranger: World
         if method != "get" or path.startswith("/auth/oidc"):
             continue
         query = [q for q in operation.get("parameters", []) if q["in"] == "query"]
-        dates = {"before": "2027-01-01", "list_key": "contract.contracts", "entity": "site.photo"}
+        fixed = {**FIXED, "entity": "site.photo"}
         own: dict[str, str] = {}
         for q in query:
-            if q["name"] in dates and (q["required"] or q["name"] == "entity"):
-                own[q["name"]] = dates[q["name"]]
+            if q["name"] in fixed and (q["required"] or q["name"] == "entity"):
+                own[q["name"]] = fixed[q["name"]]
             elif q["required"]:
                 own[q["name"]] = stranger.ids[QUERY_IDS.get(q["name"]) or path_id("", q["name"])]
         own.pop("entity", None)
@@ -629,14 +633,13 @@ async def test_member_of_another_project_is_refused(owner: World) -> None:
         names = [path_id(path, p) for p in re.findall(r"\{(\w+)\}", path)]
         if any(n not in shared for n in names):
             continue
-        fixed = {"before": "2027-01-01", "list_key": "contract.contracts"}
         required = [q["name"] for q in operation.get("parameters", [])
                     if q["in"] == "query" and q["required"]]  # fmt: skip
         optional = [q["name"] for q in operation.get("parameters", [])
                     if q["in"] == "query" and q["name"] == "project_id"]  # fmt: skip
         for scope in ({}, {"project_id": owner.ids["project"]}) if optional else ({},):
             params: dict[str, str] = {
-                n: fixed.get(n) or owner.ids[QUERY_IDS.get(n) or path_id("", n)] for n in required
+                n: FIXED.get(n) or owner.ids[QUERY_IDS.get(n) or path_id("", n)] for n in required
             } | scope
             r = await owner.api.get(url(path, owner), params=params)
             open_ = (*shared, "org", "code", "cost_code")
@@ -671,8 +674,7 @@ async def test_amounts_stay_hidden_without_the_permission(owner: World) -> None:
     for method, path, operation in endpoints(owner.api):
         if method != "get" or path.startswith("/auth/oidc"):
             continue
-        fixed = {"before": "2027-01-01", "list_key": "contract.contracts"}
-        params = {q["name"]: fixed.get(q["name"])
+        params = {q["name"]: FIXED.get(q["name"])
                   or owner.ids[QUERY_IDS.get(q["name"]) or path_id("", q["name"])]
                   for q in operation.get("parameters", [])
                   if q["in"] == "query" and q["required"]}  # fmt: skip

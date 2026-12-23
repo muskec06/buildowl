@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useEffect, useState } from "react";
+
 import { stopPush } from "@/app/push/push";
 
 import { ApiError, api, call, type Schemas } from "./client";
@@ -135,4 +137,24 @@ export function useAssistantReport() {
     mutationFn: (body: Schemas["ReportIn"]) => call(api.POST("/api/v1/assistant/report", { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: ["assistant", "usage"] }),
   });
+}
+
+const NO_HITS: Schemas["HitOut"][] = [];
+
+/** Records whose number or name has `text`, asked once typing pauses (two characters or more). */
+export function useRecordSearch(text: string): { hits: Schemas["HitOut"][]; searching: boolean } {
+  const wanted = text.trim();
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(wanted), 250);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+  const enabled = wanted.length >= 2;
+  const found = useQuery({
+    queryKey: ["search", q],
+    queryFn: () => call(api.GET("/api/v1/shell/search", { params: { query: { q } } })),
+    enabled: enabled && q.length >= 2,
+  });
+  const settled = q === wanted;
+  return { hits: (enabled && settled && found.data) || NO_HITS, searching: enabled && (!settled || found.isFetching) };
 }
