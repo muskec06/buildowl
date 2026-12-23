@@ -48,7 +48,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 04-arama-ve-projeler — tamam (HASH)
+### 04-arama-ve-projeler — tamam (4a73c7e)
 - Ne var: `core/search.py` (`search`, `Hit`, `fold`, `matches`, `readable`), `core/overview.py` (`Metric`, `money`), `/shell/search`, `/shell/projects/{id}/overview`; sağlayıcılar contract, finance, supplier, cost, schedule; web `CommandPalette` + `app/projects/ProjectsOverview.tsx`
 - Sonraki adımın kullanacağı: yok
 - Çalıştır: uv run pytest -q tests/db/test_search.py tests/integration/test_projects_overview.py
