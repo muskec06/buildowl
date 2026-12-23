@@ -48,7 +48,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 02-butce-uyarisi — tamam (HASH)
+### 02-butce-uyarisi — tamam (466324d)
 - Ne var: `calc/cost.mismatches` (saf, tutar değiştirmez), `ProjectCostOut.mismatches`, `GET /cost/budgets/{id}/mismatches` (taslak bütçe onaylanmış gibi), web `cost/Mismatches.tsx` (maliyet ekranı ve bütçe belgesi)
 - Sonraki adımın kullanacağı: —
 - Çalıştır: uv run pytest -q tests/calc/test_cost.py tests/integration/test_cost_summary.py
