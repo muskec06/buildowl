@@ -150,7 +150,8 @@ subjects = {m["Subject"] for m in box["messages"]}
 to = {a["Address"] for m in box["messages"] for a in m["To"]}
 print(f"{box['total']} messages to {sorted(to)}: {sorted(subjects)[:4]}")
 assert box["total"] and all(s.startswith("BuildOwl: ") for s in subjects), "no notification mail"
-assert to == {"e2e@example.com", "e2e-onay@example.com", "e2e-hesap@example.com"}, to
+people = {"e2e@example.com", "e2e-onay@example.com", "e2e-hesap@example.com", "vekil@example.com"}
+assert to == people, to
 PY
 
 step "backup and server checks"
