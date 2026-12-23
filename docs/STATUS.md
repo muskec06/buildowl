@@ -38,7 +38,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 ## Devir notları (son 3)
 
-### 05-denetim-ve-kurtarma — tamam (HASH)
+### 05-denetim-ve-kurtarma — tamam (8721e79)
 - Ne var: `core/audit_log.py` (`entries`, `audit_xlsx`), `/admin/audit`, `/audit/types`, `/audit.xlsx`, web `/admin/audit`; `core/auth/second_factor.py` (`verify`, `new_codes`, `turn_off`), göç 0034 (`core_recovery_code`, denetim dizinleri); `scripts/audit_packages.py` + `accepted_vulnerabilities.toml`, `packages` iş akışı
 - Sonraki adımın kullanacağı: yeni tablo eklenince `audit.entity.<tablo>` metni sunucu ve web kataloglarına (test denetler); bir kez gösterilen pencere için `Dialog dismissible={false}`
 - Çalıştır: uv run python scripts/audit_packages.py
