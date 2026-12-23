@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-21/02-butce-uyarisi. Faz 0–20 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-21/03-onay-vekaleti. Faz 0–20 tamam. Kullanıcı kararı (2026-12-22): denemeler yerelde veya GitHub Actions'ta yapılır, sunucu vb. en son istenir. Pilot kurulum ve gerçek sağlayıcılar kullanıcı bilgisi bekliyor (HATIRLAT: repo Actions için geçici olarak public, iş bitince private yapılacak; mağaza hesapları veya firma içi dağıtım, uygulama kimliği, Firebase/APNs, Android imza anahtarı; gerçek kimlik sağlayıcı, SMTP sunucusu ve gönderen adresi; pilot sunucu/alan adı, onay limitleri, uzak yedek hedefi; vitrin onayı D-085 (/vitrin); firma logosu; Claude API anahtarı ortam değişkeni (BUILDOWL_ANTHROPIC_API_KEY/_MODEL) + api.anthropic.com ağ izni; Claude API aylık harcama sınırı (kullanıcı isteği: en son hatırlat)). Yeni iş gelince adım dosyası docs/steps/ altına yazılıp tabloya eklenir.
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** docs/reports/2026-12-22-faz-20-faz-sonu.md
 **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3, Faz 4 (2026-12-09), Faz 5 (2026-12-11), Faz 6 (2026-12-11), Faz 7 (2026-12-11), Faz 8 (2026-12-12), Faz 9 (2026-12-12), Faz 10 (2026-12-13), Faz 11 (2026-12-13), Faz 12 (2026-12-14), Faz 13 (2026-12-22), Faz 14 (2026-12-22), Faz 15 (2026-12-22), Faz 16 (2026-12-22), Faz 17 (2026-12-22), Faz 18 (2026-12-22), Faz 19 (2026-12-22), Faz 20 (2026-12-22)
 
@@ -41,12 +41,19 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum |
 | --- | --- |
 | 01-hatirlatmalar | tamam |
-| 02-butce-uyarisi | bekliyor |
+| 02-butce-uyarisi | tamam |
 | 03-onay-vekaleti | bekliyor |
 | 04-arama-ve-projeler | bekliyor |
 | 05-denetim-ve-kurtarma | bekliyor |
 
 ## Devir notları (son 3)
+
+### 02-butce-uyarisi — tamam (HASH)
+- Ne var: `calc/cost.mismatches` (saf, tutar değiştirmez), `ProjectCostOut.mismatches`, `GET /cost/budgets/{id}/mismatches` (taslak bütçe onaylanmış gibi), web `cost/Mismatches.tsx` (maliyet ekranı ve bütçe belgesi)
+- Sonraki adımın kullanacağı: —
+- Çalıştır: uv run pytest -q tests/calc/test_cost.py tests/integration/test_cost_summary.py
+- Karar: D-171
+- Açık/sorun: Excel maliyet raporunda uyarı yok; kendi bütçesi olan gider türünde uyarı çıkmaz (gerçek aşım sayılır)
 
 ### 01-hatirlatmalar — tamam (35128c5)
 - Ne var: `core/reminders.py` (`Due`, `lead_days`, `run`), göç 0032 (`core_reminder`), `buildowl remind [--any-hour]`, `ops` servisi saatte bir çalıştırır; sağlayıcılar: `finance/cheques.due`, `contract/reminders.due`, `supplier/reminders.due`, `procurement/service.due`
@@ -61,13 +68,6 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 - Çalıştır: uv run buildowl demo   (boş veritabanı, `migrate` sonrası)
 - Karar: D-169
 - Açık/sorun: demo geri alınmaz, gerçek kuruluşa yüklenmez; bütçe ile sözleşme aynı gider türünde olmalı (rapor)
-
-### 03-guvenlik-erisilebilirlik — tamam (7a7bf18)
-- Ne var: `core/auth/secretbox.py` (`seal`, `unseal`), `totp.verify_stored`, göç 0031 (eski sırlar şifrelenir, geri alınabilir); `core/antivirus.py` (`scan`, `available`), sistem durumu `scanner_down`, compose profili `clamav`; `volume.screens.mjs` içinde axe (giriş + bütün ekranlar, masaüstü açık, telefon koyu tema)
-- Sonraki adımın kullanacağı: saklanacak yeni sırlar için `secretbox.seal(sır, amaç)`
-- Çalıştır: bash scripts/screens.sh   (önce scripts/volume.py)
-- Karar: D-167, D-168
-- Açık/sorun: axe bulguları düzeltildi (koyu temada kırmızı zemin yazısı, düğme adları, metin içi bağlantı, klavyeyle kayan tablo); gerçek clamd ile yerelde denendi, imzaların inmesi denenmedi
 
 ## Denenip alınmayanlar
 - Frappe/ERPNext üzerine kurmak: hakediş/barter/çek mantığı yine baştan yazılır, lisans ürünleşmeyi kısıtlar (D-002)

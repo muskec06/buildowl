@@ -1093,6 +1093,26 @@ export interface paths {
         patch: operations["update_budget_api_v1_cost_budgets__budget_id__patch"];
         trace?: never;
     };
+    "/api/v1/cost/budgets/{budget_id}/mismatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget Mismatches
+         * @description What the summary would warn about once this budget is the approved one.
+         */
+        get: operations["budget_mismatches_api_v1_cost_budgets__budget_id__mismatches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cost/budgets/{budget_id}/submit": {
         parameters: {
             query?: never;
@@ -3643,6 +3663,13 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** CodeRef */
+        CodeRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
         /** CommentIn */
         CommentIn: {
             /** Body */
@@ -5061,6 +5088,23 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * MismatchOut
+         * @description Commitments on a code without budget while `budget_codes` (above or below it) hold unspent
+         *     budget: the forecast may count up to `overlap` twice. A hint; no figure changes.
+         */
+        MismatchOut: {
+            /** Budget Codes */
+            budget_codes: components["schemas"]["CodeRef"][];
+            /** Code */
+            code: string;
+            /** Commitment */
+            commitment: string;
+            /** Name */
+            name: string;
+            /** Overlap */
+            overlap: string;
+        };
         /** ModuleIn */
         ModuleIn: {
             /** Enabled */
@@ -5986,6 +6030,8 @@ export interface components {
         ProjectCostOut: {
             /** Budget Id */
             budget_id: string | null;
+            /** Mismatches */
+            mismatches: components["schemas"]["MismatchOut"][];
             /**
              * Project Id
              * Format: uuid
@@ -9410,6 +9456,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_mismatches_api_v1_cost_budgets__budget_id__mismatches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MismatchOut"][];
                 };
             };
             /** @description Validation Error */

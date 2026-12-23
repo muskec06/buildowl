@@ -28,10 +28,12 @@ from buildowl.calc import LineAmount, PaymentKind, PaymentTarget
 from buildowl.calc.cost import (
     CostFigures,
     CostSource,
+    Mismatch,
     SourceLine,
     budget_total,
     cost_figures,
     expense_amount,
+    mismatches,
     rollup,
     rollup_figures,
     split,
@@ -526,16 +528,19 @@ class ProjectCost:
     unassigned: CostFigures | None  # commitments without cost code
     totals: CostFigures
     sources: list[SourceTotals]
+    mismatches: list[Mismatch[uuid.UUID]]  # budget and commitment on different levels
 
 
 async def project_cost(
-    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID
-) -> ProjectCost:
+    session: AsyncSession, ctx: ServiceContext, project_id: uuid.UUID,
+    budget_id: uuid.UUID | None = None,
+) -> ProjectCost:  # fmt: skip
     """Budget / commitment / actual / forecast / variance per cost code (VAT excluded) and
-    paid (VAT included) of the project; formulas in calc.cost."""
+    paid (VAT included) of the project; formulas in calc.cost. `budget_id`: as if this budget
+    of the project were the approved one."""
     require(ctx, READ, project_id)
     await _same_org(session, ctx, Project, project_id)
-    budget_id = await _current_id(session, ctx.org_id, project_id)
+    budget_id = budget_id or await _current_id(session, ctx.org_id, project_id)
     budget = (
         {x.cost_code_id: x.amount for x in await budget_lines(session, budget_id)}
         if budget_id
@@ -571,6 +576,8 @@ async def project_cost(
     unassigned = (
         cost_figures(ZERO, lines[None], code_paid.get(None, ZERO)) if None in lines else None
     )
-    rolled = rollup_figures(own, await _parents(session, ctx.org_id))
+    parents = await _parents(session, ctx.org_id)
+    rolled = rollup_figures(own, parents)
     total = sum(own.values(), unassigned or CostFigures())
-    return ProjectCost(project_id, budget_id, own, rolled, unassigned, total, totals)
+    return ProjectCost(project_id, budget_id, own, rolled, unassigned, total, totals,
+                       mismatches(own, parents))  # fmt: skip

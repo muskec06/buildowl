@@ -150,7 +150,7 @@ async def test_summary_endpoint(
         None, "0.00", "150.50"
     )  # fmt: skip
     assert got["totals"]["forecast"] == "150.50" and got["totals"]["variance"] == "0.00"
-    assert got["unassigned"] is None and got["sources"] == []
+    assert got["unassigned"] is None and got["sources"] == [] and got["mismatches"] == []
 
 
 async def test_summary_xlsx(

@@ -26,7 +26,8 @@ bir proje yükler (docs/KURULUM.md).
 5. Ek iş, teminat iadesi ve kesin hesap sözleşmenin **Kapanış** bölümündedir.
 6. **Maliyet** → **Bütçeler** → **Yeni bütçe**: tutarları elle girin veya Excel'den okutun. Bütçeyi ve
    sözleşmeyi **aynı gider türüne** yazın: sözleşme "İnşaat"a, bütçe alt türlere yazılırsa ikisi
-   karşılaştırılamaz ve bitiş tahmini olduğundan yüksek çıkar.
+   karşılaştırılamaz ve bitiş tahmini olduğundan yüksek çıkar. Böyle bir
+   durum varsa maliyet ekranı olası fazlalığı ayrıca yazar.
 7. **İş programı** → **Aktivite ekle**; onaylanan plan **Temel planı kaydet** ile dondurulur.
 
 ## Onaylayıcı

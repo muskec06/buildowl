@@ -137,6 +137,45 @@ def rollup_figures[K: Hashable](
     return result
 
 
+@dataclass(frozen=True, slots=True)
+class Mismatch[K: Hashable]:
+    """Commitments on a code without budget while related codes hold unspent budget."""
+
+    code: K
+    commitment: Decimal
+    budget_codes: tuple[K, ...]  # ancestors or descendants with uncommitted budget
+    overlap: Decimal  # how much the forecast may count twice
+
+
+def mismatches[K: Hashable](
+    own: Mapping[K, CostFigures], parents: Mapping[K, K | None]
+) -> list[Mismatch[K]]:
+    """A contract booked on a parent code and its budget on the sub-codes (or the reverse) add
+    up in the forecast: once as commitment, once as uncommitted budget. This only points at
+    such codes, in the order of `own`; no figure changes. Uncommitted budget is matched with
+    one commitment only, so the overlaps add up."""
+    left = {c: f.uncommitted for c, f in own.items() if f.uncommitted > 0}
+    found: list[Mismatch[K]] = []
+    for code, figures in own.items():
+        if figures.budget > 0 or figures.commitment <= 0:
+            continue
+        above = _chain(code, parents)[1:]
+        related = [c for c in left if c in above or code in _chain(c, parents)[1:]]
+        need = figures.commitment
+        used: list[K] = []
+        for c in related:
+            part = min(need, left[c])
+            if part <= 0:
+                continue
+            used.append(c)
+            left[c] -= part
+            need -= part
+        if used:
+            found.append(Mismatch(code, figures.commitment, tuple(used),
+                                  money(figures.commitment - need)))  # fmt: skip
+    return found
+
+
 def split(amount: Decimal, weights: Sequence[Decimal]) -> list[Decimal]:
     """`amount` shared in proportion to `weights`, in cents, adding up exactly (the largest
     remainders get the leftover cents; ties go to the earlier weight). All-zero weights:

@@ -38,6 +38,7 @@ const SUMMARY = {
   sources: [
     { kind: "purchase_order", id: "o1", number: "SPR-2026-0001", party_id: "f1", cost_code_ids: ["c2"], commitment: "100.00", actual: "40.00", paid: "12.00" },
   ],
+  mismatches: [{ code: "01", name: "İnşaat", commitment: "80.00", overlap: "70.00", budget_codes: [{ code: "01.1", name: "Kaba yapı" }] }],
 };
 const BUDGET = {
   budget: { id: "b1", project_id: "p1", revision_of: null, description: "İlk bütçe", document_id: "d1", number_series: "BTC-2026-0001",
@@ -134,6 +135,21 @@ describe("cost summary", () => {
     await waitFor(() => expect(within(sources).getByText("Örnek Tedarikçi A")).toBeTruthy());
     expect(screen.getAllByText("Sapma")).toHaveLength(2); // stat and column
     expect(screen.getByRole("link", { name: /Excel/ }).getAttribute("href")).toBe("/api/v1/cost/summary.xlsx?project_id=p1&lang=tr");
+  });
+
+  it("points at a contract and its budget on different levels", async () => {
+    serve();
+    renderAt("/cost");
+    const hint = await screen.findByTestId("mismatches");
+    expect(hint.textContent).toContain("01 İnşaat: taahhüt burada, bütçe 01.1 üzerinde");
+    expect(hint.textContent).toContain("70,00");
+  });
+
+  it("shows no hint on a budget without one", async () => {
+    serve();
+    renderAt("/cost/budgets/b1");
+    await screen.findByText("İlk bütçe");
+    expect(screen.queryByTestId("mismatches")).toBeNull();
   });
 
   it("shows the totals on the dashboard tile", async () => {

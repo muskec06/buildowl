@@ -1386,5 +1386,9 @@
   "setting.supplier.reminder_days": "Firm document reminder (days)",
   "setting.supplier.reminder_days.hint": "How many days ahead to notify. A second notice follows once the date has passed.",
   "setting.procurement.reminder_days": "Order delivery reminder (days)",
-  "setting.procurement.reminder_days.hint": "How many days ahead to notify. A second notice follows once the date has passed."
+  "setting.procurement.reminder_days.hint": "How many days ahead to notify. A second notice follows once the date has passed.",
+  "cost.mismatch.title": "The forecast may look higher than it is",
+  "cost.mismatch.body": "A commitment and its budget are on different cost codes. The forecast counts both the commitment and the unspent budget, so it may be too high by the amounts below.",
+  "cost.mismatch.item": "{code}: committed here, budgeted on {budget}. Possible excess:",
+  "cost.mismatch.fix": "To put it right, move the amount to the commitment's cost code in a new budget revision, or enter later contracts on the budget's cost code."
 }

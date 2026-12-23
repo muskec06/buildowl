@@ -197,6 +197,20 @@ class CostSourceOut(BaseModel):
     paid: Decimal
 
 
+class CodeRef(BaseModel):
+    code: str
+    name: str
+
+
+class MismatchOut(CodeRef):
+    """Commitments on a code without budget while `budget_codes` (above or below it) hold unspent
+    budget: the forecast may count up to `overlap` twice. A hint; no figure changes."""
+
+    commitment: Decimal
+    overlap: Decimal
+    budget_codes: list[CodeRef]
+
+
 class ProjectCostOut(BaseModel):
     """Rows in cost code order (tree: `parent_id`); `unassigned`: commitments without a cost
     code (contract without unit)."""
@@ -207,6 +221,7 @@ class ProjectCostOut(BaseModel):
     unassigned: CostFiguresOut | None
     totals: CostFiguresOut
     sources: list[CostSourceOut]
+    mismatches: list[MismatchOut]
 
 
 class ProjectCostQuery(BaseModel):

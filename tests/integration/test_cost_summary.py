@@ -125,3 +125,31 @@ async def test_project_cost(session: AsyncSession, env: dict[str, Any]) -> None:
     assert sorted(s.source.kind for s in got.sources) == [
         "contract", "contract", "expense", "purchase_order"
     ]  # fmt: skip
+
+
+async def test_contract_and_budget_on_different_levels(
+    session: AsyncSession, env: dict[str, Any]
+) -> None:
+    """The hint names both codes; the forecast rule itself stays (D-116)."""
+    ctx = ServiceContext(org_id=env["org"].id, user_id=uuid.uuid4(), org_permissions=PERMS)
+    org, project, party = env["org"].id, env["project"].id, env["party"].id
+    root = CostCode(org_id=org, code="R", name="Örnek kök")
+    session.add(root)
+    await session.flush()
+    a = CostCode(org_id=org, parent_id=root.id, code="R.A", name="Örnek A")
+    session.add(a)
+    await session.flush()
+    k = await contract.create_contract(session, ctx, ContractCreate(
+        project_id=project, number="2", party_id=party, unit_id=root.id, amount=D("800.00"),
+    ))  # fmt: skip
+    await _import(session, ctx, contract.CONTRACT_DOC, k.id)
+    draft = await cost.create_budget(session, ctx, BudgetCreate.model_validate({
+        "project_id": project, "lines": [{"cost_code_id": a.id, "amount": "1000"}],
+    }))  # fmt: skip
+    assert (await cost.project_cost(session, ctx, project)).mismatches == []  # not approved yet
+    [hint] = (await cost.project_cost(session, ctx, project, draft.id)).mismatches
+    assert (hint.code, hint.budget_codes, hint.overlap) == (root.id, (a.id,), D("800.00"))
+    await _import(session, ctx, cost.BUDGET_DOC, draft.id)
+    got = await cost.project_cost(session, ctx, project)
+    assert got.mismatches == [hint]
+    assert got.rolled[root.id].forecast == D("1800.00")

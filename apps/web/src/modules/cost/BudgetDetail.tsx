@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -10,6 +10,7 @@ import { Card, EmptyState, MoneyText, Skeleton, Table, Td, Th, Tr } from "@/desi
 import { useI18n } from "@/i18n";
 
 import { useBudget } from "./BudgetForm";
+import { Mismatches } from "./Mismatches";
 import { indent, treeOrder } from "./parts";
 
 export function BudgetDetail() {
@@ -19,6 +20,10 @@ export function BudgetDetail() {
   const client = useQueryClient();
   const costCodes = useCostCodes();
   const detail = useBudget(id);
+  const mismatches = useQuery({
+    queryKey: ["cost", "mismatches", id],
+    queryFn: () => call(api.GET("/api/v1/cost/budgets/{budget_id}/mismatches", { params: { path: { budget_id: id } } })),
+  });
 
   if (detail.error) {
     const missing = detail.error instanceof ApiError && detail.error.status === 404;
@@ -85,6 +90,7 @@ export function BudgetDetail() {
           </dd>
         </div>
       </dl>
+      <Mismatches items={document.status === "cancelled" ? [] : mismatches.data} />
       <Card title={t("budget.form.lines")}>
         <Table aria-label={t("budget.form.lines")}>
           <thead>

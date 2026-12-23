@@ -8,6 +8,7 @@ import { useParties } from "@/app/reference";
 import { Button, Card, DownloadLink, EmptyState, MoneyText, Skeleton, Stat, Table, Td, Th, Tr, PageTitle, StatGrid } from "@/design";
 import { useI18n } from "@/i18n";
 
+import { Mismatches } from "./Mismatches";
 import { indent, treeOrder } from "./parts";
 
 type Figures = Schemas["CostFiguresOut"];
@@ -121,6 +122,7 @@ export function Summary() {
           </Link>
         </p>
       )}
+      <Mismatches items={data.mismatches} />
       <Card title={t("cost.summary.by_code")}>
         <p className="mb-2 text-xs text-fg-muted">{t("cost.summary.vat_note")}</p>
         <Table aria-label={t("cost.summary.by_code")}>

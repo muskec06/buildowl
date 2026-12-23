@@ -9,6 +9,7 @@ from buildowl.calc.cost import (
     budget_total,
     cost_figures,
     expense_amount,
+    mismatches,
     remaining_commitment,
     rollup,
     rollup_figures,
@@ -80,6 +81,41 @@ def test_rollup_figures_adds_children() -> None:
     got = rollup_figures({"a": a, "b": b}, {"r": None, "a": "r", "b": "r"})
     assert got["r"].variance == D("-50.00") and got["r"].uncommitted == D("100.00")
     assert got["a"] == a
+
+
+def test_mismatches() -> None:
+    parents = {"r": None, "a": "r", "b": "r", "x": None}
+
+    def line(amount: str) -> list[SourceLine]:
+        return [SourceLine(D(amount), D(0))]
+
+    # Contract on the parent, budget on the sub-codes: the whole contract is counted twice.
+    own = {
+        "r": cost_figures(D(0), line("120"), D(0)),
+        "a": cost_figures(D("100"), [], D(0)),
+        "b": cost_figures(D("50"), line("10"), D(0)),
+        "x": cost_figures(D("500"), [], D(0)),  # not related
+    }
+    [got] = mismatches(own, parents)
+    assert (got.code, got.commitment, got.overlap) == ("r", D("120.00"), D("120.00"))
+    assert got.budget_codes == ("a", "b")
+    # The reverse; the same budget is not matched twice.
+    own = {
+        "r": cost_figures(D("100"), [], D(0)),
+        "a": cost_figures(D(0), line("80"), D(0)),
+        "b": cost_figures(D(0), line("80"), D(0)),
+    }
+    assert [(m.code, m.overlap) for m in mismatches(own, parents)] == [
+        ("a", D("80.00")),
+        ("b", D("20.00")),
+    ]
+    # Same code, a real overrun, siblings, or nothing left of the budget: no hint.
+    own = {
+        "a": cost_figures(D("100"), line("150"), D(0)),
+        "b": cost_figures(D(0), line("40"), D(0)),
+        "r": cost_figures(D("30"), line("30"), D(0)),
+    }
+    assert mismatches(own, parents) == []
 
 
 def test_split() -> None:

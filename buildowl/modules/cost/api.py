@@ -6,6 +6,7 @@ endpoints."""
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -42,6 +43,7 @@ from buildowl.modules.cost.schemas import (
     BudgetListFilter,
     BudgetOut,
     BudgetUpdate,
+    CodeRef,
     CostFiguresOut,
     CostRowOut,
     CostSourceOut,
@@ -50,6 +52,7 @@ from buildowl.modules.cost.schemas import (
     ExpenseFilter,
     ExpenseOut,
     ExpenseUpdate,
+    MismatchOut,
     ProjectCostOut,
     ProjectCostQuery,
     RolledUpOut,
@@ -241,6 +244,29 @@ async def _codes(session: AsyncSession, ids: list[uuid.UUID]) -> list[CostCode]:
     return list(await session.scalars(select(CostCode).where(CostCode.id.in_(ids))))
 
 
+def _mismatches(cost: service.ProjectCost, codes: Sequence[CostCode]) -> list[MismatchOut]:
+    ref = {c.id: CodeRef(code=c.code, name=c.name) for c in codes}
+    found = [
+        MismatchOut(
+            code=ref[m.code].code, name=ref[m.code].name, commitment=m.commitment,
+            overlap=m.overlap,
+            budget_codes=sorted((ref[c] for c in m.budget_codes), key=lambda r: r.code),
+        )
+        for m in cost.mismatches
+    ]  # fmt: skip
+    return sorted(found, key=lambda m: m.code)
+
+
+@router.get("/budgets/{budget_id}/mismatches")
+async def budget_mismatches(
+    budget_id: uuid.UUID, session: SessionDep, ctx: ContextDep
+) -> list[MismatchOut]:
+    """What the summary would warn about once this budget is the approved one."""
+    st = await service.get_budget(session, ctx, budget_id)
+    cost = await service.project_cost(session, ctx, st.budget.project_id, budget_id)
+    return _mismatches(cost, await _codes(session, list(cost.rolled)))
+
+
 @router.get("/summary")
 async def project_cost(
     project_id: uuid.UUID, session: SessionDep, ctx: ContextDep
@@ -268,6 +294,7 @@ async def project_cost(
             })
             for st in cost.sources
         ],
+        mismatches=_mismatches(cost, codes),
     )  # fmt: skip
 
 
