@@ -41,5 +41,7 @@
   "role.site": "Şantiye",
   "role.admin": "Yönetici",
   "push.reminder": "{count} kayıt için tarih hatırlatması",
-  "notification.reminder": "Yaklaşan veya geçen tarih var"
+  "notification.reminder": "Yaklaşan veya geçen tarih var",
+  "notification.approval.delegated": "{name} sizi vekil seçti: {from} – {to} arası onaylarını siz verebilirsiniz",
+  "push.approval.delegated": "{name} sizi onay vekili seçti"
 }

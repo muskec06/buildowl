@@ -398,8 +398,32 @@ class ApprovalStep(OrgScoped, Base):
     role_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid), default=list)
     status: Mapped[str] = mapped_column(String(16), default="pending")
     decided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    # The approver a deputy decided for (core/delegations.py); empty: in their own right.
+    on_behalf_of: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     decided_at: Mapped[datetime | None]
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class ApprovalDelegation(OrgScoped, Base):
+    """`delegate_id` decides approval steps for `user_id` from `starts_on` to `ends_on`
+    (org days, both included) unless ended earlier."""
+
+    __tablename__ = "core_approval_delegation"
+    __table_args__ = (
+        CheckConstraint("starts_on <= ends_on", name="dates"),
+        CheckConstraint("user_id <> delegate_id", name="two_people"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_user.id", ondelete="RESTRICT"), index=True
+    )
+    delegate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core_user.id", ondelete="RESTRICT"), index=True
+    )
+    starts_on: Mapped[date]
+    ends_on: Mapped[date]
+    note: Mapped[str | None] = mapped_column(String(500))
+    ended_at: Mapped[datetime | None]
 
 
 class Notification(OrgScoped, Base):

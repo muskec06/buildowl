@@ -13,6 +13,7 @@ import uuid
 import zipfile
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -34,6 +35,8 @@ from tests.db.fixtures import login
 pytestmark = pytest.mark.db
 V1 = "/api/v1"
 AMOUNT = "7654321.09"  # every amount of the records holds these digits
+LATER = str(date.today() + timedelta(days=9))
+TOMORROW = str(date.today() + timedelta(days=1))
 MONEY = re.compile(r"\d{4,}\.\d")  # amounts and what is calculated from them
 REFUSED = (403, 404)
 
@@ -186,6 +189,9 @@ STEPS = (
     Step("post", "/admin/users",
          {"email": "$user_email", "display_name": "Örnek Kişi", "password": "uzun-ve-guclu-parola",
           "project_roles": [{"project_id": "$project", "role": "site"}]}, {"user": "id"}),
+    Step("post", "/approvals/delegations",
+         {"delegate_id": "$user", "starts_on": TOMORROW, "ends_on": TOMORROW},
+         {"delegation": "id"}),
 )  # fmt: skip
 
 # The record behind each path parameter; the longest matching prefix wins.
@@ -202,6 +208,7 @@ PATH_IDS = {
     ("", "claim_id"): "claim",
     ("", "contact_id"): "contact",
     ("", "contract_id"): "contract",
+    ("", "delegation_id"): "delegation",
     ("", "dependency_id"): "dependency",
     ("", "cost_code_id"): "cost_code",
     ("", "document_id"): "contract_doc",
@@ -241,6 +248,8 @@ BODIES: dict[str, dict[str, Any]] = {
 # Fields that point at a record: (method, path, body); "$name" is another caller's record.
 # Creating bodies are swept field by field from STEPS; these are the changes and rarer fields.
 REFERENCES: tuple[tuple[str, str, dict[str, Any]], ...] = (
+    ("post", "/approvals/delegations", {"user_id": "$admin_user", "delegate_id": "@user",
+                                        "starts_on": LATER, "ends_on": LATER}),
     ("patch", "/admin/users/{user_id}", {"project_roles": [{"project_id": "$project",
                                                             "role": "site"}]}),
     ("put", "/admin/settings", {"key": "rate.vat", "value": "0.1", "project_id": "$project"}),
@@ -355,6 +364,7 @@ async def new_world(api: AsyncClient, session: AsyncSession, name: str) -> World
         "project": str(made.project.id),
         "code": str(code),
         "org": str(made.org.id),
+        "admin_user": str(user.id),
         "user_email": f"{name}-yeni@example.invalid",
     }  # unique on the server
     return w
@@ -629,7 +639,10 @@ async def test_member_of_another_project_is_refused(owner: World) -> None:
                 n: fixed.get(n) or owner.ids[QUERY_IDS.get(n) or path_id("", n)] for n in required
             } | scope
             r = await owner.api.get(url(path, owner), params=params)
-            found = leaks(r, owner, str(params), (*shared, "org", "code", "cost_code"))
+            open_ = (*shared, "org", "code", "cost_code")
+            if path == "/approvals/people":  # colleagues to choose a deputy from
+                open_ += ("user", "admin_user")
+            found = leaks(r, owner, str(params), open_)
             if found or r.status_code >= 500 or (scope and AMOUNT[:7] in readable(r)):
                 problems.append(f"{path} {params}: {r.status_code} {found}")
     assert not problems, "\n".join(problems)

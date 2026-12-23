@@ -41,5 +41,7 @@
   "role.site": "Site",
   "role.admin": "Administrator",
   "push.reminder": "Due date reminder for {count} record(s)",
-  "notification.reminder": "Dates are due or have passed"
+  "notification.reminder": "Dates are due or have passed",
+  "notification.approval.delegated": "{name} chose you as deputy: you may decide their approvals from {from} to {to}",
+  "push.approval.delegated": "{name} chose you as approval deputy"
 }

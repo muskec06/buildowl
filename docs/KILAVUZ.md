@@ -34,6 +34,9 @@ bir proje yükler (docs/KURULUM.md).
 1. **Onaylar** size düşen belgeleri listeler; başlığa basınca belge açılır.
 2. **Onayla** veya **Reddet**. Reddederken neden yazılır, belge taslağa döner.
 3. Tutara göre birden çok onay adımı varsa belge sırayla ilerler; sırası gelmeyen belge listede çıkmaz.
+4. **Vekâlet:** izindeyken **Vekil seç** ile tarih aralığı verin. Vekil yalnız sizin onaylayabileceğiniz
+   belgeleri onaylar; belgede ve geçmişte sizin adınıza yapıldığı görünür. Yönetici başkası adına da
+   vekil seçebilir. Dönünce **Bitir**.
 
 ## Finans
 1. **Ödemeler** → **Yeni ödeme**: firmayı seçince açık borçları (hakediş, avans, sipariş, gider)

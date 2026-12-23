@@ -47,9 +47,17 @@ IN_APP = "in_app"
 APPROVAL_PENDING = "approval.pending"
 DOCUMENT_APPROVED = "document.approved"
 DOCUMENT_RETURNED = "document.returned"
+APPROVAL_DELEGATED = "approval.delegated"  # chosen as a deputy (core.delegations)
 OPS_ALERT = "ops.alert"  # server checks failed (core.ops)
 REMINDER = "reminder"  # due dates (core.reminders); the text is chosen by params["reminder"]
-KINDS = (APPROVAL_PENDING, DOCUMENT_APPROVED, DOCUMENT_RETURNED, REMINDER, OPS_ALERT)
+KINDS = (
+    APPROVAL_PENDING,
+    APPROVAL_DELEGATED,
+    DOCUMENT_APPROVED,
+    DOCUMENT_RETURNED,
+    REMINDER,
+    OPS_ALERT,
+)
 MAX_PAGE = 100
 
 

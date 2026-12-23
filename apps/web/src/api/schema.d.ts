@@ -233,6 +233,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Delegations
+         * @description The caller's own on either side; `everyone` needs the approval settings permission.
+         */
+        get: operations["list_delegations_api_v1_approvals_delegations_get"];
+        put?: never;
+        /** Create Delegation */
+        post: operations["create_delegation_api_v1_approvals_delegations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/delegations/{delegation_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Delegation */
+        post: operations["end_delegation_api_v1_approvals_delegations__delegation_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/pending": {
         parameters: {
             query?: never;
@@ -245,6 +283,26 @@ export interface paths {
          * @description Documents whose current approval step the caller may decide.
          */
         get: operations["pending_api_v1_approvals_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval People
+         * @description Names to choose a deputy from.
+         */
+        get: operations["approval_people_api_v1_approvals_people_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4308,6 +4366,69 @@ export interface components {
             /** Work Done */
             work_done?: string | null;
         };
+        /** DelegationIn */
+        DelegationIn: {
+            /**
+             * Delegate Id
+             * Format: uuid
+             */
+            delegate_id: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** DelegationOut */
+        DelegationOut: {
+            /** Can End */
+            can_end: boolean;
+            /**
+             * Delegate Id
+             * Format: uuid
+             */
+            delegate_id: string;
+            /** Delegate Name */
+            delegate_name: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "planned" | "active" | "over";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Name */
+            user_name: string;
+        };
         /** DeliveryCreate */
         DeliveryCreate: {
             /**
@@ -4465,6 +4586,8 @@ export interface components {
         };
         /** DocumentOut */
         DocumentOut: {
+            /** Acting For */
+            acting_for?: string | null;
             /**
              * Actions
              * @default []
@@ -4946,6 +5069,8 @@ export interface components {
             event: string | null;
             /** Note */
             note: string | null;
+            /** On Behalf Of */
+            on_behalf_of?: string | null;
             /** User Id */
             user_id: string | null;
             /** User Name */
@@ -5698,6 +5823,16 @@ export interface components {
             /** Reference */
             reference?: string | null;
         };
+        /** PersonOut */
+        PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * PhotoMeta
          * @description Upload form fields (multipart, next to `file`); `taken_at` is used when the image has
@@ -5866,6 +6001,8 @@ export interface components {
             decided_at: string | null;
             /** Decided By */
             decided_by: string | null;
+            /** On Behalf Of */
+            on_behalf_of: string | null;
             /** Sequence */
             sequence: number;
             /** Status */
@@ -6705,6 +6842,10 @@ export interface components {
             decided_by: string | null;
             /** Note */
             note: string | null;
+            /** On Behalf Of */
+            on_behalf_of: string | null;
+            /** On Behalf Of Name */
+            on_behalf_of_name?: string | null;
             /** Role Ids */
             role_ids: string[];
             /** Sequence */
@@ -7700,6 +7841,99 @@ export interface operations {
             };
         };
     };
+    list_delegations_api_v1_approvals_delegations_get: {
+        parameters: {
+            query?: {
+                everyone?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_delegation_api_v1_approvals_delegations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_delegation_api_v1_approvals_delegations__delegation_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delegation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pending_api_v1_approvals_pending_get: {
         parameters: {
             query?: never;
@@ -7716,6 +7950,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"][];
+                };
+            };
+        };
+    };
+    approval_people_api_v1_approvals_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
                 };
             };
         };

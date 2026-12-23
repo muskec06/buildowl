@@ -258,10 +258,10 @@ async def approve(
     """Approve the current step; the document is approved after its last step."""
     check_org(ctx, doc.org_id)
     await lock(session, doc)
-    require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
+    candidates = await approvals.principals(session, ctx, doc, reg)
     _check(doc, "approve")
     with ctx.acting():
-        final = await approvals.decide(session, ctx, doc, True, note)
+        final = await approvals.decide(session, ctx, doc, True, note, candidates)
     if not final:
         await _publish(session, ctx, doc, approvals.STEP_READY, core=True)
         return doc
@@ -280,12 +280,12 @@ async def return_to_draft(
     """Reject the current step: the round closes and the document goes back to draft."""
     check_org(ctx, doc.org_id)
     await lock(session, doc)
-    require(ctx, _type(doc.doc_type, reg).approve, doc.project_id)
+    candidates = await approvals.principals(session, ctx, doc, reg)
     _check(doc, "return")
     if not reason.strip():
         raise InvalidTransition("a rejection needs a reason")
     with ctx.acting():
-        await approvals.decide(session, ctx, doc, False, reason)
+        await approvals.decide(session, ctx, doc, False, reason, candidates)
         doc.status, doc.status_note = Status.DRAFT, reason
         await session.flush()
     await _publish(session, ctx, doc, "returned")
@@ -362,7 +362,7 @@ async def allowed_actions(
     actions: list[str] = []
     if doc.status == Status.DRAFT and write:
         actions += ["edit", "submit"]
-    if doc.status == Status.PENDING and approve and await approvals.can_decide(session, ctx, doc):
+    if doc.status == Status.PENDING and await approvals.can_decide(session, ctx, doc, reg):
         actions += ["approve", "return"]
     if doc.status in TRANSITIONS["cancel"] and (
         approve if doc.status == Status.APPROVED else write
@@ -388,12 +388,9 @@ def require_write(ctx: ServiceContext, doc: Document, reg: Registry = registry) 
 
 
 def _read(ctx: ServiceContext, doc: Document, reg: Registry) -> None:
-    """Reading a document needs its write or approve permission, or the module's read."""
     check_org(ctx, doc.org_id)
-    dtype = _type(doc.doc_type, reg)
-    read = f"{doc.doc_type.split('.', 1)[0]}.read"
-    if not any(ctx.can(p, doc.project_id) for p in (read, dtype.write, dtype.approve)):
-        require(ctx, read, doc.project_id)
+    if not approvals.can_read(ctx, doc, _type(doc.doc_type, reg)):
+        require(ctx, f"{doc.doc_type.split('.', 1)[0]}.read", doc.project_id)
 
 
 async def add_comment(

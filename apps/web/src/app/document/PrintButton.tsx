@@ -50,7 +50,7 @@ export function PrintButton({ document, printout }: { document: DocumentOut; pri
     ...(info.steps.length > 0
       ? info.steps.map((s) => ({
           role: info.steps.length > 1 ? `${t("print.approval")} (${t("doc.step", { n: s.sequence })})` : t("print.approval"),
-          name: s.status === "approved" ? s.decided_by : null,
+          name: s.status === "approved" ? [s.decided_by, s.on_behalf_of && `(${t("delegation.for", { name: s.on_behalf_of })})`].filter(Boolean).join(" ") : null,
           at: s.status === "approved" ? s.decided_at : null,
         }))
       : [{ role: t("print.approval"), name: info.approved_by, at: info.approved_by ? document.approved_at : null }]),

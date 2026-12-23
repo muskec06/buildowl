@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Inbox, Undo2 } from "lucide-react";
+import { Check, Inbox, Undo2, UserCheck } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { ApiError, api, call, idempotencyKey, type Schemas } from "@/api/client";
 import { usePendingApprovals, useShell } from "@/api/hooks";
@@ -89,6 +89,7 @@ function DecisionDialog({ doc, name, decision, onClose }: { doc: Doc; name: stri
 export function ApprovalsInbox() {
   const { t, tx, locale } = useI18n();
   const pending = usePendingApprovals();
+  const navigate = useNavigate();
   const shell = useShell(true);
   const [deciding, setDeciding] = useState<{ doc: Doc; decision: Decision } | null>(null);
   const types = new Map((shell.data?.document_types ?? []).map((d) => [d.code, d]));
@@ -104,7 +105,12 @@ export function ApprovalsInbox() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <PageTitle>{t("approvals.title")}</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{t("approvals.title")}</PageTitle>
+        <Button variant="secondary" icon={<UserCheck className="size-4" aria-hidden />} onClick={() => navigate("/approvals/deputies")}>
+          {t("delegation.open")}
+        </Button>
+      </div>
       {pending.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : pending.error ? (
@@ -136,6 +142,7 @@ export function ApprovalsInbox() {
                       projects.find((p) => p.id === doc.project_id)?.name,
                       doc.submitted_at && t("approvals.waiting", { time: formatDateTime(doc.submitted_at, locale) }),
                       step && t("doc.step", { n: step.sequence }),
+                      doc.acting_for && t("delegation.for", { name: doc.acting_for }),
                     ]
                       .filter(Boolean)
                       .join(" · ")}

@@ -24,7 +24,7 @@ const DOC: DocumentOut = {
   approved_by: null,
   approved_at: null,
   updated_at: "2026-12-09T09:00:00Z",
-  steps: [{ sequence: 1, role_ids: [], status: "pending", decided_by: null, decided_at: null, note: null }],
+  steps: [{ sequence: 1, role_ids: [], status: "pending", decided_by: null, on_behalf_of: null, decided_at: null, note: null }],
   actions: ["approve", "return", "cancel", "comment"],
 };
 

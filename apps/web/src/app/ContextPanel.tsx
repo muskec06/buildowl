@@ -98,7 +98,8 @@ export function ContextPanel({ documentId, canComment = false }: { documentId: s
                   <li key={i}>
                     <p className="font-medium text-fg">{tx(`history.${h.event}`)}</p>
                     <p className="text-xs text-fg-muted">
-                      {h.user_name ?? t("history.system")} · <DateText value={h.at} />
+                      {h.user_name ?? t("history.system")}
+                      {h.on_behalf_of && ` (${t("delegation.for", { name: h.on_behalf_of })})`} · <DateText value={h.at} />
                     </p>
                     {h.note && <p className="mt-0.5 break-words text-fg">{h.note}</p>}
                   </li>

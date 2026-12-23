@@ -18,6 +18,8 @@ export interface HeaderStep {
   status: string;
   decided_at?: string | null;
   note?: string | null;
+  /** The approver a deputy decided for. */
+  on_behalf_of_name?: string | null;
 }
 
 export interface HeaderDocument {
@@ -26,6 +28,8 @@ export interface HeaderDocument {
   status_note?: string | null;
   amount?: string | null;
   steps: HeaderStep[];
+  /** The reader is a deputy: whom they decide for. */
+  acting_for?: string | null;
   actions: string[];
 }
 
@@ -138,11 +142,14 @@ export function DocumentHeaderView({
                   · <DateText value={s.decided_at} />
                 </span>
               )}
+              {s.on_behalf_of_name && <span className="text-fg-muted">· {t("delegation.for", { name: s.on_behalf_of_name })}</span>}
               {s.note && <span className="break-words text-fg-muted">· {s.note}</span>}
             </li>
           ))}
         </ol>
       )}
+
+      {document.acting_for && <p className="text-sm text-fg-muted">{t("delegation.acting", { name: document.acting_for })}</p>}
 
       {(available.length > 0 || tools) && (
         <div className="flex flex-wrap gap-2" role="toolbar" aria-label={t("doc.actions")}>

@@ -12,6 +12,7 @@ export BUILDOWL_COOKIE_SECURE=0
 export E2E_EMAIL=e2e@example.com
 export E2E_PASSWORD="e2e-uzun-ve-guclu-parola"
 export E2E_APPROVER=e2e-onay@example.com
+export E2E_DEPUTY=vekil@example.com
 OIDC_HOST="${E2E_OIDC_HOST:-127.0.0.1}"
 LOG="${TMPDIR:-/tmp}/buildowl-e2e"
 mkdir -p "$LOG"
@@ -24,6 +25,8 @@ BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_
   >"$LOG/user.log" 2>&1
 BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_APPROVER" --name "E2E Onaycı" \
   >>"$LOG/user.log" 2>&1
+BUILDOWL_NEW_PASSWORD="$E2E_PASSWORD" uv run buildowl create-user --email "$E2E_DEPUTY" --name "E2E Vekil" \
+  --role viewer >>"$LOG/user.log" 2>&1
 # Assistant on, answered by the scripted fake provider (no network; D-134).
 PGPASSWORD=buildowl psql -q -h localhost -U buildowl "$DB" -c \
   "INSERT INTO core_parameter (id, org_id, key, value) SELECT gen_random_uuid(), id, 'assistant.enabled', '1' FROM core_org" \

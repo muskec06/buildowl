@@ -8,18 +8,27 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, status
 from pydantic import BaseModel, Field
 
-from buildowl.core import approvals
+from buildowl.core import approvals, delegations
 from buildowl.core import documents as docs
 from buildowl.core.api.common import IdempotencyDep
 from buildowl.core.api.deps import ContextDep, SessionDep
 from buildowl.core.context import ServiceContext
-from buildowl.core.models import ApprovalStep, AuditLog, Document, DocumentComment, Org, Project
-from buildowl.core.permissions import AMOUNT, AMOUNTS_READ, mask_amounts
+from buildowl.core.models import (
+    ApprovalDelegation,
+    ApprovalStep,
+    AuditLog,
+    Document,
+    DocumentComment,
+    Org,
+    Project,
+)
+from buildowl.core.orgtime import local_today
+from buildowl.core.permissions import AMOUNT, AMOUNTS_READ, APPROVALS_MANAGE, mask_amounts
 from buildowl.core.users import display_names
 
 router = APIRouter(prefix="/api/v1", tags=["documents"])
@@ -32,6 +41,8 @@ class StepOut(BaseModel):
     decided_by: uuid.UUID | None
     decided_at: datetime | None
     note: str | None
+    on_behalf_of: uuid.UUID | None
+    on_behalf_of_name: str | None = None
 
 
 class SummaryOut(BaseModel):
@@ -60,6 +71,7 @@ class DocumentOut(BaseModel):
     actions: list[str] = []
     amount_hidden: bool = False  # there is an amount, the caller may not see it
     summary: SummaryOut | None = None  # approval inbox only
+    acting_for: str | None = None  # the approver the caller, a deputy, would decide for
 
     @classmethod
     def of(
@@ -81,6 +93,12 @@ class DocumentOut(BaseModel):
 async def document_out(session: SessionDep, ctx: ServiceContext, doc: Document) -> DocumentOut:
     out = DocumentOut.of(doc, ctx, await approvals.steps(session, doc))
     out.actions = await docs.allowed_actions(session, ctx, doc)
+    ids = [s.on_behalf_of for s in out.steps]
+    principal = await approvals.decider(session, ctx, doc) if "approve" in out.actions else None
+    names = await display_names(session, ctx.org_id, [*ids, principal])
+    for step in out.steps:
+        step.on_behalf_of_name = names.get(step.on_behalf_of)
+    out.acting_for = names.get(principal)
     return out
 
 
@@ -111,6 +129,7 @@ class HistoryOut(BaseModel):
     action: str
     event: str | None  # created, edited, submitted, approved, returned, cancelled
     note: str | None  # reason or note given with the event
+    on_behalf_of: str | None = None  # the approver a deputy decided for
     entity: str
     changes: dict[str, Any]
 
@@ -197,6 +216,7 @@ class PrintStepOut(BaseModel):
     status: str
     decided_by: str | None
     decided_at: datetime | None
+    on_behalf_of: str | None
 
 
 class PrintoutOut(BaseModel):
@@ -218,8 +238,9 @@ async def printout(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep)
     steps = await approvals.steps(session, doc)
     preparer = doc.submitted_by or doc.created_by
     names = await display_names(
-        session, ctx.org_id, [preparer, doc.approved_by, *(s.decided_by for s in steps)]
-    )
+        session, ctx.org_id,
+        [preparer, doc.approved_by, *(u for s in steps for u in (s.decided_by, s.on_behalf_of))],
+    )  # fmt: skip
     return PrintoutOut(
         org_name=org.name,
         project_code=project.code if project else None,
@@ -230,10 +251,33 @@ async def printout(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep)
             PrintStepOut(
                 sequence=s.sequence, status=s.status,
                 decided_by=names.get(s.decided_by), decided_at=s.decided_at,
+                on_behalf_of=names.get(s.on_behalf_of),
             )
             for s in steps
         ],
     )  # fmt: skip
+
+
+async def _behalf(
+    session: SessionDep, doc: Document, rows: list[AuditLog]
+) -> dict[int, uuid.UUID | None]:
+    """Whom the "returned" and "approved" events were decided for, by audit row id. Every
+    submission ends in at most one of the two, so both are in step with the rounds."""
+    done: list[ApprovalStep] = []
+    for number in range(1, doc.approval_round + 1):
+        decided = [s for s in await approvals.steps(session, doc, number) if s.decided_at]
+        if decided and (number < doc.approval_round or doc.status != "pending"):
+            done.append(decided[-1])
+    returned = iter([s for s in done if s.status == approvals.REJECTED])
+    approved = iter([s for s in done if s.status == approvals.APPROVED])
+    found: dict[int, uuid.UUID | None] = {}
+    for row in rows:
+        event = docs.history_event(row)
+        step = next(returned, None) if event == "returned" else None
+        step = next(approved, None) if event == "approved" else step
+        if step is not None:
+            found[row.id] = step.on_behalf_of
+    return found
 
 
 @router.get("/documents/{document_id}/history")
@@ -241,7 +285,8 @@ async def history(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) 
     doc = await docs.get_document_by_id(session, ctx, document_id)
     rows: list[AuditLog] = await docs.history(session, ctx, doc)
     amounts = ctx.can(AMOUNTS_READ, doc.project_id)
-    names = await display_names(session, ctx.org_id, (r.user_id for r in rows))
+    behalf = await _behalf(session, doc, rows)
+    names = await display_names(session, ctx.org_id, [*(r.user_id for r in rows), *behalf.values()])
     return [
         HistoryOut(
             at=r.at,
@@ -250,6 +295,7 @@ async def history(document_id: uuid.UUID, session: SessionDep, ctx: ContextDep) 
             action=r.action,
             event=docs.history_event(r),
             note=_note(r),
+            on_behalf_of=names.get(behalf.get(r.id)),
             entity=r.entity,
             changes=r.changes if amounts else dict.fromkeys(r.changes, "***"),
         )
@@ -262,11 +308,82 @@ async def pending(session: SessionDep, ctx: ContextDep) -> list[DocumentOut]:
     """Documents whose current approval step the caller may decide."""
     out: list[DocumentOut] = []
     rows = await approvals.pending_for_user(session, ctx)
-    summaries = await docs.describe(session, ctx, [doc for doc, _ in rows])
-    for doc, step in rows:
+    summaries = await docs.describe(session, ctx, [doc for doc, _, _ in rows])
+    names = await display_names(session, ctx.org_id, [who for _, _, who in rows])
+    for doc, step, who in rows:
         item = DocumentOut.of(doc, ctx, [step])
         item.actions = ["approve", "return", "comment"]  # eligible by construction
+        item.acting_for = names.get(who)
         if summary := summaries.get(doc.id):
             item.summary = SummaryOut.model_validate(summary, from_attributes=True)
         out.append(item)
     return out
+
+
+# --- deputies (core/delegations.py) ------------------------------------------------------
+
+
+class PersonOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class DelegationOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_name: str
+    delegate_id: uuid.UUID
+    delegate_name: str
+    starts_on: date
+    ends_on: date
+    note: str | None
+    state: Literal["planned", "active", "over"]
+    can_end: bool
+
+
+@router.get("/approvals/people")
+async def approval_people(session: SessionDep, ctx: ContextDep) -> list[PersonOut]:
+    """Names to choose a deputy from."""
+    return [PersonOut(id=i, name=n) for i, n in await delegations.people(session, ctx)]
+
+
+def _delegation_out(
+    row: ApprovalDelegation, user_name: str, delegate_name: str, today: date, ctx: ServiceContext
+) -> DelegationOut:
+    over = row.ended_at is not None or row.ends_on < today
+    return DelegationOut(
+        id=row.id, user_id=row.user_id, user_name=user_name, delegate_id=row.delegate_id,
+        delegate_name=delegate_name, starts_on=row.starts_on, ends_on=row.ends_on, note=row.note,
+        state="over" if over else "planned" if row.starts_on > today else "active",
+        can_end=not over and (row.user_id == ctx.user_id or ctx.can(APPROVALS_MANAGE)),
+    )  # fmt: skip
+
+
+@router.get("/approvals/delegations")
+async def list_delegations(
+    session: SessionDep, ctx: ContextDep, everyone: bool = False
+) -> list[DelegationOut]:
+    """The caller's own on either side; `everyone` needs the approval settings permission."""
+    today = await local_today(session, ctx.org_id)
+    return [
+        _delegation_out(row, user_name, delegate_name, today, ctx)
+        for row, user_name, delegate_name in await delegations.listing(
+            session, ctx, everyone=everyone
+        )
+    ]
+
+
+@router.post("/approvals/delegations", status_code=status.HTTP_201_CREATED)
+async def create_delegation(
+    body: delegations.DelegationIn, session: SessionDep, ctx: ContextDep, idem: IdempotencyDep
+) -> DelegationOut:
+    row = await delegations.create(session, ctx, body)
+    names = await display_names(session, ctx.org_id, [row.user_id, row.delegate_id])
+    today = await local_today(session, ctx.org_id)
+    out = _delegation_out(row, names[row.user_id], names[row.delegate_id], today, ctx)
+    return await idem.remember(201, out)
+
+
+@router.post("/approvals/delegations/{delegation_id}/end", status_code=status.HTTP_204_NO_CONTENT)
+async def end_delegation(delegation_id: uuid.UUID, session: SessionDep, ctx: ContextDep) -> None:
+    await delegations.end(session, ctx, delegation_id)

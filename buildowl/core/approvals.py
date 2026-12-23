@@ -7,7 +7,8 @@ round and returns the document to draft (with a reason). No matching rule = one 
 holder of the type's approve permission may decide.
 
 Segregation of duties: the preparer (creator/submitter) cannot decide, and one user decides at
-most one step of a round. Later modules (finance: payer) use `participants()` for their own rule.
+most one step of a round; a deputy counts together with the approver they decide for
+(core/delegations.py). Later modules (finance: payer) use `participants()` for their own rule.
 Amount limits compare `Decimal`s computed by the module through `calc`.
 """
 
@@ -21,6 +22,7 @@ from decimal import Decimal
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from buildowl.core import delegations
 from buildowl.core.audit import delete_rows
 from buildowl.core.context import PermissionDenied, ServiceContext, require
 from buildowl.core.db import utcnow
@@ -34,7 +36,7 @@ from buildowl.core.models import (
     UserRole,
 )
 from buildowl.core.permissions import APPROVALS_MANAGE, load_context
-from buildowl.core.registry import Registry, registry
+from buildowl.core.registry import DocumentType, Registry, registry
 
 __all__ = [
     "STEP_READY",
@@ -43,10 +45,13 @@ __all__ = [
     "RuleSpec",
     "SegregationOfDuties",
     "applies",
+    "can_read",
     "current_step",
+    "decider",
     "eligible_users",
     "participants",
     "pending_for_user",
+    "principals",
     "rules",
     "set_rules",
     "steps",
@@ -202,12 +207,17 @@ def _preparers(doc: Document) -> set[uuid.UUID]:
     return {u for u in (doc.created_by, doc.submitted_by) if u is not None}
 
 
+def _deciders(step: ApprovalStep) -> set[uuid.UUID]:
+    return {u for u in (step.decided_by, step.on_behalf_of) if u is not None}
+
+
 async def participants(session: AsyncSession, doc: Document) -> set[uuid.UUID]:
-    """Users who prepared or approved the document in its latest round."""
+    """Users who prepared or approved the document in its latest round, or had it approved by
+    their deputy."""
     users = _preparers(doc)
-    users |= {
-        s.decided_by for s in await steps(session, doc) if s.decided_by and s.status == APPROVED
-    }
+    for s in await steps(session, doc):
+        if s.status == APPROVED:
+            users |= _deciders(s)
     return users
 
 
@@ -236,7 +246,7 @@ async def _role_ids(
 def _check_step(
     ctx: ServiceContext, step: ApprovalStep, people: set[uuid.UUID], roles: set[uuid.UUID]
 ) -> None:
-    """The rule itself: `people` took part in the document, `roles` are the caller's."""
+    """The rule itself: `people` took part in the document, `roles` are those of `ctx`."""
     if ctx.user_id is None:
         raise SegregationOfDuties("an approval needs a named user")
     if ctx.user_id in people:
@@ -245,39 +255,87 @@ def _check_step(
         raise NotEligible(f"step {step.sequence} needs another role")
 
 
-async def _eligible(
-    session: AsyncSession, ctx: ServiceContext, doc: Document, step: ApprovalStep
-) -> None:
+def can_read(ctx: ServiceContext, doc: Document, dtype: DocumentType) -> bool:
+    """Reading a document needs its write or approve permission, or the module's read."""
+    read = f"{doc.doc_type.split('.', 1)[0]}.read"
+    return any(ctx.can(p, doc.project_id) for p in (read, dtype.write, dtype.approve))
+
+
+async def principals(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+) -> list[ServiceContext]:
+    """In whose right the caller may approve documents like this one: their own, then that of
+    each approver they are the deputy of today. PermissionDenied when there is none."""
+    dtype = reg.document_type(doc.doc_type)
+    found = [ctx] if ctx.can(dtype.approve, doc.project_id) else []
+    if can_read(ctx, doc, dtype):
+        found += [
+            p for p in await delegations.delegators(session, ctx, reg)
+            if p.can(dtype.approve, doc.project_id)
+        ]  # fmt: skip
+    if not found:
+        require(ctx, dtype.approve, doc.project_id)
+    return found
+
+
+async def _principal(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, step: ApprovalStep | None,
+    candidates: Sequence[ServiceContext],
+) -> ServiceContext:  # fmt: skip
+    """The first candidate who may decide the step; else the first one's reason why not."""
     people = await participants(session, doc)
-    roles = await _role_ids(session, ctx, doc.project_id) if step.role_ids else set[uuid.UUID]()
-    _check_step(ctx, step, people, roles)
+    if ctx.user_id is None or ctx.user_id in people:
+        raise SegregationOfDuties("preparer or earlier approver cannot decide this step")
+    failed: PermissionDenied | None = None
+    for candidate in candidates:
+        if step is None:  # submitted before approval steps existed
+            step = ApprovalStep(sequence=1, role_ids=[])
+        try:
+            roles = await _role_ids(session, candidate, doc.project_id)
+            _check_step(candidate, step, people, roles)
+            return candidate
+        except PermissionDenied as error:
+            failed = failed or error
+    raise failed or NotEligible("nobody to decide for")
 
 
-async def can_decide(session: AsyncSession, ctx: ServiceContext, doc: Document) -> bool:
-    """Whether the caller could approve or return the current step (no permission check)."""
-    step = await current_step(session, doc)
-    if step is None:
-        return ctx.user_id is not None and ctx.user_id not in await participants(session, doc)
+async def can_decide(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+) -> bool:
+    """Whether the caller could approve or return the current step, for themselves or as a
+    deputy."""
     try:
-        await _eligible(session, ctx, doc, step)
-    except (SegregationOfDuties, NotEligible):
+        await decider(session, ctx, doc, reg)
+    except PermissionDenied:
         return False
     return True
 
 
+async def decider(
+    session: AsyncSession, ctx: ServiceContext, doc: Document, reg: Registry = registry
+) -> uuid.UUID | None:
+    """Whom the caller would decide the current step for; None: in their own right."""
+    candidates = await principals(session, ctx, doc, reg)
+    chosen = await _principal(session, ctx, doc, await current_step(session, doc), candidates)
+    return chosen.user_id if chosen.user_id != ctx.user_id else None
+
+
 async def decide(
-    session: AsyncSession, ctx: ServiceContext, doc: Document, approve: bool, note: str | None
-) -> bool:
-    """Decide the current step. Returns True when the document is fully approved."""
+    session: AsyncSession, ctx: ServiceContext, doc: Document, approve: bool, note: str | None,
+    candidates: Sequence[ServiceContext] = (),
+) -> bool:  # fmt: skip
+    """Decide the current step, in the right of the first of `candidates` (see `principals`;
+    default: the caller) who may. Returns True when the document is fully approved."""
     step = await current_step(session, doc)
     if step is None:  # submitted before approval steps existed
         await open_round(session, doc, doc.amount)
         step = await current_step(session, doc)
         assert step is not None
-    await _eligible(session, ctx, doc, step)
+    principal = await _principal(session, ctx, doc, step, candidates or [ctx])
     now = utcnow()
     step.status = APPROVED if approve else REJECTED
     step.decided_by, step.decided_at, step.note = ctx.user_id, now, note
+    step.on_behalf_of = principal.user_id if principal.user_id != ctx.user_id else None
     if not approve:
         await close_round(session, doc)
     await session.flush()
@@ -293,8 +351,9 @@ async def close_round(session: AsyncSession, doc: Document) -> None:
 
 async def pending_for_user(
     session: AsyncSession, ctx: ServiceContext, reg: Registry = registry
-) -> list[tuple[Document, ApprovalStep]]:
-    """Documents whose current step this user may decide now, oldest submission first."""
+) -> list[tuple[Document, ApprovalStep, uuid.UUID | None]]:
+    """Documents whose current step this user may decide now, oldest submission first, with the
+    approver they would do it for (None: in their own right)."""
     if ctx.user_id is None:
         return []
     rows = (
@@ -312,14 +371,14 @@ async def pending_for_user(
             .order_by(Document.submitted_at, ApprovalStep.sequence)
         )
     ).all()
-    approve_perm = {t.code: t.approve for t in reg.document_types()}
-    result: list[tuple[Document, ApprovalStep]] = []
+    types = {t.code: t for t in reg.document_types()}
+    result: list[tuple[Document, ApprovalStep, uuid.UUID | None]] = []
     seen: set[uuid.UUID] = set()
     pending_ids = {doc.id for doc, _ in rows}
     approvers: dict[uuid.UUID, set[uuid.UUID]] = {i: set() for i in pending_ids}
     if pending_ids:
-        for document_id, decided_by in await session.execute(
-            select(ApprovalStep.document_id, ApprovalStep.decided_by)
+        for decided in await session.scalars(
+            select(ApprovalStep)
             .join(Document, Document.id == ApprovalStep.document_id)
             .where(
                 ApprovalStep.org_id == ctx.org_id,
@@ -328,46 +387,61 @@ async def pending_for_user(
                 ApprovalStep.status == APPROVED,
             )
         ):
-            if decided_by is not None:
-                approvers.setdefault(document_id, set()).add(decided_by)
-    roles: dict[uuid.UUID | None, set[uuid.UUID]] = {}
+            approvers.setdefault(decided.document_id, set()).update(_deciders(decided))
+    candidates = [ctx, *(await delegations.delegators(session, ctx, reg) if rows else [])]
+    roles: dict[tuple[uuid.UUID | None, uuid.UUID | None], set[uuid.UUID]] = {}
     for doc, step in rows:
         if doc.id in seen:  # only the lowest pending step is current
             continue
         seen.add(doc.id)
-        perm = approve_perm.get(doc.doc_type)
-        if perm is None or not ctx.can(perm, doc.project_id):
-            continue
-        if doc.project_id not in roles:
-            roles[doc.project_id] = await _role_ids(session, ctx, doc.project_id)
+        dtype = types.get(doc.doc_type)
         people = _preparers(doc) | approvers[doc.id]
-        try:
-            _check_step(ctx, step, people, roles[doc.project_id])
-        except PermissionDenied:
+        if dtype is None or ctx.user_id in people:
             continue
-        result.append((doc, step))
+        for who in candidates:
+            if not who.can(dtype.approve, doc.project_id):
+                continue
+            if who is not ctx and not can_read(ctx, doc, dtype):
+                continue
+            key = (who.user_id, doc.project_id)
+            if key not in roles:
+                roles[key] = await _role_ids(session, who, doc.project_id)
+            try:
+                _check_step(who, step, people, roles[key])
+            except PermissionDenied:
+                continue
+            result.append((doc, step, None if who is ctx else who.user_id))
+            break
     return result
 
 
 async def eligible_users(
     session: AsyncSession, doc: Document, reg: Registry = registry
 ) -> list[uuid.UUID]:
-    """Active users who may decide the document's current step now (notification recipients)."""
+    """Active users who may decide the document's current step now, deputies included
+    (notification recipients)."""
     step = await current_step(session, doc)
-    if step is None or doc.status != "pending":
+    dtype = {t.code: t for t in reg.document_types()}.get(doc.doc_type)
+    if step is None or doc.status != "pending" or dtype is None:
         return []
-    perm = {t.code: t.approve for t in reg.document_types()}.get(doc.doc_type)
+    people = await participants(session, doc)
     users = await session.scalars(
         select(User).where(User.org_id == doc.org_id, User.is_active.is_(True)).order_by(User.email)
     )
     found: list[uuid.UUID] = []
-    for user in users:
+    for user in users.all():
         ctx = await load_context(session, user, reg)
-        if perm is None or not ctx.can(perm, doc.project_id):
+        if not ctx.can(dtype.approve, doc.project_id):
             continue
         try:
-            await _eligible(session, ctx, doc, step)
+            _check_step(ctx, step, people, await _role_ids(session, ctx, doc.project_id))
         except PermissionDenied:
             continue
         found.append(user.id)
+    if found:
+        for user in await delegations.deputies(session, doc.org_id, found):
+            if user.id in people or user.id in found:
+                continue
+            if can_read(await load_context(session, user, reg), doc, dtype):
+                found.append(user.id)
     return found

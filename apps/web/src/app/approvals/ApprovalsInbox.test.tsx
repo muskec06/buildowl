@@ -17,7 +17,7 @@ const DOC = {
   status_note: null, tags: [], amount: "150000.00", amount_hidden: false,
   summary: { subject: "S-01", party: "Örnek Taşeron", date: "2026-11-30" }, created_by: null, submitted_by: null,
   submitted_at: "2026-12-09T08:00:00Z", approved_by: null, approved_at: null, updated_at: "2026-12-09T08:00:00Z",
-  steps: [{ sequence: 2, role_ids: [], status: "pending", decided_by: null, decided_at: null, note: null }],
+  steps: [{ sequence: 2, role_ids: [], status: "pending", decided_by: null, on_behalf_of: null, decided_at: null, note: null }],
   actions: ["approve", "return", "comment"],
 };
 

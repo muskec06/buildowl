@@ -20,6 +20,7 @@ import { AdminUsers } from "./admin/Users";
 import { Dashboard } from "./dashboard/Dashboard";
 import { ProjectStructure } from "./structure/ProjectStructure";
 import { ApprovalsInbox } from "./approvals/ApprovalsInbox";
+import { Deputies } from "./approvals/Deputies";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { Account } from "./account/Account";
@@ -81,6 +82,7 @@ function routes(me: Me, shell: Shell) {
           };
         }),
         { path: "approvals", element: <ApprovalsInbox /> },
+        { path: "approvals/deputies", element: <Deputies /> },
         { path: "structure", element: <ProjectStructure /> },
         { path: "system", element: <SystemStatus /> },
         {

@@ -43,8 +43,8 @@ async def test_multi_step_and_segregation(session: AsyncSession, actors: dict[st
             await docs.approve(session, actors["editor"], doc)  # preparer holds pm, still refused
         with pytest.raises(approvals.NotEligible):
             await docs.approve(session, actors["gm"], doc)  # step 1 needs pm
-        assert [d.id for d, _ in await approvals.pending_for_user(session, actors["gm"])] == []
-        assert [d.id for d, _ in await approvals.pending_for_user(session, actors["both"])] == [
+        assert [d.id for d, *_ in await approvals.pending_for_user(session, actors["gm"])] == []
+        assert [d.id for d, *_ in await approvals.pending_for_user(session, actors["both"])] == [
             doc.id
         ]
         assert await approvals.pending_for_user(session, actors["editor"]) == []
@@ -54,7 +54,7 @@ async def test_multi_step_and_segregation(session: AsyncSession, actors: dict[st
         with pytest.raises(approvals.SegregationOfDuties):
             await docs.approve(session, actors["both"], doc)  # one user, one step
         assert await approvals.pending_for_user(session, actors["both"]) == []
-        assert [d.id for d, _ in await approvals.pending_for_user(session, actors["gm"])] == [
+        assert [d.id for d, *_ in await approvals.pending_for_user(session, actors["gm"])] == [
             doc.id
         ]
 
