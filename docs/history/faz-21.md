@@ -1,6 +1,6 @@
 # Faz 21 — devir notu arşivi
 
-### 03-onay-vekaleti — tamam (HASH)
+### 03-onay-vekaleti — tamam (e743e5f)
 - Ne var: `core/delegations.py` (`create`, `end`, `delegators`, `deputies`), göç 0033 (`core_approval_delegation`, `core_approval_step.on_behalf_of`), `approvals.principals/decider`, `/approvals/delegations`, `/approvals/people`; web `/approvals/deputies`; bildirim `approval.delegated`
 - Sonraki adımın kullanacağı: `approvals.pending_for_user` artık üçlü döner (belge, adım, kimin adına)
 - Çalıştır: bash scripts/e2e.sh apps/web/e2e/deputies.e2e.mjs
